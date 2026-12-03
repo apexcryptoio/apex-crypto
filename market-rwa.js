@@ -72,7 +72,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-market-type]').forEach(button => button.addEventListener('click', () => { A.marketType = button.dataset.marketType; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button)); A.renderMarkets(); }));
     A.el('market-search')?.addEventListener('input', e => { A.marketFilter = e.target.value; A.renderMarkets(); });
-    A.el('market-list')?.addEventListener('click', e => { const tr = e.target.closest('[data-symbol]'); if (!tr) return; A.state.selected = symbolName(tr.dataset.symbol); A.updateTradeMarket?.(); location.hash = '#trade'; });
+    A.el('market-list')?.addEventListener('click', e => { const tr = e.target.closest('[data-symbol]'); if (!tr) return; A.state.selected = symbolName(tr.dataset.symbol); A.setTab('trade'); history.replaceState(null, '', '#trade'); A.updateTradeMarket?.(); });
     A.loadMarkets(); setInterval(A.loadMarkets, 30000);
   });
 })();
