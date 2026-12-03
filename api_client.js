@@ -6,7 +6,7 @@ APEX.SESSION_KEY = 'apex.auth.session.v1';
 APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
 APEX.notify = message => { const toast = APEX.el('toast'); if (!toast) return; toast.textContent = message; toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2600); };
-APEX.setSession = session => { APEX.state.session = session || null; try { session ? localStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : localStorage.removeItem(APEX.SESSION_KEY); } catch {} APEX.renderAuth?.(); };
+APEX.setSession = session => { APEX.state.session = session || null; try { session ? localStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : localStorage.removeItem(APEX.SESSION_KEY); } catch {} if (!session) { APEX.state.account = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); } APEX.renderAuth?.(); };
 APEX.validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 APEX.authRequest = async (path, options = {}) => {
   const response = await fetch(`${APEX.SUPABASE_URL}${path}`, { ...options, headers: { apikey: APEX.SUPABASE_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) }, cache: 'no-store' });
