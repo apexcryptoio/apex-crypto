@@ -17,7 +17,9 @@
 
   function submenu(key) {
     const route = routesByKey.get(key) || [key, key, key];
-    const account = A.state.account?.account || {};
+    const account = A.state.account?.profile || {};
+    const balances = A.state.account?.balances || [];
+    const usdtAvailable = Number(balances.find(row => String(row.asset).toUpperCase() === 'USDT')?.available || 0);
     const uid = A.state.account?.profile?.public_uid || '—';
     if (key === 'profile') return profile();
     let body = `<p>${l('Use the available account tools and verified service information on this page.', '请使用此页面提供的账户工具和已核实服务信息。')}</p>`;
@@ -28,7 +30,7 @@
     if (key === 'about') body = '<p>APEX Digital · v2.6.0</p>';
     if (key === 'terms') body = `<p>${l('Digital assets carry substantial risk, including loss of principal. Public quotes may be delayed and do not guarantee execution.', '数字资产具有重大风险，可能损失本金。公开行情可能延迟且不保证成交。')}</p>`;
     if (key === 'account') body = `<p>${escapes(A.state.session?.user?.email || '')}</p><p>UID: <code data-account-uid>${escapes(uid)}</code> <button class="button quiet" type="button" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></p><p>${l('Verified account','已验证账户')}</p>`;
-    if (key === 'assets') body = `<p>${l('Available balance','可用余额')}: $${escapes(account.available_balance ?? account.available ?? account.balance ?? '0.00')}</p>`;
+    if (key === 'assets') body = `<p>${l('Available USDT balance','USDT 可用余额')}: ${Number.isFinite(usdtAvailable) ? usdtAvailable.toFixed(2) : '0.00'}</p>`;
     if (key === 'vip') body = '<p>VIP 0 · Benefits and eligibility are informational.</p>';
     if (key === 'copy') body = `<p>${l('Copy allocations require a supported execution and risk-management service. Review strategy disclosures before making any allocation.', '跟单配置需要受支持的执行和风险管理服务。配置前请阅读策略风险披露。')}</p>`;
     if (key === 'robot') body = `<p>${l('Bot controls are not connected to a live execution service. No strategy is running and no returns are represented.', '机器人尚未连接实时执行服务。当前没有运行策略，也不代表任何收益。')}</p>`;
@@ -45,14 +47,15 @@
 
   function profile() {
     const session = A.state.session;
-    const account = A.state.account?.account || {};
+    const account = A.state.account?.profile || {};
+    const balances = A.state.account?.balances || [];
     const email = session?.user?.email || '';
     const name = account.display_name || email.split('@')[0] || l('Guest','访客');
     const uid = A.state.account?.profile?.public_uid || '—';
     const avatarPath = A.state.account?.profile?.avatar_path || '';
     const avatarUrl = avatarPath ? A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + avatarPath.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now() : '';
     const avatarView = avatarUrl ? '<img src="' + escapes(avatarUrl) + '" alt="Profile photo">' : '<span>' + escapes(String(name).charAt(0).toUpperCase() || 'A') + '</span>';
-    const bal = Number(account.available_balance ?? account.available ?? account.balance ?? 0);
+    const bal = Number(balances.find(row => String(row.asset).toUpperCase() === 'USDT')?.available || 0);
     const grid = routes.map(([key,en,cn]) => `<button type="button" class="apex-profile-entry" data-center-route="${key}"><span>${l(en,cn)}</span><span aria-hidden="true">›</span></button>`).join('');
     return `<div class="apex-profile-layout">
       <section class="apex-identity-card"><div class="apex-avatar-wrap"><button type="button" class="apex-identity-avatar" id="apex-avatar-upload" aria-label="Change profile photo">${avatarView}<span class="apex-avatar-edit">✎</span></button><input id="apex-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></div><div><p class="eyebrow">${l('PERSONAL CENTER','个人中心')}</p><h2>${escapes(name)}</h2><p>${escapes(email || l('Sign in to view account','登录查看账户'))}</p><small data-profile-uid>UID ${escapes(uid)} · ${l('Verified','已验证')}</small></div><button type="button" class="button quiet" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></section>
