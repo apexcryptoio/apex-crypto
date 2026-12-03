@@ -249,14 +249,14 @@
         const quote = quotes.get(reference.ticker) || {};
         return { ...reference, ...quote, symbol: reference.symbol, referenceTicker: reference.ticker };
       });
-      const cards = document.querySelector('.rwa-products');
-      if (cards) cards.innerHTML = rwaMarkets.map(item => {
-        const price = Number(item.price) > 0 ? `${fmt(item.price, 2)} ${item.currency || 'USD'}` : 'Quote temporarily unavailable';
+      const cardMarkup = rwaMarkets.map(item => {
+        const price = Number(item.price) > 0 ? `$${fmt(item.price, 2)} ${item.currency || 'USD'}` : 'Quote temporarily unavailable';
         const change = Number.isFinite(Number(item.changePercent))
           ? ` · ${Number(item.changePercent) > 0 ? '+' : ''}${Number(item.changePercent).toFixed(2)}%`
           : '';
         return `<article><b>${item.symbol}</b><span>${item.name} · ${item.ticker} · Public equity reference</span><strong>${price}${change}</strong><small>Reference only · Not an APEX-issued or tradable token</small></article>`;
       }).join('');
+      document.querySelectorAll('.rwa-products').forEach(cards => { cards.innerHTML = cardMarkup; });
       if (type === 'rwa') render();
     } catch (error) {
       console.info('RWA reference quotes unavailable', error.message);
