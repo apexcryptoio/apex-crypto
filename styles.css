@@ -38,3 +38,15 @@ main{max-width:760px;padding:18px 15px 30px}
 .coin-badge{width:29px;height:29px;flex:none;border-radius:50%;display:inline-grid;place-items:center;background:color-mix(in srgb,var(--coin-color) 19%,#0a1930);border:1px solid color-mix(in srgb,var(--coin-color) 65%,transparent);color:var(--coin-color);font-size:15px;font-weight:850}
 .market-asset{display:flex;align-items:center;gap:9px;min-width:0}
 #account-button.avatar-btn{font-size:0}#account-button.avatar-btn:after{content:"A";font-size:14px}
+
+.rwa-intro{padding:20px;background:radial-gradient(circle at 100% 0,rgba(42,143,214,.22),transparent 45%),linear-gradient(145deg,#102b4b,#0a192d);border-color:rgba(74,168,228,.25)}
+.rwa-intro h2{font-size:20px;margin:8px 0}.rwa-intro>p:not(.eyebrow){color:#b3c7df;line-height:1.65;font-size:12px}
+.rwa-disclaimer{padding:11px 12px;border-left:3px solid #e5aa48;background:rgba(189,133,44,.09);border-radius:0 9px 9px 0;color:#f0d9ae!important}
+.rwa-section-title{font-size:15px;margin:22px 0 11px}
+.rwa-advantages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rwa-advantages article,.rwa-products article{padding:13px;border:1px solid rgba(121,165,211,.15);border-radius:13px;background:linear-gradient(155deg,#10243e,#0a192c)}
+.rwa-advantages article>span{display:block;color:#4fc6ff;font-size:10px;font-weight:850;letter-spacing:.12em;margin-bottom:8px}
+.rwa-advantages article b{font-size:12px}.rwa-advantages article p{font-size:10px;line-height:1.55;color:#8fa7c4;margin-top:6px}
+.rwa-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.rwa-products article{display:flex;flex-direction:column;gap:5px}.rwa-products article b{font-size:16px;color:#dff3ff}.rwa-products article span{font-size:10px;color:#a7bbd3}.rwa-products article small{font-size:9px;color:#e7bd78}
+@media(max-width:480px){.rwa-advantages{grid-template-columns:repeat(2,minmax(0,1fr))}.rwa-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
