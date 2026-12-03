@@ -18,7 +18,7 @@
   function submenu(key) {
     const route = routesByKey.get(key) || [key, key, key];
     const account = A.state.account?.account || {};
-    const uid = A.state.session?.user?.id || '—';
+    const uid = A.state.account?.profile?.public_uid || '—';
     if (key === 'profile') return profile();
     let body = `<p>${l('Use the available account tools and verified service information on this page.', '请使用此页面提供的账户工具和已核实服务信息。')}</p>`;
     if (key === 'security') body = `<p>${l('Sign-in is authenticated by Supabase Auth. Protect your email account and use a unique password.', '登录由 Supabase Auth 验证。请保护邮箱并使用独立密码。')}</p>`;
@@ -48,7 +48,7 @@
     const account = A.state.account?.account || {};
     const email = session?.user?.email || '';
     const name = account.display_name || email.split('@')[0] || l('Guest','访客');
-    const uid = session?.user?.id || '—';
+    const uid = A.state.account?.profile?.public_uid || '—';
     const bal = Number(account.available_balance ?? account.available ?? account.balance ?? 0);
     const grid = routes.map(([key,en,cn]) => `<button type="button" class="apex-profile-entry" data-center-route="${key}"><span>${l(en,cn)}</span><span aria-hidden="true">›</span></button>`).join('');
     return `<div class="apex-profile-layout">
@@ -108,7 +108,7 @@
     if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
     if (event.target.closest('[data-copy-account-uid]')) {
       event.preventDefault();
-      const uid = A.state.session?.user?.id;
+      const uid = A.state.account?.profile?.public_uid;
       if (uid && navigator.clipboard?.writeText) navigator.clipboard.writeText(uid).then(() => A.notify?.(l('UID copied','UID 已复制'))).catch(() => A.notify?.(uid));
       else if (uid) A.notify?.(uid);
     }
