@@ -52,7 +52,10 @@
         A.updateTradeMarket?.();
       } catch (backupError) {
         connection.textContent = 'Market feed unavailable'; connection.classList.remove('live');
-        console.warn('Both public market feeds unavailable', primaryError, backupError); A.renderMarkets();
+        A.state.markets = []; A.renderMarkets();
+        if (A.el('trade-last')) A.el('trade-last').textContent = '—';
+        if (A.el('trade-chart')) A.el('trade-chart').textContent = 'Live chart unavailable';
+        console.warn('Both public market feeds unavailable', primaryError, backupError);
       }
     }
   };
