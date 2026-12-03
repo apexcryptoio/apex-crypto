@@ -31,8 +31,8 @@ APEX.showAuth = mode => { const dialog = APEX.el('auth-dialog'); if (dialog && !
 APEX.format = (value, max = 8) => { const n = Number(value); return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: max }) : '0.00'; };
 APEX.renderAuth = () => {
   const session = APEX.state.session, signed = Boolean(session?.access_token);
-  const button = APEX.el('account-button'); if (button) button.textContent = signed ? 'Sign out' : 'Sign in';
-  const label = APEX.el('account-label'); if (label) label.textContent = signed ? (session.user?.email || 'Account verified by server') : 'Sign in to view your account';
+  const button = APEX.el('account-button'); if (button) { button.textContent = signed ? String(session.user?.email || 'A').charAt(0).toUpperCase() : 'A'; button.setAttribute('aria-label', document.documentElement.lang === 'zh-CN' ? '个人中心' : 'Account'); button.title = document.documentElement.lang === 'zh-CN' ? '个人中心' : 'Account'; }
+  const label = APEX.el('account-label'); if (label) label.textContent = signed ? (session.user?.email || (document.documentElement.lang === 'zh-CN' ? '账户已验证' : 'Account verified by server')) : (document.documentElement.lang === 'zh-CN' ? '登录后查看账户信息' : 'Sign in to view your account');
   const orderButton = APEX.el('place-order'); if (orderButton) orderButton.textContent = document.documentElement.lang === 'zh-CN' ? (signed ? '提交限价委托' : '登录后下单') : (signed ? 'Place limit order' : 'Sign in to place order');
 };
 APEX.loadAccount = async () => {
