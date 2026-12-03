@@ -26,6 +26,7 @@
     });
     const finish = () => {
       A.state.markets = pairs.map(pair => merged.get(pair)).filter(Boolean);
+      A.updatePortfolioValue?.();
       if (!A.state.markets.length) throw new Error('No verified market quotes returned');
       const complete = A.state.markets.length === pairs.length;
       connection.textContent = document.documentElement.lang === 'zh-CN'
