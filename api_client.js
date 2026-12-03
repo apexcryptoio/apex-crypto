@@ -47,17 +47,38 @@ APEX.loadAccount = async () => {
 APEX.signOut = async () => { const token = APEX.state.session?.access_token; try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {} APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out'); };
 APEX.submitAuth = async () => {
   const email = APEX.el('auth-email').value.trim().toLowerCase(), password = APEX.el('auth-password').value, message = APEX.el('auth-message');
-  if (!APEX.validEmail(email) || password.length < 10) { message.textContent = 'Enter a valid email and a password of at least 10 characters (10–128).'; return; }
+  if (!APEX.validEmail(email) || password.length < 10 || password.length > 128) { message.textContent = 'Enter a valid email and a password of 10–128 characters.'; return; }
   const button = APEX.el('auth-submit'); button.disabled = true;
   try {
-    const path = APEX.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-    const response = await fetch(`${APEX.API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
-    const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Authentication failed.');
-    if (APEX.authMode === 'register' && !data.session?.access_token && !data.access_token) { message.textContent = 'Account created. Verify your email, then sign in.'; APEX.setAuthMode('login'); return; }
-    const session = data.session || data; if (!session.access_token || !session.refresh_token) throw new Error('Server did not return a persistent Supabase session.');
-    APEX.setSession(session); APEX.el('auth-dialog').close(); await APEX.loadAccount(); APEX.notify('Account authenticated');
-  } catch (error) { message.textContent = error.message; }
-  finally { button.disabled = false; }
+    // Authenticate directly with Supabase so a sleeping/misconfigured Render API
+    // cannot block account creation or sign-in.
+    const registering = APEX.authMode === 'register';
+    const path = registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+    const body = registering
+      ? { email, password, data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
+      : { email, password };
+    const data = await APEX.authRequest(path, { method: 'POST', body: JSON.stringify(body) });
+    const session = data.session || data;
+    if (registering && (!session.access_token || !session.refresh_token)) {
+      message.textContent = 'Account created. Verify your email, then sign in.';
+      APEX.setAuthMode('login');
+      return;
+    }
+    if (!session.access_token || !session.refresh_token) throw new Error('Supabase did not return a persistent session.');
+    APEX.setSession(session);
+    APEX.el('auth-dialog').close();
+    try {
+      await APEX.loadAccount();
+      APEX.notify(registering ? 'Account created and signed in' : 'Signed in successfully');
+    } catch (accountError) {
+      APEX.notify('Signed in. Account data service is temporarily unavailable.');
+      console.error('Account data service unavailable:', accountError);
+    }
+  } catch (error) {
+    message.textContent = error.message || 'Authentication failed. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
 };
 window.addEventListener('DOMContentLoaded', async () => {
   try { APEX.state.session = JSON.parse(localStorage.getItem(APEX.SESSION_KEY) || 'null'); } catch { APEX.state.session = null; }
