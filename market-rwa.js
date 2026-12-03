@@ -115,18 +115,18 @@
     const tabs = view.querySelector('.market-category-tabs');
     if (tabs) {
       const keep = ['spot','perpetual','rwa','favorites'];
-      const labels = {spot:'Spot',perpetual:'Perpetual',rwa:'TradFi / RWA',favorites:'Favorites'};
+      const labels = {spot:'Spot',perpetual:'Perpetual',rwa:'Tokenized stocks',favorites:'Favorites'};
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
-        button.textContent = labels[type];
+        button.textContent = labels[type]; button.dataset.i18n = 'market_' + type;
       });
     }
     const panel = list.closest('.panel');
     if (panel && !panel.querySelector('.market-filter-row')) {
       const filters = document.createElement('div');
       filters.className = 'market-filter-row';
-      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">All Pairs (100)</button><button type="button" data-market-filter="gainers">24h Gainers</button><button type="button" data-market-filter="volume">24h Volume</button>';
+      filters.innerHTML = '<button type="button" class="active" data-market-filter="all" data-i18n="market_all">All Pairs</button><button type="button" data-market-filter="gainers" data-i18n="market_gainers">24h Gainers</button><button type="button" data-market-filter="volume" data-i18n="market_volume">24h Volume</button>';
       const table = panel.querySelector('.table-scroll');
       panel.insertBefore(filters, table);
       const tableHead = panel.querySelector('thead');
@@ -134,7 +134,7 @@
       if (!panel.querySelector('.market-table-heading')) {
         const header = document.createElement('div');
         header.className = 'market-table-heading';
-        header.innerHTML = '<span>Pair / 24h Vol</span><span>Last Price</span><span>24h Chg%</span>';
+        header.innerHTML = '<span>Pair / 24h Vol</span><span>Last Price</span><span data-i18n="market_24h_change">24h change</span>';
         table?.before(header);
       }
       const note = panel.querySelector('.fine-print');
@@ -188,7 +188,7 @@
     const body = rows.length ? rows.map(m => marketRow(m, m.unavailable)).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
     tbody.innerHTML = body;
     const changeHeading = document.querySelector('[data-view="markets"] .market-table-heading span:nth-child(3)');
-    if (changeHeading) changeHeading.textContent = type === 'rwa' ? 'Since UTC open' : '24h Chg%';
+    if (changeHeading) changeHeading.textContent = type === 'rwa' ? (window.APEX_EXTRA_I18N?.[document.documentElement.lang]?.rwa_change || 'Since UTC open') : (window.APEX_EXTRA_I18N?.[document.documentElement.lang]?.market_24h_change || '24h change');
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
   }
@@ -245,7 +245,7 @@
       render();
     }));
     const favTab = document.createElement('button');
-    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.textContent = 'Favorites';
+    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.dataset.i18n = 'market_favorites'; favTab.textContent = 'Favorites';
     document.querySelector('.market-category-tabs')?.appendChild(favTab);
     favTab.addEventListener('click', () => { type = 'favorites'; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === favTab)); render(); });
     A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
