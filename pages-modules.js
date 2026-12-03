@@ -41,17 +41,17 @@
     function setHomePanel(name) {
       document.querySelectorAll('[data-home-panel]').forEach(button => { const active = button.dataset.homePanel === name; button.classList.toggle('active', active); button.setAttribute('aria-selected', active ? 'true' : 'false'); });
       document.querySelectorAll('[data-home-content]').forEach(panel => { panel.hidden = panel.dataset.homeContent !== name; });
-      if (name === 'market-news') A.renderHomePulse?.();
+      if (name === 'markets') A.renderHomePulse?.();
     }
     function installHomePanels() {
       const home = document.querySelector('[data-view="home"]'); const tabs = home?.querySelector('.home-secondary-tabs');
       if (!home || !tabs || home.querySelector('[data-home-content="overview"]')) return;
       const overview = document.createElement('div'); overview.dataset.homeContent = 'overview';
       while (tabs.nextSibling) overview.appendChild(tabs.nextSibling); home.appendChild(overview);
-      const news = document.createElement('section'); news.dataset.homeContent = 'market-news'; news.hidden = true;
-      news.innerHTML = '<section class="panel"><div class="panel-heading"><div><h2>Market pulse</h2><p class="muted">Live public quotes · market overview, not unverified headlines</p></div><button class="text-link" type="button" data-tab-jump="markets">Open markets →</button></div><div id="home-market-pulse" class="home-market-pulse"><p class="muted">Waiting for public market data…</p></div></section><section class="panel"><h2>Market data and risk</h2><p class="muted">Prices are supplied by external public exchanges. Digital asset and tokenized-stock prices can be volatile; check the source and timestamp.</p></section>';
+      const news = document.createElement('section'); news.dataset.homeContent = 'markets'; news.hidden = true;
+      news.innerHTML = '<section class="panel"><div class="panel-heading"><div><h2 data-i18n="market_pulse_title">Market pulse</h2><p class="muted" data-i18n="market_pulse_desc">Live public quotes · market overview, not unverified headlines</p></div><button class="text-link" type="button" data-tab-jump="markets" data-i18n="market_pulse_open">Open markets →</button></div><div id="home-market-pulse" class="home-market-pulse"><p class="muted">Waiting for public market data…</p></div></section><section class="panel"><h2 data-i18n="market_risk_title">Market data and risk</h2><p class="muted" data-i18n="market_risk_desc">Prices are supplied by external public exchanges. Check the source and timestamp.</p></section>';
       const rewards = document.createElement('section'); rewards.dataset.homeContent = 'rewards'; rewards.hidden = true;
-      rewards.innerHTML = '<section class="panel"><h2>VIP membership</h2><p class="muted">Review membership tiers, eligibility and fee terms. No discount is applied until a verified account tier and fee schedule are configured on the server.</p><button class="button primary" type="button" data-open="vip">View VIP privileges</button></section><section class="panel"><h2>Rewards center</h2><p class="muted">Campaigns and points are displayed only after the account service confirms eligibility. No points or rewards are fabricated.</p><button class="button" type="button" data-open="benefits">Open rewards center</button><button class="button quiet" type="button" data-open="referral">Referral details</button></section>';
+      rewards.innerHTML = '<section class="panel"><h2 data-i18n="vip_membership_title">VIP membership</h2><p class="muted" data-i18n="vip_membership_desc">Review membership tiers, eligibility and fee terms.</p><button class="button primary" type="button" data-open="vip" data-i18n="vip_view">View VIP privileges</button></section><section class="panel"><h2 data-i18n="rewards_center">Rewards center</h2><p class="muted" data-i18n="rewards_desc">Campaigns and points are displayed only after the account service confirms eligibility.</p><button class="button" type="button" data-open="benefits" data-i18n="rewards_open">Open rewards center</button><button class="button quiet" type="button" data-open="referral" data-i18n="referral_open">Referral details</button></section>';
       home.append(news, rewards); setHomePanel('overview');
     }
     installHomePanels();
