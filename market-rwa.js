@@ -5,7 +5,7 @@
   A.rwaWatch = ['NVDAx','TSLAx','AAPLx','MSFTx','AMZNx','GOOGLx','METAx','COINx','GLDx','SPYx'];
   A.marketType = 'spot'; A.marketFilter = '';
   const symbolName = symbol => symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
-  const row = market => `<tr data-symbol="${market.symbol}" class="market-row"><td><strong>${symbolName(market.symbol)}</strong></td><td class="right num">${A.format(market.price, market.price < 1 ? 8 : 2)}</td><td class="right num ${market.change >= 0 ? 'up' : 'down'}">${market.change >= 0 ? '+' : ''}${market.change.toFixed(2)}%</td><td class="right num">${A.format(market.volume, 0)}</td></tr>`;
+  const row = market => `<tr data-symbol="${market.symbol}" class="market-row"><td><strong>${symbolName(market.symbol)}</strong></td><td class="right num">${A.format(market.price, market.price < 1 ? 8 : 2)}</td><td class="right num ${market.change >= 0 ? 'up' : 'down'}">${market.change >= 0 ? '+' : ''}${market.change.toFixed(2)}%</td><td class="right num">${Number(market.volume) > 0 ? A.format(market.volume, 0) : '—'}</td></tr>`;
   A.renderMarkets = () => {
     const spot = A.el('market-list'), hot = A.el('hot-markets'); if (!spot) return;
     if (A.marketType !== 'spot') {
@@ -43,7 +43,7 @@
         A.state.markets = pairs.map(pair => {
           const base = pair.replace(/USDT$/, ''), quote = backup[ids[base]];
           if (!quote || !Number.isFinite(Number(quote.usdt))) return null;
-          return { symbol: pair, price: Number(quote.usdt), change: Number(quote.usdt_24h_change || 0), volume: 0 };
+          return { symbol: pair, price: Number(quote.usdt), change: Number(quote.usdt_24h_change || 0), volume: null };
         }).filter(Boolean);
         if (!A.state.markets.length) throw new Error('Backup provider returned no current quotes');
         connection.textContent = 'Backup live feed · CoinGecko'; connection.classList.add('live');
@@ -53,6 +53,8 @@
       } catch (backupError) {
         connection.textContent = 'Market feed unavailable'; connection.classList.remove('live');
         A.state.markets = []; A.renderMarkets();
+        if (A.el('hot-markets')) A.el('hot-markets').innerHTML = '<tr><td colspan="3" class="empty">Live market data unavailable</td></tr>';
+        if (A.el('market-list')) A.el('market-list').innerHTML = '<tr><td colspan="4" class="empty">Live market data unavailable</td></tr>';
         if (A.el('trade-last')) A.el('trade-last').textContent = '—';
         if (A.el('trade-chart')) A.el('trade-chart').textContent = 'Live chart unavailable';
         console.warn('Both public market feeds unavailable', primaryError, backupError);
