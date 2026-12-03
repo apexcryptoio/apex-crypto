@@ -1,6 +1,6 @@
 (() => {
   const A = window.APEX;
-  const titles = { robot: 'AI trading bots', charity: 'Charity programs', referral: 'Referral program', launchpool: 'Launchpool', copy: 'Copy trading', vip: 'VIP benefits', profile: 'Personal center', admin: 'Administrator console', dex: 'DEX · Web3 wallet', agreement: 'User agreement' };
+  const titles = { robot: 'AI trading bots', charity: 'Charity programs', referral: 'Referral program', launchpool: 'Launchpool', copy: 'Copy trading', vip: 'VIP benefits', profile: 'Personal center', admin: 'Administrator console', agreement: 'User agreement' };
   const safePages = {
     robot: '<section class="panel"><h2>AI strategy tools</h2><p class="muted">Automated trading is not connected to this backend. No bot will place trades or claim returns.</p><label>Strategy<select disabled><option>Spot grid</option><option>Trend-following</option></select></label><label>Investment amount<input disabled placeholder="Unavailable until server-side risk controls are implemented"></label><button class="button primary" disabled>Not available</button></section>',
     charity: '<section class="panel"><h2>Community giving</h2><p>Review and independently verify each organization before donating. Donation collection is not enabled.</p></section>',
@@ -30,9 +30,32 @@
   A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; const labels = { pending: '待审核', approved: '已到账', paid: '已完成', rejected: '已拒绝' }; list.innerHTML = requests.map(x => `<div class="order-row"><span>${x.kind} · ${x.asset} ${A.format(x.amount)} · ${labels[x.status] || x.status}</span><span class="fine-print">${new Date(x.created_at).toLocaleString()}</span></div>`).join('') || '<p class="muted">No requests.</p>'; };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { A.setTab(button.dataset.tab); history.replaceState(null, '', `#${button.dataset.tab}`); }));
-    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => A.openPage(button.dataset.open)));
+    document.addEventListener('click', event => {
+      const open = event.target.closest('[data-open]');
+      if (open) { event.preventDefault(); const key = open.dataset.open; if (A.openFeature) A.openFeature(key); else A.openPage(key); return; }
+      const jump = event.target.closest('[data-tab-jump]');
+      if (jump) { event.preventDefault(); const tab = jump.dataset.tabJump; A.setTab(tab); history.replaceState(null, '', '#' + tab); return; }
+      const homeTab = event.target.closest('[data-home-panel]');
+      if (homeTab) { event.preventDefault(); setHomePanel(homeTab.dataset.homePanel); }
+    });
+    function setHomePanel(name) {
+      document.querySelectorAll('[data-home-panel]').forEach(button => { const active = button.dataset.homePanel === name; button.classList.toggle('active', active); button.setAttribute('aria-selected', active ? 'true' : 'false'); });
+      document.querySelectorAll('[data-home-content]').forEach(panel => { panel.hidden = panel.dataset.homeContent !== name; });
+      if (name === 'market-news') A.renderHomePulse?.();
+    }
+    function installHomePanels() {
+      const home = document.querySelector('[data-view="home"]'); const tabs = home?.querySelector('.home-secondary-tabs');
+      if (!home || !tabs || home.querySelector('[data-home-content="overview"]')) return;
+      const overview = document.createElement('div'); overview.dataset.homeContent = 'overview';
+      while (tabs.nextSibling) overview.appendChild(tabs.nextSibling); home.appendChild(overview);
+      const news = document.createElement('section'); news.dataset.homeContent = 'market-news'; news.hidden = true;
+      news.innerHTML = '<section class="panel"><div class="panel-heading"><div><h2>Market pulse</h2><p class="muted">Live public quotes · market overview, not unverified headlines</p></div><button class="text-link" type="button" data-tab-jump="markets">Open markets →</button></div><div id="home-market-pulse" class="home-market-pulse"><p class="muted">Waiting for public market data…</p></div></section><section class="panel"><h2>Market data and risk</h2><p class="muted">Prices are supplied by external public exchanges. Digital asset and tokenized-stock prices can be volatile; check the source and timestamp.</p></section>';
+      const rewards = document.createElement('section'); rewards.dataset.homeContent = 'rewards'; rewards.hidden = true;
+      rewards.innerHTML = '<section class="panel"><h2>VIP membership</h2><p class="muted">Review membership tiers, eligibility and fee terms. No discount is applied until a verified account tier and fee schedule are configured on the server.</p><button class="button primary" type="button" data-open="vip">View VIP privileges</button></section><section class="panel"><h2>Rewards center</h2><p class="muted">Campaigns and points are displayed only after the account service confirms eligibility. No points or rewards are fabricated.</p><button class="button" type="button" data-open="benefits">Open rewards center</button><button class="button quiet" type="button" data-open="referral">Referral details</button></section>';
+      home.append(news, rewards); setHomePanel('overview');
+    }
+    installHomePanels();
     A.el('page-back')?.addEventListener('click', A.backPage);
-    A.el('exchange-mode')?.addEventListener('click', () => A.openPage('dex'));
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
     A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
     window.setInterval(() => { if (A.state.session?.access_token && document.querySelector('[data-view="assets"].active')) A.loadAccount().catch(error => A.notify(error.message)); }, 30000);
