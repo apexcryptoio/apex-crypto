@@ -37,7 +37,7 @@ APEX.renderAuth = () => {
 };
 APEX.loadAccount = async () => {
   if (!APEX.state.session?.access_token) return null;
-  const data = await APEX.api('/api/account'); APEX.state.account = data;
+  const data = await APEX.api('/api/accounts/me'); APEX.state.account = data;
   const balance = data.balances?.find(row => row.asset === 'USDT')?.available ?? '0';
   for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = `$${APEX.format(balance, 2)}`; }
   const email = APEX.el('assets-account'); if (email) email.textContent = `${data.profile?.email || ''}${data.profile?.role === 'admin' ? ' · Admin' : ''}`;
@@ -47,7 +47,7 @@ APEX.loadAccount = async () => {
 APEX.signOut = async () => { const token = APEX.state.session?.access_token; try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {} APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out'); };
 APEX.submitAuth = async () => {
   const email = APEX.el('auth-email').value.trim().toLowerCase(), password = APEX.el('auth-password').value, message = APEX.el('auth-message');
-  if (!APEX.validEmail(email) || password.length < 10) { message.textContent = 'Enter a valid email and a password of at least 10 characters.'; return; }
+  if (!APEX.validEmail(email) || password.length < 10) { message.textContent = 'Enter a valid email and a password of at least 10 characters (10–128).'; return; }
   const button = APEX.el('auth-submit'); button.disabled = true;
   try {
     const path = APEX.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
