@@ -74,7 +74,14 @@ app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req
 }));
 app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   const avatarPath = req.body?.avatar_path;
-  const expected = new RegExp('^' + req.user.id + '/avatar\\.(jpg|png|webp)
+  const validPath = ['jpg', 'png', 'webp'].some(ext => avatarPath === req.user.id + '/avatar.' + ext);
+  if (!validPath) return sendError(res, 400, 'Invalid avatar path');
+  const { data, error } = await req.db.from('profiles').update({ avatar_path: avatarPath }).eq('id', req.user.id).select('avatar_path').maybeSingle();
+  if (error) return rpcError(res, error);
+  if (!data) return sendError(res, 404, 'Profile not found');
+  return res.json({ avatar_path: data.avatar_path });
+}));
+app.get('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   let query = req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100);
   if (['open', 'filled', 'cancelled'].includes(req.query.status)) query = query.eq('status', req.query.status);
   const { data, error } = await query; if (error) return rpcError(res, error); return res.json({ orders: data });
