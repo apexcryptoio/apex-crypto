@@ -61,6 +61,17 @@
     </div>`;
   }
 
+  function ensureProfileAfterAdmin() {
+    const root = content();
+    if (!root || page()?.dataset.key !== 'profile' || root.querySelector('.apex-profile-layout')) return;
+    const holder = document.createElement('div');
+    holder.className = 'apex-profile-layout-host';
+    holder.innerHTML = profile();
+    const admin = root.querySelector('#supabase-deposit-admin');
+    if (admin) admin.insertAdjacentElement('afterend', holder);
+    else root.appendChild(holder);
+  }
+
   function show(key) {
     const root = content();
     if (!root) return;
@@ -72,6 +83,7 @@
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
     A.onFullPage?.(key);
+    if (key === 'profile') ensureProfileAfterAdmin();
   }
 
   const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['es','Español'],['ru','Русский'],['ar','العربية']];
