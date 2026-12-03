@@ -89,7 +89,7 @@ APEX.submitAuth = async () => {
 window.addEventListener('DOMContentLoaded', async () => {
   try { APEX.state.session = JSON.parse(localStorage.getItem(APEX.SESSION_KEY) || 'null'); } catch { APEX.state.session = null; }
   APEX.renderAuth(); APEX.el('auth-submit')?.addEventListener('click', APEX.submitAuth);
-  APEX.el('account-button')?.addEventListener('click', () => APEX.state.session?.access_token ? APEX.signOut() : APEX.showAuth('login'));
+  APEX.el('account-button')?.addEventListener('click', () => APEX.state.session?.access_token ? APEX.openPage?.('profile') : APEX.showAuth('login'));
   try { if (APEX.state.session?.refresh_token) { if (APEX.state.session.expires_at && Date.now() >= (Number(APEX.state.session.expires_at) - 60) * 1000) await APEX.refreshSession(); if (APEX.state.session?.access_token) await APEX.loadAccount(); } }
   catch (error) { APEX.notify(`Account unavailable: ${error.message}`); }
 });
