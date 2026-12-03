@@ -36,18 +36,18 @@ jobs:
 
           const html = readFileSync('index.html', 'utf8');
           const expectedTabs = ['home', 'markets', 'trade', 'rwa', 'assets'];
-          const actualTabs = [...html.matchAll(/<button\\b[^>]*data-tab="([^"]+)"/g)].map(match => match[1]);
+          const actualTabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]);
 
           if (JSON.stringify(actualTabs) !== JSON.stringify(expectedTabs)) {
             throw new Error(`Bottom navigation changed: expected ${expectedTabs.join(', ')}, received ${actualTabs.join(', ')}`);
           }
 
-          const localScripts = [...html.matchAll(/<script\\b[^>]*src=["']([^"']+)["'][^>]*>/gi)]
+          const localScripts = [...html.matchAll(/<script[^>]*src=["']([^"']+)["'][^>]*>/gi)]
             .map(match => match[1])
-            .filter(src => !/^(https?:)?\\/\\//i.test(src));
+            .filter(src => !src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('//'));
 
           for (const src of localScripts) {
-            const path = src.replace(/^\\.\\//, '').split(/[?#]/)[0];
+            const path = src.startsWith('./') ? src.slice(2) : src;
             if (!existsSync(path)) throw new Error(`Missing local script: ${src}`);
           }
 
