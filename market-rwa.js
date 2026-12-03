@@ -2,10 +2,11 @@
   const A = window.APEX;
   const pairs = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','DOTUSDT','TONUSDT','TRXUSDT','LTCUSDT','BCHUSDT','SUIUSDT','NEARUSDT','APTUSDT','UNIUSDT','ATOMUSDT','ETCUSDT'];
   A.perpetualWatch = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','TONUSDT'];
-  A.rwaWatch = ['NVDAx','TSLAx','AAPLx','MSFTx','AMZNx','GOOGLx','METAx','COINx','GLDx','SPYx'];
+  A.rwaWatch = ['NVDAx','TSLAx','AAPLx','MSFTx','AMZNx','GOOGLx','METAx','COINx','GLDx','GOLDx','SPYx'];
   A.marketType = 'spot'; A.marketFilter = '';
   const symbolName = symbol => symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
-  const row = market => `<tr data-symbol="${market.symbol}" class="market-row"><td><strong>${symbolName(market.symbol)}</strong></td><td class="right num">${A.format(market.price, market.price < 1 ? 8 : 2)}</td><td class="right num ${market.change >= 0 ? 'up' : 'down'}">${market.change >= 0 ? '+' : ''}${market.change.toFixed(2)}%</td><td class="right num">${Number(market.volume) > 0 ? A.format(market.volume, 0) : '—'}</td></tr>`;
+  const badge = symbol => { const base=symbol.replace(/USDT$/,''); const palette={BTC:['#f7931a','₿'],ETH:['#627eea','◆'],BNB:['#f3ba2f','◆'],SOL:['#8b5cf6','≋'],XRP:['#64748b','✕'],DOGE:['#c2a633','Ð'],ADA:['#2563eb','A'],AVAX:['#e84142','▲'],LINK:['#2a5ada','⬡']}; const item=palette[base]||['#2877a9',base.slice(0,1)]; return `<span class="coin-badge" style="--coin-color:${item[0]}">${item[1]}</span>`; };
+  const row = market => `<tr data-symbol="${market.symbol}" class="market-row"><td><div class="market-asset">${badge(market.symbol)}<strong>${symbolName(market.symbol)}</strong></div></td><td class="right num">${A.format(market.price, market.price < 1 ? 8 : 2)}</td><td class="right num ${market.change >= 0 ? 'up' : 'down'}">${market.change >= 0 ? '+' : ''}${market.change.toFixed(2)}%</td><td class="right num">${Number(market.volume) > 0 ? A.format(market.volume, 0) : '—'}</td></tr>`;
   A.renderMarkets = () => {
     const spot = A.el('market-list'), hot = A.el('hot-markets'); if (!spot) return;
     if (A.marketType !== 'spot') {
