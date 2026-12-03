@@ -4,5 +4,5 @@ update public.profiles p
 set role = 'admin'
 from auth.users u
 where p.id = u.id
-  and lower(u.email) in ('admin@apexdigital.us', 'apexcryptoio@gmail.com')
+  and lower(trim(u.email)) = 'apex2021690@gmail.com'
   and u.email_confirmed_at is not null;
