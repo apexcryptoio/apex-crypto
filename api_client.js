@@ -33,7 +33,7 @@ APEX.renderAuth = () => {
   const session = APEX.state.session, signed = Boolean(session?.access_token);
   const button = APEX.el('account-button'); if (button) button.textContent = signed ? 'Sign out' : 'Sign in';
   const label = APEX.el('account-label'); if (label) label.textContent = signed ? (session.user?.email || 'Account verified by server') : 'Sign in to view your account';
-  const orderButton = APEX.el('place-order'); if (orderButton) orderButton.textContent = signed ? 'Place limit order' : 'Sign in to place order';
+  const orderButton = APEX.el('place-order'); if (orderButton) orderButton.textContent = document.documentElement.lang === 'zh-CN' ? (signed ? '提交限价委托' : '登录后下单') : (signed ? 'Place limit order' : 'Sign in to place order');
 };
 APEX.loadAccount = async () => {
   if (!APEX.state.session?.access_token) return null;
