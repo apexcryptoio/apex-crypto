@@ -43,7 +43,7 @@
  A.openFeature=open;
  document.addEventListener('DOMContentLoaded',()=>{
  const sel=A.el('language-switch');if(sel){sel.innerHTML=Object.entries(LANGS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');let saved=localStorage.getItem('apex.ui.language')||'en';sel.value=LANGS[saved]?saved:'en';sel.addEventListener('change',()=>{localStorage.setItem('apex.ui.language',sel.value);document.documentElement.lang=sel.value;document.documentElement.dir=sel.value==='ar'?'rtl':'ltr';});}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){e.preventDefault();open(b.dataset.open);}});
+ document.addEventListener('click',e=>{const b=e.target.closest('#full-content [data-open]');if(b){e.preventDefault();open(b.dataset.open);}});
  const slides=[...document.querySelectorAll('.campaign-slide')];let current=0;const show=i=>{if(!slides.length)return;current=(i+slides.length)%slides.length;slides.forEach((s,n)=>s.classList.toggle('active',n===current));const c=document.querySelector('[data-campaign-count]');if(c)c.textContent=String(current+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');};document.querySelector('[data-campaign-next]')?.addEventListener('click',()=>show(current+1));document.querySelector('[data-campaign-prev]')?.addEventListener('click',()=>show(current-1));if(slides.length)setInterval(()=>show(current+1),6500);
  const tabs=document.querySelectorAll('[data-market-type]');tabs.forEach(b=>b.addEventListener('click',()=>{A.marketType=b.dataset.marketType;A.renderMarkets?.();}));
  const search=A.el('market-search');search?.addEventListener('input',()=>{A.marketFilter=search.value;A.renderMarkets?.();});

@@ -30,9 +30,9 @@
   A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; const labels = { pending: '待审核', approved: '已到账', paid: '已完成', rejected: '已拒绝' }; list.innerHTML = requests.map(x => `<div class="order-row"><span>${x.kind} · ${x.asset} ${A.format(x.amount)} · ${labels[x.status] || x.status}</span><span class="fine-print">${new Date(x.created_at).toLocaleString()}</span></div>`).join('') || '<p class="muted">No requests.</p>'; };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { A.setTab(button.dataset.tab); history.replaceState(null, '', `#${button.dataset.tab}`); }));
-    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => A.openPage(button.dataset.open)));
+    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => (A.openFeature || A.openPage)(button.dataset.open)));
     A.el('page-back')?.addEventListener('click', A.backPage);
-    A.el('exchange-mode')?.addEventListener('click', () => A.openPage('dex'));
+    A.el('exchange-mode')?.addEventListener('click', () => A.setTab('trade'));
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
     A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
     window.setInterval(() => { if (A.state.session?.access_token && document.querySelector('[data-view="assets"].active')) A.loadAccount().catch(error => A.notify(error.message)); }, 30000);
