@@ -50,7 +50,7 @@
     const name = account.display_name || email.split('@')[0] || l('Guest','访客');
     const uid = A.state.account?.profile?.public_uid || '—';
     const avatarPath = A.state.account?.profile?.avatar_path || '';
-    const avatarUrl = avatarPath ? A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + avatarPath.split('/').map(encodeURIComponent).join('/') : '';
+    const avatarUrl = avatarPath ? A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + avatarPath.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now() : '';
     const avatarView = avatarUrl ? '<img src="' + escapes(avatarUrl) + '" alt="Profile photo">' : '<span>' + escapes(String(name).charAt(0).toUpperCase() || 'A') + '</span>';
     const bal = Number(account.available_balance ?? account.available ?? account.balance ?? 0);
     const grid = routes.map(([key,en,cn]) => `<button type="button" class="apex-profile-entry" data-center-route="${key}"><span>${l(en,cn)}</span><span aria-hidden="true">›</span></button>`).join('');
@@ -136,7 +136,7 @@
     const path = A.state.account?.profile?.avatar_path;
     const avatar = root.querySelector('#apex-avatar-upload');
     if (path && avatar && !avatar.querySelector('img')) {
-      const url = A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + String(path).split('/').map(encodeURIComponent).join('/');
+      const url = A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + String(path).split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now();
       avatar.innerHTML = '<img src="' + escapes(url) + '" alt="Profile photo"><span class="apex-avatar-edit">✎</span>';
     }
   }
