@@ -23,7 +23,7 @@
   };
   A.backPage = () => {
     const panel = A.el('full-page'); if (A.pageStack.length) { const previous = A.pageStack.pop(); if (previous.key) { panel.dataset.key = previous.key; A.el('full-title').textContent = previous.title; A.el('full-content').innerHTML = previous.html; A.onFullPage?.(previous.key); return; } }
-    panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); panel.dataset.key = ''; if (location.hash.startsWith('#page/')) history.replaceState(null, '', '#home');
+    panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); panel.dataset.key = ''; document.body.classList.remove('apex-full-page-open'); if (location.hash.startsWith('#page/')) history.replaceState(null, '', '#home');
   };
   A.setTab = name => { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name)); document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('selected', b.dataset.tab === name)); if (name === 'trade') A.updateTradeMarket?.(); if (name === 'assets' && A.state.session?.access_token) A.loadAccount().catch(e => A.notify(e.message)); };
   A.setAuthMode = mode => { A.authMode = mode === 'register' ? 'register' : 'login'; const registering = A.authMode === 'register'; const zh = document.documentElement.lang === 'zh-CN'; A.el('auth-title').textContent = zh ? (registering ? '创建账户' : '登录') : (registering ? 'Create account' : 'Sign in'); A.el('auth-submit').textContent = zh ? (registering ? '创建账户' : '登录') : (registering ? 'Create account' : 'Sign in'); A.el('auth-password').autocomplete = registering ? 'new-password' : 'current-password'; A.el('password-label').textContent = zh ? '密码' : 'Password'; A.el('password-hint').textContent = zh ? (registering ? '新密码长度为 10–128 位。' : '请输入此账户当前使用的密码。') : (registering ? 'Use 10–128 characters for a new password.' : 'Enter the password you already use for this account.'); A.el('auth-password').minLength = registering ? 10 : 1; document.querySelectorAll('[data-auth-mode]').forEach(b => b.classList.toggle('active', b.dataset.authMode === A.authMode)); };
@@ -40,7 +40,6 @@
     }));
     document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => { if (typeof A.openFeature === 'function') A.openFeature(button.dataset.open); else A.openPage(button.dataset.open); }));
     A.el('page-back')?.addEventListener('click', A.backPage);
-    A.el('exchange-mode')?.addEventListener('click', () => A.openPage('dex'));
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
     A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
     window.setInterval(() => { if (A.state.session?.access_token && document.querySelector('[data-view="assets"].active')) A.loadAccount().catch(error => A.notify(error.message)); }, 30000);
