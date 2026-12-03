@@ -25,22 +25,26 @@
   }
   async function submitSecureWithdrawal(event) {
     event.preventDefault(); event.stopImmediatePropagation();
-    if (!A.state.session?.access_token) return A.showAuth('login');
-    const asset = A.el('withdraw-asset').value.trim().toUpperCase();
-    const network = A.el('withdraw-network').value.trim().toUpperCase();
-    const amount = A.el('withdraw-amount').value.trim();
-    const destination = A.el('withdraw-destination').value.trim();
-    if (!amount || Number(amount) <= 0 || !destination) return A.notify('Enter a valid amount and destination');
-    const password = window.prompt('Enter your account password to authorize this withdrawal. Password is verified by Supabase Auth and is not stored.');
-    if (!password) return;
+    const button = event.currentTarget;
+    if (button?.dataset.busy === 'true') return;
+    if (button) { button.dataset.busy = 'true'; button.disabled = true; }
     try {
+      if (!A.state.session?.access_token) { A.showAuth('login'); return; }
+      const asset = A.el('withdraw-asset').value.trim().toUpperCase();
+      const network = A.el('withdraw-network').value.trim().toUpperCase();
+      const amount = A.el('withdraw-amount').value.trim();
+      const destination = A.el('withdraw-destination').value.trim();
+      if (!amount || Number(amount) <= 0 || !destination) { A.notify('Enter a valid amount and destination'); return; }
+      const password = window.prompt('Enter your account password to authorize this withdrawal. Password is verified by Supabase Auth and is not stored.');
+      if (!password) return;
       const quote = await A.api('/api/withdrawals/quote', { method: 'POST', body: JSON.stringify({ asset, network }) });
       const fee = Number(quote.feeAmount), gross = Number(amount);
-      if (gross <= fee) return A.notify(`Amount must exceed network fee ${quote.feeAmount} ${asset} (USD ${quote.feeUsd})`);
+      if (gross <= fee) { A.notify(`Amount must exceed estimated network fee ${quote.feeAmount} ${asset} (USD ${quote.feeUsd})`); return; }
       const result = await A.api('/api/withdrawals', { method: 'POST', body: JSON.stringify({ asset, network, amount, destination, password }) });
-      A.notify(`Withdrawal submitted. Fee ${result.fee.amount} ${asset} (USD ${result.fee.usd}); net payout ${result.payoutAmount} ${asset}.`);
+      A.notify(`Withdrawal submitted. Estimated fee ${result.fee.amount} ${asset} (USD ${result.fee.usd}); net payout ${result.payoutAmount} ${asset}.`);
       await A.loadAccount();
     } catch (error) { A.notify(error.message); }
+    finally { if (button) { button.dataset.busy = 'false'; button.disabled = false; } }
   }
   document.addEventListener('DOMContentLoaded', () => {
     const previous = A.onFullPage;
