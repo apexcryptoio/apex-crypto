@@ -133,6 +133,12 @@
     const uid = A.state.account?.profile?.public_uid || '—';
     const label = root.querySelector('[data-profile-uid]');
     if (label) label.textContent = 'UID ' + uid + ' · ' + l('Verified','已验证');
+    const path = A.state.account?.profile?.avatar_path;
+    const avatar = root.querySelector('#apex-avatar-upload');
+    if (path && avatar && !avatar.querySelector('img')) {
+      const url = A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + String(path).split('/').map(encodeURIComponent).join('/');
+      avatar.innerHTML = '<img src="' + escapes(url) + '" alt="Profile photo"><span class="apex-avatar-edit">✎</span>';
+    }
   }
   document.addEventListener('click', event => {
     const avatarButton = event.target.closest('#apex-avatar-upload');
