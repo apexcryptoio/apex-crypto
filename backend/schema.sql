@@ -128,6 +128,9 @@ begin
   insert into public.profiles(id, email, display_name)
   values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'display_name', split_part(coalesce(new.email, ''), '@', 1)))
   on conflict (id) do update set email = excluded.email;
+  insert into public.balances(user_id, asset, available, locked)
+    values (new.id, 'USDT', 0, 0)
+    on conflict (user_id, asset) do nothing;
   return new;
 end;
 $$;
