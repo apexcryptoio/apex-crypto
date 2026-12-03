@@ -6,7 +6,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  public_uid text unique check (public_uid is null or public_uid ~ '^[0-9]{8}
+  public_uid text unique check (public_uid is null or public_uid ~ '^[0-9]{8}$'),
   display_name text,
   role text not null default 'user' check (role in ('user', 'admin')),
   created_at timestamptz not null default now()
