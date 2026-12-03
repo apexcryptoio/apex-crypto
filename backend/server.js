@@ -58,7 +58,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   if (error || !data.session) return sendError(res, 401, 'Invalid email or password');
   return res.json({ user: data.user, session: data.session, access_token: data.session.access_token });
 }));
-app.get('/api/accounts/me', requireAuth, asyncRoute(async (req, res) => {
+app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
   const [profile, balances, orders, deposits, withdrawals, donations] = await Promise.all([
     req.db.from('profiles').select('id,email,display_name,role,created_at').eq('id', req.user.id).maybeSingle(),
     req.db.from('balances').select('asset,available,locked,updated_at').eq('user_id', req.user.id).order('asset'),
@@ -104,9 +104,9 @@ async function quoteWithdrawalFee(asset, network) {
   const price = asset === 'USDT' || asset === 'USDC' ? 1 : asset === 'BTC' && key === 'BTC' ? null : null;
   let assetUsd = price;
   if (assetUsd === null) {
-    const response = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(asset)}USDT`, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+    const response = await fetch(`https://min-api.cryptocompare.com/data/price?fsym=${encodeURIComponent(asset)}&tsyms=USD`, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
     if (!response.ok) throw new Error('A current asset/USD price is unavailable; withdrawal quote cannot be calculated safely');
-    const data = await response.json(); assetUsd = Number(data.price);
+    const data = await response.json(); assetUsd = Number(data.USD);
   }
   if (!Number.isFinite(assetUsd) || assetUsd <= 0) throw new Error('Invalid live asset/USD price');
   return { network: key, feeUsd: usd.toFixed(2), assetPriceUsd: String(assetUsd), feeAmount: (usd / assetUsd).toFixed(18).replace(/0+$/, '').replace(/\.$/, '') };
@@ -137,6 +137,11 @@ app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   if (!/^[A-Z0-9]{2,12}$/.test(asset) || !network || network.length > 40 || txHash.length < 8 || txHash.length > 160) return sendError(res, 400, 'Invalid deposit details');
   const { data, error } = await req.db.rpc('submit_deposit', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash });
   if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted for independent verification; no balance is credited on submission.' });
+}));
+app.get('/api/admin/deposits/pending', requireAuth, asyncRoute(async (req, res) => {
+  const { data, error } = await req.db.rpc('admin_list_pending_deposits');
+  if (error) return rpcError(res, error);
+  return res.json({ deposits: data || [] });
 }));
 app.post('/api/admin/approve', requireAuth, asyncRoute(async (req, res) => {
   if (required(req.body, ['entityType', 'id', 'action']).length || !['deposit', 'withdrawal'].includes(req.body.entityType) || !['approve', 'reject', 'paid'].includes(req.body.action)) return sendError(res, 400, 'Invalid review request');
