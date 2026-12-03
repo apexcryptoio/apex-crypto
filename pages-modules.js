@@ -18,6 +18,7 @@
     A.el('full-title').textContent = titles[key] || key; A.el('full-content').innerHTML = content || safePages[key] || '<section class="panel"><p>Page unavailable.</p></section>';
     if (key === 'profile') { const signed = Boolean(A.state.session?.access_token); const label = A.el('profile-label'); if (label) label.textContent = signed ? (A.state.account?.profile?.email || A.state.session?.user?.email || 'Account signed in') : 'Sign in to view your account.'; const signIn = A.el('profile-auth'); const signOut = A.el('profile-signout'); if (signIn) signIn.hidden = signed; if (signOut) signOut.hidden = !signed; }
     panel.dataset.key = key; panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); history.pushState({ apexFull: true, key }, '', `#page/${key}`);
+    if (key === 'profile') { A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut); }
     A.onFullPage?.(key); A.renderAdmin?.(A.state.account);
   };
   A.backPage = () => {
