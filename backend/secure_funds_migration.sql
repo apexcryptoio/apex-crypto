@@ -65,25 +65,69 @@ begin
     'certificate_no', v_donation.certificate_no, 'pool_total', v_pool, 'created_at', v_donation.created_at);
 end; $$;
 
-create or replace function public.request_withdrawal_secure(p_asset text, p_network text, p_amount numeric, p_fee_amount numeric, p_payout_amount numeric, p_destination text)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_uid uuid := auth.uid(); v_row public.withdrawals%rowtype;
+create or replace function public.request_withdrawal_secure(
+  p_asset text,
+  p_network text,
+  p_amount numeric,
+  p_fee_amount numeric,
+  p_payout_amount numeric,
+  p_destination text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_asset text := upper(trim(coalesce(p_asset, '')));
+  v_network text := upper(trim(coalesce(p_network, '')));
+  v_destination text := trim(coalesce(p_destination, ''));
+  v_row public.withdrawals%rowtype;
 begin
   if v_uid is null then raise exception 'Authentication required'; end if;
-  if p_amount is null or p_amount <= 0 or p_fee_amount is null or p_fee_amount < 0 or p_payout_amount is null or p_payout_amount <= 0 or abs((p_amount - p_fee_amount) - p_payout_amount) > 0.000000000000000001 then raise exception 'Invalid withdrawal amount or fee'; end if;
-  if length(trim(p_network)) = 0 or length(trim(p_destination)) < 8 then raise exception 'Invalid withdrawal network or destination'; end if;
-  if not exists (select 1 from public.assets where code = p_asset and active) then raise exception 'Unsupported asset'; end if;
+  if p_amount is null or p_amount <= 0 or p_fee_amount is null or p_fee_amount <= 0
+     or p_payout_amount is null or p_payout_amount <= 0
+     or abs((p_amount - p_fee_amount) - p_payout_amount) > 0.000000000000000001 then
+    raise exception 'Invalid withdrawal amount or fee';
+  end if;
+
+  if not (
+    (v_asset = 'USDT' and v_network in ('TRC20', 'ERC20', 'BEP20')) or
+    (v_asset = 'USDC' and v_network in ('ERC20', 'BEP20')) or
+    (v_asset = 'ETH' and v_network = 'ERC20') or
+    (v_asset = 'BTC' and v_network = 'BTC') or
+    (v_asset = 'SOL' and v_network = 'SOL')
+  ) then raise exception 'Unsupported asset/network combination'; end if;
+
+  if v_network in ('ERC20', 'BEP20') and v_destination !~* '^0x[a-f0-9]{40}$' then
+    raise exception 'Invalid EVM destination address';
+  elsif v_network = 'TRC20' and v_destination !~ '^T[1-9A-HJ-NP-Za-km-z]{33}$' then
+    raise exception 'Invalid TRC20 destination address';
+  elsif v_network = 'BTC' and v_destination !~* '^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$' then
+    raise exception 'Invalid Bitcoin destination address';
+  elsif v_network = 'SOL' and v_destination !~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$' then
+    raise exception 'Invalid Solana destination address';
+  end if;
+
+  if not exists (select 1 from public.assets where code = v_asset and active) then
+    raise exception 'Unsupported asset';
+  end if;
+
   perform pg_advisory_xact_lock(hashtextextended('user:' || v_uid::text, 0));
-  perform public.ensure_balance(v_uid, p_asset);
+  perform public.ensure_balance(v_uid, v_asset);
   update public.balances set available = available - p_amount, locked = locked + p_amount, updated_at = now()
-    where user_id = v_uid and asset = p_asset and available >= p_amount;
+    where user_id = v_uid and asset = v_asset and available >= p_amount;
   if not found then raise exception 'Insufficient available balance'; end if;
+
   insert into public.withdrawals(user_id, asset, network, amount, fee_amount, payout_amount, destination)
-    values (v_uid, p_asset, trim(p_network), p_amount, p_fee_amount, p_payout_amount, trim(p_destination)) returning * into v_row;
+    values (v_uid, v_asset, v_network, p_amount, p_fee_amount, p_payout_amount, v_destination)
+    returning * into v_row;
   insert into public.ledger_entries(user_id, asset, available_delta, locked_delta, reference_type, reference_id)
-    values (v_uid, p_asset, -p_amount, p_amount, 'withdrawal_reserve', v_row.id);
+    values (v_uid, v_asset, -p_amount, p_amount, 'withdrawal_reserve', v_row.id);
   return to_jsonb(v_row);
-end; $$;
+end;
+$$;
 
 revoke all on function public.make_charity_donation(uuid, numeric) from public, anon;
 revoke all on function public.request_withdrawal_secure(text, text, numeric, numeric, numeric, text) from public, anon;
