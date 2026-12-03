@@ -152,6 +152,14 @@ app.post('/api/charity/donate', requireAuth, asyncRoute(async (req, res) => {
 }));
 const feeUsd = { TRC20: 1.00, BEP20: 0.80, SOL: 1.00, ERC20: 5.00, BTC: 6.00 };
 const normalizeNetwork = value => String(value || '').trim().toUpperCase().replace(/\s*\(.*\)$/, '').replace(/\s+/g, '');
+function validWithdrawalDestination(network, destination) {
+  if (!destination || /\\s/.test(destination)) return false;
+  if (['ERC20', 'BEP20'].includes(network)) return /^0x[a-f0-9]{40}$/i.test(destination);
+  if (network === 'TRC20') return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(destination);
+  if (network === 'BTC') return /^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(destination);
+  if (network === 'SOL') return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(destination);
+  return false;
+}
 const supportedWithdrawalNetworks = {
   USDT: ['TRC20', 'ERC20', 'BEP20'],
   USDC: ['ERC20', 'BEP20'],
@@ -184,12 +192,15 @@ app.get('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
 app.post('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
   if (required(req.body, ['asset', 'network', 'amount', 'destination', 'password']).length || !validAmount(req.body.amount) || typeof req.body.destination !== 'string' || req.body.destination.trim().length < 8 || req.body.destination.length > 200) return sendError(res, 400, 'Asset, network, amount, destination, and password are required');
   const asset = String(req.body.asset).toUpperCase();
-  if (!/^[A-Z0-9]{2,12}$/.test(asset) || !await verifyPassword(req, req.body.password)) return sendError(res, 401, 'Password verification failed or asset is invalid');
+  if (!/^[A-Z0-9]{2,12}$/.test(asset)) return sendError(res, 400, 'Invalid asset');
   let quote; try { quote = await quoteWithdrawalFee(asset, req.body.network); } catch (error) { return sendError(res, 400, error.message); }
+  const destination = req.body.destination.trim();
+  if (!validWithdrawalDestination(quote.network, destination)) return sendError(res, 400, 'Destination address does not match the selected network');
+  if (!await verifyPassword(req, req.body.password)) return sendError(res, 401, 'Password verification failed');
   const gross = Number(req.body.amount), fee = Number(quote.feeAmount);
   if (!Number.isFinite(gross) || gross <= fee) return sendError(res, 400, `Withdrawal amount must exceed the ${quote.feeUsd} USD network fee (${quote.feeAmount} ${asset})`);
   const payout = (gross - fee).toFixed(18).replace(/0+$/, '').replace(/\.$/, '');
-  const { data, error } = await req.db.rpc('request_withdrawal_secure', { p_asset: asset, p_network: quote.network, p_amount: req.body.amount, p_fee_amount: quote.feeAmount, p_payout_amount: payout, p_destination: req.body.destination.trim() });
+  const { data, error } = await req.db.rpc('request_withdrawal_secure', { p_asset: asset, p_network: quote.network, p_amount: req.body.amount, p_fee_amount: quote.feeAmount, p_payout_amount: payout, p_destination: destination });
   if (error) return rpcError(res, error);
   return res.status(201).json({ withdrawal: data, fee: { asset, amount: quote.feeAmount, usd: quote.feeUsd, priceUsd: quote.assetPriceUsd }, payoutAmount: payout, message: 'Withdrawal is frozen for independent review. This API does not broadcast an on-chain transaction.' });
 }));
