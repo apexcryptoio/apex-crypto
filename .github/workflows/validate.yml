@@ -14,17 +14,42 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check browser JavaScript
+      - name: Check all browser JavaScript
         run: |
-          node --check i18n.js
-          node --check api_client.js
-          node --check deposit-ui.js
-          node --check market-rwa.js
-          node --check trade-orders.js
-          node --check pages-modules.js
-          node --check web3-wallet.js
-          node --check admin-panel.js
-          node --check secure-funds.js
-      - name: Check backend JavaScript
+          for file in ./*.js; do
+            [ -f "$file" ] || continue
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Check all backend JavaScript
         working-directory: backend
-        run: node --check server.js
+        run: |
+          for file in ./*.js; do
+            [ -f "$file" ] || continue
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Validate page navigation and local scripts
+        run: |
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync } from 'node:fs';
+
+          const html = readFileSync('index.html', 'utf8');
+          const expectedTabs = ['home', 'markets', 'trade', 'rwa', 'assets'];
+          const actualTabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]);
+
+          if (JSON.stringify(actualTabs) !== JSON.stringify(expectedTabs)) {
+            throw new Error(`Bottom navigation changed: expected ${expectedTabs.join(', ')}, received ${actualTabs.join(', ')}`);
+          }
+
+          const localScripts = [...html.matchAll(/<script[^>]*src=["']([^"']+)["'][^>]*>/gi)]
+            .map(match => match[1])
+            .filter(src => !src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('//'));
+
+          for (const src of localScripts) {
+            const path = src.startsWith('./') ? src.slice(2) : src;
+            if (!existsSync(path)) throw new Error(`Missing local script: ${src}`);
+          }
+
+          console.log(`Validated ${actualTabs.length} navigation tabs and ${localScripts.length} local scripts.`);
+          NODE
