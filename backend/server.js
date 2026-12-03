@@ -86,6 +86,13 @@ app.get('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   if (['open', 'filled', 'cancelled'].includes(req.query.status)) query = query.eq('status', req.query.status);
   const { data, error } = await query; if (error) return rpcError(res, error); return res.json({ orders: data });
 }));
+app.get('/api/markets/:symbol/orderbook', requireAuth, asyncRoute(async (req, res) => {
+  const symbol = String(req.params.symbol || '').toUpperCase();
+  if (!/^[A-Z0-9]{2,20}\/[A-Z0-9]{2,20}$/.test(symbol)) return sendError(res, 400, 'Invalid market symbol');
+  const { data, error } = await req.db.rpc('get_order_book', { p_symbol: symbol });
+  if (error) return rpcError(res, error);
+  return res.json({ orderbook: data });
+}));
 app.post('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   if (required(req.body, ['symbol', 'side', 'quantity', 'limitPrice']).length) return sendError(res, 400, 'Order fields are required');
   if (typeof req.body.symbol !== 'string' || !/^[A-Z0-9]{2,20}\/[A-Z0-9]{2,20}$/.test(req.body.symbol) || !['buy', 'sell'].includes(req.body.side) || !validAmount(req.body.quantity) || !validAmount(String(req.body.limitPrice))) return sendError(res, 400, 'Invalid limit order');
