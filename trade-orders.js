@@ -8,19 +8,31 @@
   };
   A.updateTradeMarket = async () => {
     const symbol = A.state.selected.replace('/', ''), market = A.state.markets.find(m => m.symbol === symbol);
-    A.el('trade-symbol').textContent = A.state.selected; A.el('trade-last').textContent = market ? A.format(market.price, market.price < 1 ? 8 : 2) : '—';
+    A.el('trade-symbol').textContent = A.state.selected;
+    A.el('trade-last').textContent = market ? A.format(market.price, market.price < 1 ? 8 : 2) : '—';
     if (market && !A.el('order-price').value) A.el('order-price').value = market.price;
+    A.el('asks').textContent = 'Order book feed is not connected.';
+    A.el('bids').textContent = 'No external execution venue is connected.';
     try {
-      const [depthRes, candlesRes] = await Promise.all([fetch(`https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(symbol)}&limit=10`), fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${A.el('candle-interval').value}&limit=60`)]);
-      if (!depthRes.ok || !candlesRes.ok) throw new Error('Market data unavailable');
-      const [depth, candles] = await Promise.all([depthRes.json(), candlesRes.json()]);
-      A.el('asks').innerHTML = depth.asks.slice().reverse().map(x => `<div class="book-row ask"><span>${A.format(x[0], 2)}</span><span class="num">${A.format(x[1], 5)}</span></div>`).join('');
-      A.el('bids').innerHTML = depth.bids.map(x => `<div class="book-row bid"><span>${A.format(x[0], 2)}</span><span class="num">${A.format(x[1], 5)}</span></div>`).join('');
-      const values = candles.map(c => Number(c[4])), min = Math.min(...values), span = Math.max(...values) - min || 1;
-      const points = values.map((v, i) => `${i * (600 / (values.length - 1))},${140 - ((v - min) / span) * 120}`).join(' ');
-      const closes = values.slice(-20), avg = closes.reduce((s, n) => s + n, 0) / closes.length;
-      A.el('trade-chart').innerHTML = `<svg viewBox="0 0 600 160" preserveAspectRatio="none"><polyline points="${points}" fill="none" stroke="#1d6ff2" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="0" y1="${140 - ((avg - min) / span) * 120}" x2="600" y2="${140 - ((avg - min) / span) * 120}" stroke="#f5b942" stroke-dasharray="5 5"/></svg>`;
-    } catch { A.el('asks').textContent = 'Unavailable'; A.el('bids').textContent = 'Unavailable'; A.el('trade-chart').textContent = 'Chart temporarily unavailable'; }
+      const base = symbol.replace(/USDT$/, ''), interval = A.el('candle-interval').value;
+      const [period, aggregate] = interval === '1m' ? ['histominute',1] :
+        interval === '5m' ? ['histominute',5] :
+        interval === '1h' ? ['histohour',1] :
+        interval === '4h' ? ['histohour',4] : ['histoday',1];
+      const url = `https://min-api.cryptocompare.com/data/v2/${period}?fsym=${encodeURIComponent(base)}&tsym=USDT&limit=60&aggregate=${aggregate}`;
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`CryptoCompare returned ${response.status}`);
+      const payload = await response.json();
+      if (payload.Response === 'Error' || !Array.isArray(payload.Data?.Data)) throw new Error(payload.Message || 'Candle data unavailable');
+      const values = payload.Data.Data.map(c => Number(c.close)).filter(v => Number.isFinite(v) && v > 0);
+      if (!values.length) throw new Error('No candle data returned');
+      const min = Math.min(...values), span = Math.max(...values) - min || 1;
+      const points = values.map((v, i) => `${i * (600 / Math.max(1, values.length - 1))},${140 - ((v - min) / span) * 120}`).join(' ');
+      A.el('trade-chart').innerHTML = `<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="CryptoCompare closing-price candles"><polyline points="${points}" fill="none" stroke="#38bdf8" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
+    } catch (error) {
+      A.el('trade-chart').textContent = 'Live chart temporarily unavailable.';
+      console.warn('CryptoCompare candle feed unavailable', error);
+    }
   };
   A.placeLimitOrder = async () => {
     if (!A.state.session?.access_token) { A.showAuth('login'); return; }
