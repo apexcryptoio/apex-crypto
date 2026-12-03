@@ -1,97 +1,239 @@
 (() => {
   const A = window.APEX;
-  const pairs = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','DOTUSDT','TONUSDT','TRXUSDT','LTCUSDT','BCHUSDT','SUIUSDT','NEARUSDT','APTUSDT','UNIUSDT','ATOMUSDT','ETCUSDT','FILUSDT','ICPUSDT','HBARUSDT','VETUSDT','XLMUSDT','XMRUSDT','AAVEUSDT','MKRUSDT','CRVUSDT','OPUSDT','ARBUSDT','INJUSDT','TIAUSDT','SEIUSDT','IMXUSDT','GRTUSDT','RUNEUSDT','FTMUSDT','ALGOUSDT','EGLDUSDT','FLOWUSDT','MANAUSDT','SANDUSDT','AXSUSDT','GALAUSDT','APEUSDT','CHZUSDT','ENSUSDT','LDOUSDT','SNXUSDT','COMPUSDT','1INCHUSDT','DYDXUSDT','JUPUSDT','WIFUSDT','BONKUSDT','PEPEUSDT','SHIBUSDT','FLOKIUSDT','ORDIUSDT','STXUSDT','KASUSDT','PYTHUSDT','JTOUSDT','WLDUSDT','ARKMUSDT','FETUSDT','RNDRUSDT','TAOUSDT','QNTUSDT','ZECUSDT','DASHUSDT','NEOUSDT','IOTAUSDT','ZILUSDT','KAVAUSDT','MINAUSDT','ROSEUSDT','CELOUSDT','ONEUSDT','ONTUSDT','QTUMUSDT','ANKRUSDT','BATUSDT','ZRXUSDT','YFIUSDT','UMAUSDT','MASKUSDT','BANDUSDT','LRCUSDT','ENSUSDT','GASUSDT','SUSHIUSDT','BLURUSDT','MEMEUSDT','ARKUSDT','DYMUSDT','STRKUSDT','JASMYUSDT','POLUSDT'];
-  A.perpetualWatch = pairs.slice(0,100);
-  A.rwaWatch = ['GOLDx','SILVERx','NVDAx','AAPLx','TSLAx','AMZNon','SPYon','QQQon'];
-  A.aiWatch=['NVDAx','MSFTx','GOOGLx','METAx','AMZNx','PLTRx','AMDx','AVGOx']; A.etfWatch=['SPYon','QQQon','IWMx','DIAx','GLDx','TLTx']; A.leveragedWatch=['BTC3L','BTC3S','ETH3L','ETH3S','SOL3L','SOL3S'];
-  A.marketType = 'spot'; A.marketFilter = '';
-  const symbolName = symbol => symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
-  const badge = symbol => { const base=symbol.replace(/USDT$/,''); const palette={BTC:['#f7931a','₿'],ETH:['#627eea','◆'],BNB:['#f3ba2f','◆'],SOL:['#8b5cf6','≋'],XRP:['#64748b','✕'],DOGE:['#c2a633','Ð'],ADA:['#2563eb','A'],AVAX:['#e84142','▲'],LINK:['#2a5ada','⬡']}; const item=palette[base]||['#2877a9',base.slice(0,1)]; return `<span class="coin-badge" style="--coin-color:${item[0]}">${item[1]}</span>`; };
-  const row = market => `<tr data-symbol="${market.symbol}" class="market-row"><td><div class="market-asset">${badge(market.symbol)}<strong>${symbolName(market.symbol)}</strong></div></td><td class="right num">${A.format(market.price, market.price < 1 ? 8 : 2)}</td><td class="right num ${market.change >= 0 ? 'up' : 'down'}">${market.change >= 0 ? '+' : ''}${market.change.toFixed(2)}%</td><td class="right num">${Number(market.volume) > 0 ? A.format(market.volume, 0) : '—'}</td></tr>`;
-  A.renderMarkets = () => {
-    const spot = A.el('market-list'), hot = A.el('hot-markets'); if (!spot) return;
-    document.querySelectorAll('[data-market-type]').forEach(b=>b.classList.toggle('active',b.dataset.marketType===A.marketType));
-    if (A.marketType !== 'spot') {
-      const list=A.marketType==='perpetual'?A.perpetualWatch:A.marketType==='rwa'?A.rwaWatch:A.marketType==='ai'?A.aiWatch:A.marketType==='etf'?A.etfWatch:A.leveragedWatch;
-      spot.innerHTML = list.filter(s => s.toLowerCase().includes(A.marketFilter.toLowerCase())).map(s => `<tr><td><div class="market-asset"><span class="coin-badge">${s.slice(0,1)}</span><strong>${s}</strong></div></td><td colspan="3" class="right muted">${A.marketType==='perpetual'?'Watchlist · no futures execution':A.marketType==='leveraged'?'Reference product · verify issuer and leverage': 'Reference market · public quotes subject to source availability'}</td></tr>`).join(''); return;
-    }
-    const filtered = A.state.markets.filter(m => symbolName(m.symbol).toLowerCase().includes(A.marketFilter.toLowerCase()));
-    spot.innerHTML = filtered.length ? filtered.map(row).join('') : '<tr><td colspan="4" class="empty">No markets available</td></tr>';
-    if (hot) hot.innerHTML = A.state.markets.slice(0, 6).map(row).join('');
+  if (!A) return;
+
+  const BASES = ['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','AVAX','LINK','DOT','TON','TRX','LTC','BCH','SUI','NEAR','APT','UNI','ICP','ETC','FIL','ARB','OP','INJ','TIA','SEI','ATOM','AAVE','MKR','PEPE','SHIB','WIF','FET','RENDER','JUP','POL','XLM','HBAR','VET','ALGO'];
+  const WATCH = {
+    perpetual: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT'],
+    rwa: ['GOLDx','SILVERx','NVDAx','AAPLx','TSLAx','AMZNon','SPYon','QQQon'],
+    favorites: []
   };
-  A.loadMarkets = async () => {
+  const PALETTE = {
+    BTC:['#f7931a','₿'], ETH:['#627eea','◆'], BNB:['#f3ba2f','◆'], SOL:['#14c8a8','≋'],
+    XRP:['#3979ed','X'], TON:['#08a8e8','TON'], DOGE:['#c58a09','Ð'], ADA:['#3468d4','₳'],
+    AVAX:['#e84142','▲'], LINK:['#2a5ada','⬡'], DOT:['#e6007a','●'], TRX:['#e84142','△'],
+    LTC:['#345d9d','Ł'], BCH:['#8dc351','₿'], SUI:['#5daeff','◆'], NEAR:['#70c7ba','N'],
+    APT:['#38bdf8','A'], UNI:['#ff007a','🦄'], SHIB:['#f18d32','S'], PEPE:['#39a95b','P']
+  };
+  const fmt = (value, digits = 2) => Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: digits});
+  const pairName = symbol => symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
+  const volumeLabel = value => {
+    const n = Number(value || 0);
+    if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+    if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+    if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+    return fmt(n, 0);
+  };
+  const badge = symbol => {
+    const base = symbol.replace(/USDT$/, '');
+    const [color, icon] = PALETTE[base] || ['#59718f', base.slice(0, 1) || '?'];
+    return `<span class="apex-market-coin" style="--coin:${color}">${icon}</span>`;
+  };
+
+  function installStyle() {
+    if (document.getElementById('apex-market-restored-style')) return;
+    const style = document.createElement('style');
+    style.id = 'apex-market-restored-style';
+    style.textContent = `
+      [data-view="markets"]{max-width:1180px;margin:0 auto;padding:20px 16px 100px;color:#f5f7fc}
+      [data-view="markets"] .page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 18px}
+      [data-view="markets"] .page-heading h1{font-size:26px;margin:2px 0}
+      [data-view="markets"] #market-search{width:100%;max-width:none;height:54px;padding:0 18px 0 50px;border:1px solid #1d3858;border-radius:14px;background:#111e35;color:#f5f7fc;font-size:16px;box-shadow:inset 0 1px 0 #192a45}
+      [data-view="markets"] .market-search-wrap{position:relative;flex:1;max-width:620px}
+      [data-view="markets"] .market-search-wrap:before{content:'⌕';position:absolute;left:17px;top:7px;color:#7386a3;font-size:32px;line-height:1}
+      [data-view="markets"] .market-category-tabs{display:flex;gap:26px;overflow-x:auto;white-space:nowrap;margin:0 -16px 20px;padding:0 16px 9px;border-bottom:1px solid #182a43;scrollbar-width:none}
+      [data-view="markets"] .market-category-tabs::-webkit-scrollbar{display:none}
+      [data-view="markets"] .market-category-tabs .tab{position:relative;flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:9px 0 12px;color:#96a4ba;font-size:16px;font-weight:650}
+      [data-view="markets"] .market-category-tabs .tab.active{color:#f7f9ff;border-color:#39b9f3;background:transparent}
+      [data-view="markets"] .market-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 18px;border:1px solid #1c304b;border-radius:15px;background:#101a2d}
+      [data-view="markets"] .market-filter-row button{min-height:44px;border:0;border-radius:11px;background:transparent;color:#9aa8bf;font-weight:700;font-size:14px;white-space:nowrap}
+      [data-view="markets"] .market-filter-row button.active{background:#2865e8;color:#fff;box-shadow:0 4px 14px #1653ce44}
+      [data-view="markets"] .panel:has(#market-list){padding:12px 14px;border:1px solid #1b304b;border-radius:18px;background:#101a2d}
+      [data-view="markets"] #market-list tr{height:82px}
+      [data-view="markets"] #market-list td{border-bottom:1px solid #1b304b;padding:12px 9px;color:#f4f6fc;font-size:15px}
+      [data-view="markets"] #market-list tr:last-child td{border-bottom:0}
+      [data-view="markets"] #market-list td:nth-child(2){font-weight:750;font-variant-numeric:tabular-nums}
+      [data-view="markets"] .market-table-heading{display:grid;grid-template-columns:minmax(0,1fr) 155px 112px;gap:12px;align-items:center;padding:11px 9px 13px;border-bottom:1px solid #1b304b;color:#8291aa;font-size:12px}
+      [data-view="markets"] .market-table-heading span:nth-child(n+2){text-align:right}
+      [data-view="markets"] .market-asset{display:flex;align-items:center;gap:10px;min-width:0}
+      [data-view="markets"] .apex-market-coin{width:39px;height:39px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--coin);color:#fff;font-size:15px;font-weight:850;box-shadow:0 3px 12px #0004}
+      [data-view="markets"] .market-asset-copy{display:grid;gap:1px;min-width:0}
+      [data-view="markets"] .market-asset-copy strong{font-size:15px;line-height:1.2;color:#f7f8fc}
+      [data-view="markets"] .market-asset-copy small{color:#71819b;font-size:12px}
+      [data-view="markets"] .market-change{display:inline-flex;justify-content:center;min-width:78px;padding:8px 10px;border-radius:10px;color:#041c18;background:#10b981;font-weight:850;font-variant-numeric:tabular-nums}
+      [data-view="markets"] .market-change.down{color:#fff;background:#f43f5e}
+      [data-view="markets"] .market-row{cursor:pointer}
+      [data-view="markets"] .market-row:hover{background:#14223a}
+      [data-view="markets"] .market-fav{border:0;background:transparent;color:#63748e;padding:4px;font-size:18px;cursor:pointer}
+      [data-view="markets"] .market-fav.active{color:#f5bb48}
+      [data-view="markets"] .market-static-note{padding:14px 9px;color:#74839a;font-size:12px;line-height:1.5}
+      [data-view="markets"] .market-mobile-volume{display:none;color:#71819b;font-size:12px}
+      @media(max-width:650px){[data-view="markets"]{padding:12px 14px 100px}[data-view="markets"] .page-heading{display:block;margin-bottom:15px}[data-view="markets"] .page-heading>div{margin-bottom:13px}[data-view="markets"] .page-heading h1{font-size:22px}[data-view="markets"] #market-search{height:50px;font-size:15px}[data-view="markets"] .market-category-tabs{gap:24px;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}[data-view="markets"] .market-category-tabs .tab{font-size:15px}[data-view="markets"] .market-filter-row button{font-size:12px;min-height:42px}[data-view="markets"] .panel:has(#market-list){padding:8px 10px;border-radius:16px}[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 100px 84px;padding:9px 5px 11px;font-size:11px;gap:5px}[data-view="markets"] #market-list tr{height:74px}[data-view="markets"] #market-list td{padding:10px 5px;font-size:13px}[data-view="markets"] .apex-market-coin{width:35px;height:35px;font-size:13px}[data-view="markets"] .market-asset{gap:8px}[data-view="markets"] .market-asset-copy strong{font-size:13px}[data-view="markets"] .market-asset-copy small{font-size:11px}[data-view="markets"] .market-change{min-width:69px;padding:7px 5px;border-radius:9px;font-size:12px}}
+      @media(max-width:380px){[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 84px 76px}[data-view="markets"] .market-change{min-width:62px;font-size:11px}[data-view="markets"] .market-asset-copy strong{font-size:12px}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function setupMarketMarkup() {
+    const view = document.querySelector('[data-view="markets"]');
+    const search = A.el('market-search');
+    const list = A.el('market-list');
+    if (!view || !search || !list) return false;
+    installStyle();
+    const heading = search.closest('.page-heading');
+    if (heading && !heading.querySelector('.market-search-wrap')) {
+      const wrap = document.createElement('label');
+      wrap.className = 'market-search-wrap';
+      wrap.appendChild(search);
+      heading.appendChild(wrap);
+    }
+    const tabs = view.querySelector('.market-category-tabs');
+    if (tabs) {
+      const keep = ['spot','perpetual','rwa','favorites'];
+      const labels = {spot:'Spot',perpetual:'Perpetual',rwa:'TradFi / RWA',favorites:'Favorites'};
+      tabs.querySelectorAll('[data-market-type]').forEach(button => {
+        const type = button.dataset.marketType;
+        if (!keep.includes(type)) { button.hidden = true; return; }
+        button.textContent = labels[type];
+      });
+    }
+    const panel = list.closest('.panel');
+    if (panel && !panel.querySelector('.market-filter-row')) {
+      const filters = document.createElement('div');
+      filters.className = 'market-filter-row';
+      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">All Pairs (100)</button><button type="button" data-market-filter="gainers">24h Gainers</button><button type="button" data-market-filter="volume">24h Volume</button>';
+      const table = panel.querySelector('.table-scroll');
+      panel.insertBefore(filters, table);
+      const tableHead = panel.querySelector('thead');
+      if (tableHead) tableHead.innerHTML = '<tr><th>Pair / 24h Vol</th><th class="right">Last Price</th><th class="right">24h Chg%</th><th></th></tr>';
+      if (!panel.querySelector('.market-table-heading')) {
+        const header = document.createElement('div');
+        header.className = 'market-table-heading';
+        header.innerHTML = '<span>Pair / 24h Vol</span><span>Last Price</span><span>24h Chg%</span>';
+        table?.before(header);
+      }
+      const note = panel.querySelector('.fine-print');
+      if (note) note.classList.add('market-static-note');
+    }
+    return true;
+  }
+
+  let marketFilter = '';
+  let sortMode = 'all';
+  let markets = [];
+  let type = 'spot';
+  let busy = false;
+  const favorites = new Set(JSON.parse(localStorage.getItem('apex.market.favorites') || '[]'));
+
+  function marketRow(market, isStatic = false) {
+    const symbol = market.symbol;
+    const base = symbol.replace(/USDT$/, '');
+    const change = Number(market.change || 0);
+    const price = isStatic ? '—' : fmt(market.price, market.price < 1 ? 6 : 2);
+    const vol = isStatic ? 'Reference watchlist · no live quote' : `Vol ${volumeLabel(market.volume)}`;
+    const fav = favorites.has(symbol);
+    return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${isStatic ? '<span class="market-static-note">Reference</span>' : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
+  }
+
+  function render() {
+    const tbody = A.el('market-list');
+    if (!tbody) return;
+    const query = marketFilter.toLowerCase();
+    let rows = [];
+    if (type === 'spot') {
+      rows = markets.filter(m => !query || pairName(m.symbol).toLowerCase().includes(query));
+      if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
+      else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
+    } else if (type === 'favorites') {
+      rows = markets.filter(m => favorites.has(m.symbol) && (!query || pairName(m.symbol).toLowerCase().includes(query)));
+    } else {
+      const symbols = type === 'perpetual' ? WATCH.perpetual : WATCH.rwa;
+      rows = symbols.filter(s => s.toLowerCase().includes(query)).map(symbol => ({symbol, price:0, change:0, volume:0}));
+    }
+    const count = viewCount(type === 'spot' ? rows.length : rows.length);
+    const allButton = document.querySelector('[data-market-filter="all"]');
+    if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
+    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa')).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
+    tbody.innerHTML = body;
+    const hot = A.el('hot-markets');
+    if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
+  }
+  function viewCount(value) { return value; }
+
+  async function loadMarkets() {
+    if (busy) return;
+    busy = true;
     const connection = A.el('connection');
-    const ids = { BTC:'bitcoin', ETH:'ethereum', BNB:'binancecoin', SOL:'solana', XRP:'ripple', DOGE:'dogecoin', ADA:'cardano', AVAX:'avalanche-2', LINK:'chainlink', DOT:'polkadot', TON:'the-open-network', TRX:'tron', LTC:'litecoin', BCH:'bitcoin-cash', SUI:'sui', NEAR:'near', APT:'aptos', UNI:'uniswap', ATOM:'cosmos', ETC:'ethereum-classic' };
-    const merged = new Map();
-    const sources = [];
-    const merge = rows => rows.filter(Boolean).forEach(row => {
-      if (Number.isFinite(row.price) && row.price > 0) merged.set(row.symbol, { ...merged.get(row.symbol), ...row });
-    });
-    const finish = () => {
-      A.state.markets = pairs.map(pair => merged.get(pair)).filter(Boolean);
-      A.updatePortfolioValue?.();
-      if (!A.state.markets.length) throw new Error('No verified market quotes returned');
-      const complete = A.state.markets.length === pairs.length;
-      connection.textContent = document.documentElement.lang === 'zh-CN'
-        ? (complete ? '实时行情 · ' : `行情部分更新 ${A.state.markets.length}/${pairs.length} · `) + sources.join(' + ')
-        : (complete ? 'Live · ' : `Partial quotes ${A.state.markets.length}/${pairs.length} · `) + sources.join(' + ');
-      connection.classList.add('live');
-      A.renderMarkets();
-      if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
-      const current = A.state.markets.find(m => m.symbol === A.state.selected.replace('/',''));
-      if (current && A.el('trade-last')) A.el('trade-last').textContent = A.format(current.price,current.price<1?8:2);
-      if (document.querySelector('[data-view="trade"].active')) A.updateTradeMarket?.();
-    };
     try {
-      const symbols = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].join(',');
-      const response = await fetch(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${encodeURIComponent(symbols)}&tsyms=USDT`, { cache:'no-store', signal:AbortSignal.timeout(7000) });
-      if (!response.ok) throw new Error('CryptoCompare HTTP '+response.status);
-      const payload = await response.json();
-      if (payload.Response === 'Error' || !payload.RAW) throw new Error(payload.Message || 'CryptoCompare unavailable');
-      merge(pairs.map(pair => {
-        const base=pair.replace(/USDT$/,''), q=payload.RAW[base]?.USDT;
-        return q && Number(q.PRICE)>0 ? {symbol:pair,price:Number(q.PRICE),change:Number(q.CHANGEPCT24HOUR||0),volume:Number(q.VOLUME24HOURTO||0)} : null;
-      }));
-      if (merged.size) sources.push('CryptoCompare');
-    } catch (error) { console.info('CryptoCompare quote fallback',error.message); }
-    if (merged.size < pairs.length) {
-      try {
-        const requested=[...new Set(pairs.map(p=>p.replace(/USDT$/,'')))].filter(base=>ids[base]);
-        const response=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${requested.map(x=>ids[x]).join(',')}&vs_currencies=usd&include_24hr_change=true`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
-        if(!response.ok) throw new Error('CoinGecko HTTP '+response.status);
-        const data=await response.json();
-        const before=merged.size;
-        merge(pairs.map(pair=>{const base=pair.replace(/USDT$/,''),q=data[ids[base]];return q&&Number(q.usd)>0?{symbol:pair,price:Number(q.usd),change:Number(q.usd_24h_change||0),volume:null}:null;}));
-        if(merged.size>before) sources.push('CoinGecko');
-      } catch (error) { console.info('CoinGecko quote fallback',error.message); }
-    }
-    if (merged.size < pairs.length) {
-      try {
-        const symbols=encodeURIComponent(JSON.stringify(pairs.filter(pair=>!merged.has(pair))));
-        const response=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbols}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
-        if(!response.ok) throw new Error('Binance HTTP '+response.status);
-        const data=await response.json();
-        const before=merged.size;
-        merge(data.map(q=>({symbol:q.symbol,price:Number(q.lastPrice),change:Number(q.priceChangePercent||0),volume:Number(q.quoteVolume||0)})));
-        if(merged.size>before) sources.push('Binance');
-      } catch (error) { console.info('Binance quote fallback',error.message); }
-    }
-    if (merged.size) { finish(); return; }
-    connection.textContent=document.documentElement.lang==='zh-CN'?'行情源暂时中断 · 正在自动重试':'Market feed interrupted · retrying';
-    connection.classList.remove('live');
-    A.state.markets=[]; A.renderMarkets();
-    const offline=document.documentElement.lang==='zh-CN'?'公开行情源暂时无法连接，系统将自动重试。请勿依据缺失数据进行交易。':'Public market feeds are temporarily unavailable. Retrying automatically.';
-    if(A.el('hot-markets')) A.el('hot-markets').innerHTML=`<tr><td colspan="4" class="empty">${offline}</td></tr>`;
-    if(A.el('market-list')) A.el('market-list').innerHTML=`<tr><td colspan="4" class="empty">${offline}</td></tr>`;
-    if(A.el('trade-last')) A.el('trade-last').textContent='—';
-    if(A.el('trade-chart')) A.el('trade-chart').textContent=document.documentElement.lang==='zh-CN'?'真实 K 线数据暂时无法连接；此处不会生成虚假 K 线。':'Waiting for verified candle data; synthetic candles are not displayed.';
-  };
+      const response = await fetch('https://api.binance.com/api/v3/ticker/24hr', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
+      const tickers = await response.json();
+      const preferred = new Map(BASES.map((base,index) => [`${base}USDT`, index]));
+      const liquid = tickers.filter(t => t.symbol.endsWith('USDT') && Number(t.lastPrice) > 0 && Number(t.quoteVolume) > 100000)
+        .sort((a,b) => (preferred.has(a.symbol) ? -100000 + preferred.get(a.symbol) : 0) - (preferred.has(b.symbol) ? -100000 + preferred.get(b.symbol) : 0) || Number(b.quoteVolume)-Number(a.quoteVolume))
+        .slice(0,100)
+        .map(t => ({symbol:t.symbol,price:Number(t.lastPrice),change:Number(t.priceChangePercent)||0,volume:Number(t.quoteVolume)||0}));
+      markets = liquid;
+      A.state.markets = markets;
+      A.updatePortfolioValue?.();
+      if (connection) { connection.textContent = 'Live · Binance'; connection.classList.add('live'); }
+      render();
+      if (!markets.some(m => m.symbol === String(A.state.selected || '').replace('/',''))) A.state.selected = 'BTC/USDT';
+      const current = markets.find(m => m.symbol === String(A.state.selected || '').replace('/',''));
+      if (current && A.el('trade-last')) A.el('trade-last').textContent = A.format ? A.format(current.price,current.price<1?8:2) : fmt(current.price, current.price<1?8:2);
+      if (document.querySelector('[data-view="trade"].active')) A.updateTradeMarket?.();
+    } catch (error) {
+      console.info('Market feed unavailable', error.message);
+      if (connection) { connection.textContent = document.documentElement.lang === 'zh-CN' ? '行情源暂时中断 · 正在重试' : 'Market feed unavailable · retrying'; connection.classList.remove('live'); }
+      if (!markets.length) {
+        const message = document.documentElement.lang === 'zh-CN' ? '公开行情暂时无法连接，正在自动重试。' : 'Live market quotes are temporarily unavailable. Retrying automatically.';
+        const list = A.el('market-list'); if (list) list.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
+        const hot = A.el('hot-markets'); if (hot) hot.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
+      }
+    } finally { busy = false; }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-market-type]').forEach(button => button.addEventListener('click', () => { A.marketType = button.dataset.marketType; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button)); A.renderMarkets(); }));
-    A.el('market-search')?.addEventListener('input', e => { A.marketFilter = e.target.value; A.renderMarkets(); });
-    const openMarketTrade = e => { const tr=e.target.closest('[data-symbol]'); if(!tr)return; A.state.selected=symbolName(tr.dataset.symbol); A.setTab('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.(); };
-    A.el('market-list')?.addEventListener('click',openMarketTrade);
-    A.el('hot-markets')?.addEventListener('click',openMarketTrade);
-    A.loadMarkets(); setInterval(A.loadMarkets, 30000);
+    if (!setupMarketMarkup()) return;
+    const tabs = document.querySelectorAll('[data-market-type]');
+    tabs.forEach(button => button.addEventListener('click', () => {
+      const raw = button.dataset.marketType;
+      if (!['spot','perpetual','rwa'].includes(raw)) return;
+      type = raw;
+      document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button));
+      render();
+    }));
+    const favTab = document.createElement('button');
+    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.textContent = 'Favorites';
+    document.querySelector('.market-category-tabs')?.appendChild(favTab);
+    favTab.addEventListener('click', () => { type = 'favorites'; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === favTab)); render(); });
+    A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
+    document.querySelectorAll('[data-market-filter]').forEach(button => button.addEventListener('click', () => {
+      sortMode = button.dataset.marketFilter;
+      document.querySelectorAll('[data-market-filter]').forEach(b => b.classList.toggle('active', b === button));
+      render();
+    }));
+    A.el('market-list')?.addEventListener('click', event => {
+      const favorite = event.target.closest('[data-favorite-toggle]');
+      if (favorite) {
+        event.stopPropagation();
+        const symbol = favorite.dataset.favoriteToggle;
+        if (favorites.has(symbol)) favorites.delete(symbol); else favorites.add(symbol);
+        localStorage.setItem('apex.market.favorites', JSON.stringify([...favorites]));
+        render(); return;
+      }
+      const row = event.target.closest('[data-symbol]');
+      if (!row || type === 'rwa') return;
+      A.state.selected = pairName(row.dataset.symbol);
+      A.setTab?.('trade');
+      history.replaceState(null, '', '#trade');
+      A.updateTradeMarket?.();
+    });
+    A.el('hot-markets')?.addEventListener('click', event => {
+      const row = event.target.closest('[data-symbol]'); if (!row) return;
+      A.state.selected = pairName(row.dataset.symbol); A.setTab?.('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.();
+    });
+    loadMarkets();
+    window.setInterval(loadMarkets, 30000);
   });
 })();
