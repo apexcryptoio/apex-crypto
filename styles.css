@@ -34,3 +34,7 @@ main{max-width:760px;padding:18px 15px 30px}
 .balance-card:not(.balance-hero){background:linear-gradient(135deg,#12345d,#0a1c35)}
 .table-scroll{border-radius:10px}
 @media(max-width:560px){.topbar{height:60px;padding:0 11px}.top-actions{gap:5px}.support-link{font-size:0;padding:7px}.support-link:after{content:"?";font-size:13px}.mode-button{font-size:11px;padding:7px 11px}.connection{font-size:9px}.home-welcome h1{font-size:22px}.balance-hero{padding:16px}.balance-hero>strong{font-size:32px}.function-grid{gap:7px}.function-tile{min-height:102px;border-radius:13px}.function-tile b{font-size:10px}.function-tile small{font-size:8px}.tile-icon{width:34px;height:34px}.campaign-banner{min-height:125px;padding:14px}.banner-art{width:95px;transform:scale(.82);transform-origin:right center}.banner-art span:nth-child(1){right:22px}.market-home-panel{padding:11px}.bottom-nav button svg{width:21px;height:21px}}
+
+.coin-badge{width:29px;height:29px;flex:none;border-radius:50%;display:inline-grid;place-items:center;background:color-mix(in srgb,var(--coin-color) 19%,#0a1930);border:1px solid color-mix(in srgb,var(--coin-color) 65%,transparent);color:var(--coin-color);font-size:15px;font-weight:850}
+.market-asset{display:flex;align-items:center;gap:9px;min-width:0}
+#account-button.avatar-btn{font-size:0}#account-button.avatar-btn:after{content:"A";font-size:14px}
