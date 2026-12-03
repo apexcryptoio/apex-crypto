@@ -2,7 +2,7 @@
   const A = window.APEX;
   const pairs = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','DOTUSDT','TONUSDT','TRXUSDT','LTCUSDT','BCHUSDT','SUIUSDT','NEARUSDT','APTUSDT','UNIUSDT','ATOMUSDT','ETCUSDT'];
   A.perpetualWatch = ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','TONUSDT'];
-  A.rwaWatch = ['NVDAx','TSLAx','AAPLx','MSFTx','AMZNx','GOOGLx','METAx','COINx','GLDx','GOLDx','SPYx'];
+  A.rwaWatch = ['NVDAx','TSLAx','AMZNon','SPYon','QQQon','GOLDx'];
   A.marketType = 'spot'; A.marketFilter = '';
   const symbolName = symbol => symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
   const badge = symbol => { const base=symbol.replace(/USDT$/,''); const palette={BTC:['#f7931a','₿'],ETH:['#627eea','◆'],BNB:['#f3ba2f','◆'],SOL:['#8b5cf6','≋'],XRP:['#64748b','✕'],DOGE:['#c2a633','Ð'],ADA:['#2563eb','A'],AVAX:['#e84142','▲'],LINK:['#2a5ada','⬡']}; const item=palette[base]||['#2877a9',base.slice(0,1)]; return `<span class="coin-badge" style="--coin-color:${item[0]}">${item[1]}</span>`; };
@@ -22,7 +22,7 @@
     const apply = rows => {
       A.state.markets = rows.filter(Boolean);
       if (!A.state.markets.length) throw new Error('No valid market quotes returned');
-      connection.textContent = 'Live · verified public feed'; connection.classList.add('live');
+      connection.textContent = document.documentElement.lang === 'zh-CN' ? '实时行情 · 公开数据源' : 'Live · public market data'; connection.classList.add('live');
       A.renderMarkets();
       if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
       A.updateTradeMarket?.();
@@ -45,7 +45,7 @@
         if(!response.ok) throw new Error('CoinGecko HTTP '+response.status);
         const data=await response.json();
         apply(pairs.map(pair=>{const base=pair.replace(/USDT$/,''),q=data[ids[base]];return q&&Number(q.usd)>0?{symbol:pair,price:Number(q.usd),change:Number(q.usd_24h_change||0),volume:null}:null;}));
-        connection.textContent='Backup live · CoinGecko';
+        connection.textContent=document.documentElement.lang === 'zh-CN'?'备用行情 · CoinGecko':'Backup live · CoinGecko';
         return;
       } catch (backupError) {
         try {
@@ -55,12 +55,12 @@
           const data=await response.json();
           const map=new Map(data.map(q=>[q.symbol,q]));
           apply(pairs.map(pair=>{const q=map.get(pair);return q&&Number(q.lastPrice)>0?{symbol:pair,price:Number(q.lastPrice),change:Number(q.priceChangePercent||0),volume:Number(q.quoteVolume||0)}:null;}));
-          connection.textContent='Backup live · Binance public';
+          connection.textContent=document.documentElement.lang === 'zh-CN'?'备用行情 · Binance':'Backup live · Binance';
           return;
         } catch (tertiaryError) {
-          connection.textContent='Market data offline'; connection.classList.remove('live');
+          connection.textContent=document.documentElement.lang === 'zh-CN'?'行情源暂时中断 · 正在自动重试':'Market feed interrupted · retrying'; connection.classList.remove('live');
           A.state.markets=[]; A.renderMarkets();
-          if(A.el('hot-markets')) A.el('hot-markets').innerHTML='<tr><td colspan="4" class="empty">Public price providers are temporarily unavailable. Retry shortly.</td></tr>';
+          if(A.el('hot-markets')) A.el('hot-markets').innerHTML=(document.documentElement.lang === 'zh-CN' ? '<tr><td colspan="4" class="empty">公开行情源暂时无法连接，系统将自动重试。请勿依据缺失数据进行交易。</td></tr>' : '<tr><td colspan="4" class="empty">Public market feeds are temporarily unavailable. Retrying automatically.</td></tr>');
           if(A.el('market-list')) A.el('market-list').innerHTML='<tr><td colspan="4" class="empty">Public price providers are temporarily unavailable. Retry shortly.</td></tr>';
           if(A.el('trade-last')) A.el('trade-last').textContent='—';
           if(A.el('trade-chart')) A.el('trade-chart').textContent='Waiting for a verified candle feed…';
