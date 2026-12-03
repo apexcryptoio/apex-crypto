@@ -19,14 +19,23 @@
   A.loadMarkets = async () => {
     const connection = A.el('connection');
     const ids = { BTC:'bitcoin', ETH:'ethereum', BNB:'binancecoin', SOL:'solana', XRP:'ripple', DOGE:'dogecoin', ADA:'cardano', AVAX:'avalanche-2', LINK:'chainlink', DOT:'polkadot', TON:'the-open-network', TRX:'tron', LTC:'litecoin', BCH:'bitcoin-cash', SUI:'sui', NEAR:'near', APT:'aptos', UNI:'uniswap', ATOM:'cosmos', ETC:'ethereum-classic' };
-    const apply = rows => {
-      A.state.markets = rows.filter(Boolean);
-      if (!A.state.markets.length) throw new Error('No valid market quotes returned');
-      connection.textContent = document.documentElement.lang === 'zh-CN' ? '实时行情 · 公开数据源' : 'Live · public market data'; connection.classList.add('live');
+    const merged = new Map();
+    const sources = [];
+    const merge = rows => rows.filter(Boolean).forEach(row => {
+      if (Number.isFinite(row.price) && row.price > 0) merged.set(row.symbol, { ...merged.get(row.symbol), ...row });
+    });
+    const finish = () => {
+      A.state.markets = pairs.map(pair => merged.get(pair)).filter(Boolean);
+      if (!A.state.markets.length) throw new Error('No verified market quotes returned');
+      const complete = A.state.markets.length === pairs.length;
+      connection.textContent = document.documentElement.lang === 'zh-CN'
+        ? (complete ? '实时行情 · ' : `行情部分更新 ${A.state.markets.length}/${pairs.length} · `) + sources.join(' + ')
+        : (complete ? 'Live · ' : `Partial quotes ${A.state.markets.length}/${pairs.length} · `) + sources.join(' + ');
+      connection.classList.add('live');
       A.renderMarkets();
       if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
       const current = A.state.markets.find(m => m.symbol === A.state.selected.replace('/',''));
-      if (current) { if (A.el('trade-last')) A.el('trade-last').textContent = A.format(current.price,current.price<1?8:2); }
+      if (current && A.el('trade-last')) A.el('trade-last').textContent = A.format(current.price,current.price<1?8:2);
       if (document.querySelector('[data-view="trade"].active')) A.updateTradeMarket?.();
     };
     try {
@@ -35,41 +44,43 @@
       if (!response.ok) throw new Error('CryptoCompare HTTP '+response.status);
       const payload = await response.json();
       if (payload.Response === 'Error' || !payload.RAW) throw new Error(payload.Message || 'CryptoCompare unavailable');
-      apply(pairs.map(pair => {
+      merge(pairs.map(pair => {
         const base=pair.replace(/USDT$/,''), q=payload.RAW[base]?.USDT;
         return q && Number(q.PRICE)>0 ? {symbol:pair,price:Number(q.PRICE),change:Number(q.CHANGEPCT24HOUR||0),volume:Number(q.VOLUME24HOURTO||0)} : null;
       }));
-      return;
-    } catch (primaryError) {
+      if (merged.size) sources.push('CryptoCompare');
+    } catch (error) { console.info('CryptoCompare quote fallback',error.message); }
+    if (merged.size < pairs.length) {
       try {
         const requested=[...new Set(pairs.map(p=>p.replace(/USDT$/,'')))].filter(base=>ids[base]);
         const response=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${requested.map(x=>ids[x]).join(',')}&vs_currencies=usd&include_24hr_change=true`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
         if(!response.ok) throw new Error('CoinGecko HTTP '+response.status);
         const data=await response.json();
-        apply(pairs.map(pair=>{const base=pair.replace(/USDT$/,''),q=data[ids[base]];return q&&Number(q.usd)>0?{symbol:pair,price:Number(q.usd),change:Number(q.usd_24h_change||0),volume:null}:null;}));
-        connection.textContent=document.documentElement.lang === 'zh-CN'?'备用行情 · CoinGecko':'Backup live · CoinGecko';
-        return;
-      } catch (backupError) {
-        try {
-          const symbols=encodeURIComponent(JSON.stringify(pairs));
-          const response=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbols}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
-          if(!response.ok) throw new Error('Binance HTTP '+response.status);
-          const data=await response.json();
-          const map=new Map(data.map(q=>[q.symbol,q]));
-          apply(pairs.map(pair=>{const q=map.get(pair);return q&&Number(q.lastPrice)>0?{symbol:pair,price:Number(q.lastPrice),change:Number(q.priceChangePercent||0),volume:Number(q.quoteVolume||0)}:null;}));
-          connection.textContent=document.documentElement.lang === 'zh-CN'?'备用行情 · Binance':'Backup live · Binance';
-          return;
-        } catch (tertiaryError) {
-          connection.textContent=document.documentElement.lang === 'zh-CN'?'行情源暂时中断 · 正在自动重试':'Market feed interrupted · retrying'; connection.classList.remove('live');
-          A.state.markets=[]; A.renderMarkets();
-          if(A.el('hot-markets')) A.el('hot-markets').innerHTML=(document.documentElement.lang === 'zh-CN' ? '<tr><td colspan="4" class="empty">公开行情源暂时无法连接，系统将自动重试。请勿依据缺失数据进行交易。</td></tr>' : '<tr><td colspan="4" class="empty">Public market feeds are temporarily unavailable. Retrying automatically.</td></tr>');
-          if(A.el('market-list')) A.el('market-list').innerHTML='<tr><td colspan="4" class="empty">Public price providers are temporarily unavailable. Retry shortly.</td></tr>';
-          if(A.el('trade-last')) A.el('trade-last').textContent='—';
-          if(A.el('trade-chart')) A.el('trade-chart').textContent='Waiting for a verified candle feed…';
-          console.warn('All public market providers unavailable',primaryError,backupError,tertiaryError);
-        }
-      }
+        const before=merged.size;
+        merge(pairs.map(pair=>{const base=pair.replace(/USDT$/,''),q=data[ids[base]];return q&&Number(q.usd)>0?{symbol:pair,price:Number(q.usd),change:Number(q.usd_24h_change||0),volume:null}:null;}));
+        if(merged.size>before) sources.push('CoinGecko');
+      } catch (error) { console.info('CoinGecko quote fallback',error.message); }
     }
+    if (merged.size < pairs.length) {
+      try {
+        const symbols=encodeURIComponent(JSON.stringify(pairs.filter(pair=>!merged.has(pair))));
+        const response=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbols}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+        if(!response.ok) throw new Error('Binance HTTP '+response.status);
+        const data=await response.json();
+        const before=merged.size;
+        merge(data.map(q=>({symbol:q.symbol,price:Number(q.lastPrice),change:Number(q.priceChangePercent||0),volume:Number(q.quoteVolume||0)})));
+        if(merged.size>before) sources.push('Binance');
+      } catch (error) { console.info('Binance quote fallback',error.message); }
+    }
+    if (merged.size) { finish(); return; }
+    connection.textContent=document.documentElement.lang==='zh-CN'?'行情源暂时中断 · 正在自动重试':'Market feed interrupted · retrying';
+    connection.classList.remove('live');
+    A.state.markets=[]; A.renderMarkets();
+    const offline=document.documentElement.lang==='zh-CN'?'公开行情源暂时无法连接，系统将自动重试。请勿依据缺失数据进行交易。':'Public market feeds are temporarily unavailable. Retrying automatically.';
+    if(A.el('hot-markets')) A.el('hot-markets').innerHTML=`<tr><td colspan="4" class="empty">${offline}</td></tr>`;
+    if(A.el('market-list')) A.el('market-list').innerHTML=`<tr><td colspan="4" class="empty">${offline}</td></tr>`;
+    if(A.el('trade-last')) A.el('trade-last').textContent='—';
+    if(A.el('trade-chart')) A.el('trade-chart').textContent=document.documentElement.lang==='zh-CN'?'真实 K 线数据暂时无法连接；此处不会生成虚假 K 线。':'Waiting for verified candle data; synthetic candles are not displayed.';
   };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-market-type]').forEach(button => button.addEventListener('click', () => { A.marketType = button.dataset.marketType; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button)); A.renderMarkets(); }));
