@@ -3,50 +3,60 @@
   const allowedEmails = new Set(['admin@apexdigital.us', 'apexcryptoio@gmail.com']);
   const escapeHtml = value => { const node = document.createElement('span'); node.textContent = String(value ?? ''); return node.innerHTML; };
   let loading = false;
-  async function refreshPendingDeposits() {
-    const target = A.el('admin-requests'); if (!target || loading) return;
-    loading = true; target.textContent = 'Loading pending deposits…';
+  async function refreshPendingRequests() {
+    const targets = Array.from(document.querySelectorAll('[data-admin-requests]'));
+    if (!targets.length || loading) return;
+    loading = true;
+    targets.forEach(target => { target.textContent = 'Loading pending deposit and withdrawal requests…'; });
     try {
-      const result = await A.api('/api/admin/deposits/pending');
-      const deposits = Array.isArray(result.deposits) ? result.deposits : [];
-      target.innerHTML = deposits.length ? deposits.map(item => `
-        <article class="admin-deposit-row">
-          <div class="admin-deposit-details">
-            <strong>${escapeHtml(item.asset)} · ${escapeHtml(item.amount)} · ${escapeHtml(item.network)}</strong>
-            <span>${escapeHtml(item.email || item.user_id)}</span>
-            <code>${escapeHtml(item.tx_hash)}</code>
-            <span class="fine-print">${item.created_at ? new Date(item.created_at).toLocaleString() : ''}</span>
-          </div>
-          <div class="admin-deposit-actions">
-            <button class="button primary" type="button" data-review-deposit="${escapeHtml(item.id)}" data-review-action="approve">Confirm received</button>
-            <button class="button danger" type="button" data-review-deposit="${escapeHtml(item.id)}" data-review-action="reject">Reject</button>
-          </div>
-        </article>`).join('') : '<p class="muted">No pending deposit requests.</p>';
+      const result = await A.api('/api/admin/requests/pending');
+      const requests = Array.isArray(result.requests) ? result.requests : [];
+      const html = requests.length ? requests.map(item => {
+        const type = item.request_type === 'withdrawal' ? 'Withdrawal' : 'Deposit';
+        const isWithdrawal = item.request_type === 'withdrawal';
+        const detail = isWithdrawal
+          ? '<span>Destination: <code>' + escapeHtml(item.destination) + '</code></span>'
+          : '<span>Transaction hash: <code>' + escapeHtml(item.tx_hash) + '</code></span>';
+        const buttons = isWithdrawal
+          ? '<button class="button primary" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="approve">Approve withdrawal</button><button class="button danger" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="reject">Reject &amp; refund</button>'
+          : '<button class="button primary" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="deposit" data-review-action="approve">Approve &amp; credit balance</button><button class="button danger" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="deposit" data-review-action="reject">Reject</button>';
+        return '<article class="admin-deposit-row"><div class="admin-deposit-details"><strong>' + type + ' · ' + escapeHtml(item.asset) + ' ' + escapeHtml(item.amount) + ' · ' + escapeHtml(item.network) + '</strong><span>' + escapeHtml(item.email || item.user_id) + '</span>' + detail + '<span class="fine-print">' + (item.created_at ? new Date(item.created_at).toLocaleString() : '') + '</span></div><div class="admin-deposit-actions">' + buttons + '</div></article>';
+      }).join('') : '<p class="muted">No pending deposit or withdrawal requests.</p>';
+      targets.forEach(target => { target.innerHTML = html; });
     } catch (error) {
-      target.textContent = `Could not load admin queue: ${error.message}`;
+      targets.forEach(target => { target.textContent = 'Could not load admin requests: ' + error.message; });
     } finally { loading = false; }
   }
   A.renderAdmin = account => {
-    const panel = A.el('admin-panel'); if (!panel) return;
     const email = String(account?.profile?.email || '').toLowerCase();
     const allowed = account?.profile?.role === 'admin' && allowedEmails.has(email);
-    panel.hidden = !allowed;
-    const status = A.el('admin-status');
-    if (status) status.textContent = allowed ? `Administrator role confirmed for ${email}. Verify each transaction on the correct blockchain and destination before approving.` : 'Administrator access requires a server-assigned admin role.';
-    if (allowed) refreshPendingDeposits();
+    document.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = !allowed; });
+    document.querySelectorAll('[data-admin-status]').forEach(status => {
+      status.textContent = allowed ? 'Administrator role confirmed for ' + email + '. Verify deposits on-chain before crediting; withdrawal approval does not broadcast funds.' : 'Administrator access requires a server-assigned admin role.';
+    });
+    if (allowed) refreshPendingRequests();
   };
   document.addEventListener('DOMContentLoaded', () => {
-    A.el('admin-refresh')?.addEventListener('click', refreshPendingDeposits);
-    A.el('admin-requests')?.addEventListener('click', async event => {
-      const button = event.target.closest('[data-review-deposit]'); if (!button) return;
-      const id = button.dataset.reviewDeposit, action = button.dataset.reviewAction;
-      if (action === 'approve' && !window.confirm('Have you independently verified this transaction hash, amount, asset, destination address and network on the blockchain explorer? Only approve after all details match.')) return;
-      if (action === 'reject' && !window.confirm('Reject this deposit request? No account balance will be credited.')) return;
+    document.addEventListener('click', async event => {
+      const refresh = event.target.closest('[data-admin-refresh]');
+      if (refresh) { await refreshPendingRequests(); return; }
+      const button = event.target.closest('[data-review-request]');
+      if (!button) return;
+      const id = button.dataset.reviewRequest;
+      const type = button.dataset.reviewType;
+      const action = button.dataset.reviewAction;
+      const prompt = type === 'deposit'
+        ? 'Have you independently verified the deposit transaction, asset, amount, destination and network on-chain? Approval immediately credits the customer balance.'
+        : action === 'approve'
+          ? 'Approve this withdrawal request? This marks it approved but does not broadcast an on-chain transfer.'
+          : 'Reject this withdrawal and release the reserved funds back to the customer?';
+      if (!window.confirm(prompt)) return;
       button.disabled = true;
       try {
-        await A.api('/api/admin/approve', { method: 'POST', body: JSON.stringify({ entityType: 'deposit', id, action }) });
-        A.notify(action === 'approve' ? 'Deposit approved and ledger credited.' : 'Deposit rejected.');
+        await A.api('/api/admin/approve', { method: 'POST', body: JSON.stringify({ entityType: type, id, action }) });
+        A.notify(type === 'deposit' ? (action === 'approve' ? 'Deposit approved and balance credited.' : 'Deposit rejected.') : (action === 'approve' ? 'Withdrawal approved; awaiting payout.' : 'Withdrawal rejected and funds released.'));
         await A.loadAccount();
+        await refreshPendingRequests();
       } catch (error) { A.notify(error.message); button.disabled = false; }
     });
   });
