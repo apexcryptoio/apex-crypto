@@ -163,7 +163,8 @@
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
     const base = symbol.replace(/USDT$/, '');
-    const change = Number(market.changePercent ?? market.change ?? 0);
+    const hasChange = market.changePercent !== null && market.changePercent !== undefined && Number.isFinite(Number(market.changePercent));
+    const change = hasChange ? Number(market.changePercent) : 0;
     const hasReferenceQuote = Boolean(market.referenceTicker && Number(market.price) > 0);
     const price = isStatic
       ? (hasReferenceQuote ? `${fmt(market.price, 2)}` : '—')
@@ -173,7 +174,7 @@
       : `Vol ${volumeLabel(market.volume)} · ${TRADEABLE.has(symbol) ? 'Trade enabled' : 'Quote only'}`;
     const fav = favorites.has(symbol);
     const changeCell = isStatic
-      ? (hasReferenceQuote && Number.isFinite(change)
+      ? (hasReferenceQuote && hasChange
         ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
         : '<span class="market-static-note">Reference only</span>')
       : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`;
@@ -251,10 +252,10 @@
       });
       const cardMarkup = rwaMarkets.map(item => {
         const price = Number(item.price) > 0 ? `$${fmt(item.price, 2)} ${item.currency || 'USD'}` : 'Quote temporarily unavailable';
-        const change = Number.isFinite(Number(item.changePercent))
+        const change = item.changePercent !== null && item.changePercent !== undefined && Number.isFinite(Number(item.changePercent))
           ? ` · ${Number(item.changePercent) > 0 ? '+' : ''}${Number(item.changePercent).toFixed(2)}%`
           : '';
-        return `<article><b>${item.symbol}</b><span>${item.name} · ${item.ticker} · Public equity reference</span><strong>${price}${change}</strong><small>Reference only · Not an APEX-issued or tradable token</small></article>`;
+        return `<article><b>${item.symbol}</b><span>${item.name} · ${item.ticker} · Public equity reference</span><strong>${price}${change}</strong><small>Yahoo Finance · Indicative, may be delayed · Not an APEX-issued or tradable token</small></article>`;
       }).join('');
       document.querySelectorAll('.rwa-products').forEach(cards => { cards.innerHTML = cardMarkup; });
       if (type === 'rwa') render();
