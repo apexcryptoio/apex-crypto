@@ -18,21 +18,29 @@
   A.loadMarkets = async () => {
     const connection = A.el('connection');
     try {
-      const response = await fetch('https://api.binance.com/api/v3/ticker/24hr', { cache: 'no-store' }); if (!response.ok) throw new Error(`Binance returned ${response.status}`);
-      const tickers = await response.json(), map = new Map(tickers.map(t => [t.symbol, t]));
-      const selected = pairs.map(symbol => map.get(symbol)).filter(Boolean);
-      const curated = new Set(pairs);
-      selected.push(...tickers.filter(t => t.symbol.endsWith('USDT') && !curated.has(t.symbol) && Number(t.quoteVolume) > 2_000_000).slice(0, 80));
-      A.state.markets = selected.map(t => ({ symbol: t.symbol, price: Number(t.lastPrice), change: Number(t.priceChangePercent), volume: Number(t.quoteVolume) }));
-      connection.textContent = 'Live · Binance'; connection.classList.add('live'); A.renderMarkets();
+      const symbols = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].join(',');
+      const response = await fetch(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${encodeURIComponent(symbols)}&tsyms=USDT`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`CryptoCompare returned ${response.status}`);
+      const payload = await response.json();
+      if (payload.Response === 'Error' || !payload.RAW) throw new Error(payload.Message || 'Market data unavailable');
+      A.state.markets = pairs.map(pair => {
+        const base = pair.replace(/USDT$/, ''), quote = payload.RAW[base]?.USDT;
+        if (!quote || !Number.isFinite(Number(quote.PRICE))) return null;
+        return { symbol: pair, price: Number(quote.PRICE), change: Number(quote.CHANGEPCT24HOUR || 0), volume: Number(quote.VOLUME24HOURTO || 0) };
+      }).filter(Boolean);
+      if (!A.state.markets.length) throw new Error('No current USDT market quotes were returned');
+      connection.textContent = 'Live · CryptoCompare'; connection.classList.add('live'); A.renderMarkets();
       if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
       A.updateTradeMarket?.();
-    } catch (error) { connection.textContent = 'Feed unavailable'; connection.classList.remove('live'); console.warn('Public market feed unavailable', error); A.renderMarkets(); }
+    } catch (error) {
+      connection.textContent = 'Market feed unavailable'; connection.classList.remove('live');
+      console.warn('CryptoCompare market feed unavailable', error); A.renderMarkets();
+    }
   };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-market-type]').forEach(button => button.addEventListener('click', () => { A.marketType = button.dataset.marketType; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button)); A.renderMarkets(); }));
     A.el('market-search')?.addEventListener('input', e => { A.marketFilter = e.target.value; A.renderMarkets(); });
     A.el('market-list')?.addEventListener('click', e => { const tr = e.target.closest('[data-symbol]'); if (!tr) return; A.state.selected = symbolName(tr.dataset.symbol); A.updateTradeMarket?.(); location.hash = '#trade'; });
-    A.loadMarkets(); setInterval(A.loadMarkets, 15000);
+    A.loadMarkets(); setInterval(A.loadMarkets, 30000);
   });
 })();
