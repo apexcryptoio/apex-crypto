@@ -425,6 +425,10 @@ async function liveTick() { let ok = false; try { const r = await fetch('binance
 const rwaFund = document.getElementById('rwa-fund'); if (rwaFund) rwaFund.innerHTML = 'APEX U.S. Treasury Yield Fund5.80% APY100% backed by short-term U.S. T-Bills · Daily USDT payout.Subscribe FundAI & Semiconductor Alpha Fund+24.6% 30DAlgorithmic basket of NVDAx, MSFTx, AAPLx & AI tokens.Subscribe Fund';
 if (ST.logged) document.getElementById('auth-gate').classList.add('hide');
 renderM(); sync(); showOrd('open'); ob(); drawKline(); liveTick(); setInterval(liveTick, 4000);
+  </script>
+  <script src="./api_client.js"></script>
+</body>
+</html>
 
 
 
