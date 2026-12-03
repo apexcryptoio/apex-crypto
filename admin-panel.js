@@ -18,9 +18,11 @@
           ? '<span>Destination: <code>' + escapeHtml(item.destination) + '</code></span>'
           : '<span>Transaction hash: <code>' + escapeHtml(item.tx_hash) + '</code></span>';
         const buttons = isWithdrawal
-          ? '<button class="button primary" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="approve">Approve withdrawal</button><button class="button danger" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="reject">Reject &amp; refund</button>'
+          ? (item.status === 'approved'
+            ? '<button class="button primary" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="paid">Mark paid · enter TX hash</button>'
+            : '<button class="button primary" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="approve">Approve withdrawal</button><button class="button danger" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="withdrawal" data-review-action="reject">Reject &amp; refund</button>')
           : '<button class="button primary" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="deposit" data-review-action="approve">Approve &amp; credit balance</button><button class="button danger" type="button" data-review-request="' + escapeHtml(item.id) + '" data-review-type="deposit" data-review-action="reject">Reject</button>';
-        return '<article class="admin-deposit-row"><div class="admin-deposit-details"><strong>' + type + ' · ' + escapeHtml(item.asset) + ' ' + escapeHtml(item.amount) + ' · ' + escapeHtml(item.network) + '</strong><span>' + escapeHtml(item.email || item.user_id) + '</span>' + detail + '<span class="fine-print">' + (item.created_at ? new Date(item.created_at).toLocaleString() : '') + '</span></div><div class="admin-deposit-actions">' + buttons + '</div></article>';
+        return '<article class="admin-deposit-row"><div class="admin-deposit-details"><strong>' + type + ' · ' + escapeHtml(item.asset) + ' ' + escapeHtml(item.amount) + ' · ' + escapeHtml(item.network) + '</strong><span>' + escapeHtml(item.email || item.user_id) + '</span>' + detail + '<span>Status: ' + escapeHtml(item.status) + '</span><span class="fine-print">' + (item.created_at ? new Date(item.created_at).toLocaleString() : '') + '</span></div><div class="admin-deposit-actions">' + buttons + '</div></article>';
       }).join('') : '<p class="muted">No pending deposit or withdrawal requests.</p>';
       targets.forEach(target => { target.innerHTML = html; });
     } catch (error) {
@@ -45,16 +47,23 @@
       const id = button.dataset.reviewRequest;
       const type = button.dataset.reviewType;
       const action = button.dataset.reviewAction;
+      let txHash = '';
+      if (type === 'withdrawal' && action === 'paid') {
+        txHash = String(window.prompt('Enter the verified on-chain transaction hash after you have sent the withdrawal. This platform will not broadcast the transfer.') || '').trim();
+        if (txHash.length < 8 || txHash.length > 160) { A.notify('A valid transaction hash is required to mark this withdrawal paid.'); return; }
+      }
       const prompt = type === 'deposit'
         ? 'Have you independently verified the deposit transaction, asset, amount, destination and network on-chain? Approval immediately credits the customer balance.'
         : action === 'approve'
           ? 'Approve this withdrawal request? This marks it approved but does not broadcast an on-chain transfer.'
-          : 'Reject this withdrawal and release the reserved funds back to the customer?';
+          : action === 'paid'
+            ? 'Confirm that the payout was sent on-chain and that the transaction hash is correct? Reserved customer funds will be finalized.'
+            : 'Reject this withdrawal and release the reserved funds back to the customer?';
       if (!window.confirm(prompt)) return;
       button.disabled = true;
       try {
-        await A.api('/api/admin/approve', { method: 'POST', body: JSON.stringify({ entityType: type, id, action }) });
-        A.notify(type === 'deposit' ? (action === 'approve' ? 'Deposit approved and balance credited.' : 'Deposit rejected.') : (action === 'approve' ? 'Withdrawal approved; awaiting payout.' : 'Withdrawal rejected and funds released.'));
+        await A.api('/api/admin/approve', { method: 'POST', body: JSON.stringify({ entityType: type, id, action, txHash }) });
+        A.notify(type === 'deposit' ? (action === 'approve' ? 'Deposit approved and balance credited.' : 'Deposit rejected.') : (action === 'approve' ? 'Withdrawal approved; awaiting payout.' : action === 'paid' ? 'Withdrawal marked paid.' : 'Withdrawal rejected and funds released.'));
         await A.loadAccount();
         await refreshPendingRequests();
       } catch (error) { A.notify(error.message); button.disabled = false; }
