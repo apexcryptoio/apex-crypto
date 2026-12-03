@@ -54,7 +54,8 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
 }));
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'password']).length) return sendError(res, 400, 'Email and password are required');
-  const { data, error } = await authClient.auth.signInWithPassword({ email: String(req.body.email).trim().toLowerCase(), password: String(req.body.password) });
+  if (typeof req.body.password !== 'string' || req.body.password.length < 10 || req.body.password.length > 128) return sendError(res, 400, 'Password must be 10–128 characters');
+  const { data, error } = await authClient.auth.signInWithPassword({ email: String(req.body.email).trim().toLowerCase(), password: req.body.password });
   if (error || !data.session) return sendError(res, 401, 'Invalid email or password');
   return res.json({ user: data.user, session: data.session, access_token: data.session.access_token });
 }));
