@@ -1,0 +1,29 @@
+name: Validate APEX application code
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check browser JavaScript
+        run: |
+          node --check api_client.js
+          node --check deposit-ui.js
+          node --check market-rwa.js
+          node --check trade-orders.js
+          node --check pages-modules.js
+          node --check web3-wallet.js
+          node --check admin-panel.js
+          node --check secure-funds.js
+      - name: Check backend JavaScript
+        working-directory: backend
+        run: node --check server.js
