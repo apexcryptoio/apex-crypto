@@ -19,7 +19,7 @@
     const connection = A.el('connection');
     try {
       const symbols = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].join(',');
-      const response = await fetch(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${encodeURIComponent(symbols)}&tsyms=USDT`, { cache: 'no-store' });
+      const response = await fetch(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${encodeURIComponent(symbols)}&tsyms=USDT`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error(`CryptoCompare returned ${response.status}`);
       const payload = await response.json();
       if (payload.Response === 'Error' || !payload.RAW) throw new Error(payload.Message || 'Market data unavailable');
