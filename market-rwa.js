@@ -36,11 +36,12 @@
     style.id = 'apex-market-restored-style';
     style.textContent = `
       [data-view="markets"]{max-width:1180px;margin:0 auto;padding:20px 16px 100px;color:#f5f7fc}
-      [data-view="markets"] .page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 18px}
+      [data-view="markets"] .page-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:4px 0 18px}
+      [data-view="markets"] .page-heading>div{min-width:0;flex:1}
       [data-view="markets"] .page-heading h1{font-size:26px;margin:2px 0}
-      [data-view="markets"] #market-search{width:100%;max-width:none;height:54px;padding:0 18px 0 50px;border:1px solid #1d3858;border-radius:14px;background:#111e35;color:#f5f7fc;font-size:16px;box-shadow:inset 0 1px 0 #192a45}
-      [data-view="markets"] .market-search-wrap{position:relative;flex:1;max-width:620px}
-      [data-view="markets"] .market-search-wrap:before{content:'⌕';position:absolute;left:17px;top:7px;color:#7386a3;font-size:32px;line-height:1}
+      [data-view="markets"] .market-search-wrap{position:relative;display:block;flex:0 1 420px;width:min(100%,420px);min-width:220px;margin-left:auto}
+      [data-view="markets"] #market-search{display:block;width:100%;max-width:none;height:44px;padding:0 14px 0 40px;border:1px solid #1d3858;border-radius:10px;background:#111e35;color:#f5f7fc;font-size:14px;box-shadow:inset 0 1px 0 #192a45}
+      [data-view="markets"] .market-search-wrap:before{content:'⌕';position:absolute;left:13px;top:7px;color:#7386a3;font-size:25px;line-height:1;pointer-events:none}
       [data-view="markets"] .market-category-tabs{display:flex;gap:26px;overflow-x:auto;white-space:nowrap;margin:0 -16px 20px;padding:0 16px 9px;border-bottom:1px solid #182a43;scrollbar-width:none}
       [data-view="markets"] .market-category-tabs::-webkit-scrollbar{display:none}
       [data-view="markets"] .market-category-tabs .tab{position:relative;flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:9px 0 12px;color:#96a4ba;font-size:16px;font-weight:650}
@@ -49,14 +50,14 @@
       [data-view="markets"] .market-filter-row button{min-height:44px;border:0;border-radius:11px;background:transparent;color:#9aa8bf;font-weight:700;font-size:14px;white-space:nowrap}
       [data-view="markets"] .market-filter-row button.active{background:#2865e8;color:#fff;box-shadow:0 4px 14px #1653ce44}
       [data-view="markets"] .panel:has(#market-list){padding:12px 14px;border:1px solid #1b304b;border-radius:18px;background:#101a2d}
-      [data-view="markets"] #market-list tr{height:82px}
+      [data-view="markets"] #market-list tr{height:68px}
       [data-view="markets"] #market-list td{border-bottom:1px solid #1b304b;padding:12px 9px;color:#f4f6fc;font-size:15px}
       [data-view="markets"] #market-list tr:last-child td{border-bottom:0}
       [data-view="markets"] #market-list td:nth-child(2){font-weight:750;font-variant-numeric:tabular-nums}
       [data-view="markets"] .market-table-heading{display:grid;grid-template-columns:minmax(0,1fr) 155px 112px;gap:12px;align-items:center;padding:11px 9px 13px;border-bottom:1px solid #1b304b;color:#8291aa;font-size:12px}
       [data-view="markets"] .market-table-heading span:nth-child(n+2){text-align:right}
       [data-view="markets"] .market-asset{display:flex;align-items:center;gap:10px;min-width:0}
-      [data-view="markets"] .apex-market-coin{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--coin);color:#fff;font-size:15px;font-weight:850;box-shadow:0 3px 12px #0004}
+      [data-view="markets"] .apex-market-coin{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--coin);color:#fff;font-size:12px;font-weight:850;box-shadow:0 2px 6px #0003}
       [data-view="markets"] .market-asset-copy{display:grid;gap:1px;min-width:0}
       [data-view="markets"] .market-asset-copy strong{font-size:15px;line-height:1.2;color:#f7f8fc}
       [data-view="markets"] .market-asset-copy small{color:#71819b;font-size:12px}
@@ -68,7 +69,7 @@
       [data-view="markets"] .market-fav.active{color:#f5bb48}
       [data-view="markets"] .market-static-note{padding:14px 9px;color:#74839a;font-size:12px;line-height:1.5}
       [data-view="markets"] .market-mobile-volume{display:none;color:#71819b;font-size:12px}
-      @media(max-width:650px){[data-view="markets"]{padding:12px 14px 100px}[data-view="markets"] .page-heading{display:block;margin-bottom:15px}[data-view="markets"] .page-heading>div{margin-bottom:13px}[data-view="markets"] .page-heading h1{font-size:22px}[data-view="markets"] #market-search{height:50px;font-size:15px}[data-view="markets"] .market-category-tabs{gap:24px;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}[data-view="markets"] .market-category-tabs .tab{font-size:15px}[data-view="markets"] .market-filter-row button{font-size:12px;min-height:42px}[data-view="markets"] .panel:has(#market-list){padding:8px 10px;border-radius:16px}[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 100px 84px;padding:9px 5px 11px;font-size:11px;gap:5px}[data-view="markets"] #market-list tr{height:74px}[data-view="markets"] #market-list td{padding:10px 5px;font-size:13px}[data-view="markets"] .apex-market-coin{width:28px;height:28px;font-size:12px}[data-view="markets"] .market-asset{gap:8px}[data-view="markets"] .market-asset-copy strong{font-size:13px}[data-view="markets"] .market-asset-copy small{font-size:11px}[data-view="markets"] .market-change{min-width:69px;padding:7px 5px;border-radius:9px;font-size:12px}}
+      @media(max-width:650px){[data-view="markets"]{padding:12px 14px 100px}[data-view="markets"] .page-heading{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:15px}[data-view="markets"] .page-heading>div{margin:0}[data-view="markets"] .page-heading h1{font-size:22px}[data-view="markets"] .market-search-wrap{width:100%;max-width:none;min-width:0;margin:0}[data-view="markets"] #market-search{height:42px;font-size:14px}[data-view="markets"] .market-category-tabs{gap:24px;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}[data-view="markets"] .market-category-tabs .tab{font-size:15px}[data-view="markets"] .market-filter-row button{font-size:12px;min-height:42px}[data-view="markets"] .panel:has(#market-list){padding:8px 10px;border-radius:16px}[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 100px 84px;padding:9px 5px 11px;font-size:11px;gap:5px}[data-view="markets"] #market-list tr{height:62px}[data-view="markets"] #market-list td{padding:10px 5px;font-size:13px}[data-view="markets"] .apex-market-coin{width:22px;height:22px;font-size:11px}[data-view="markets"] .market-asset{gap:8px}[data-view="markets"] .market-asset-copy strong{font-size:13px}[data-view="markets"] .market-asset-copy small{font-size:11px}[data-view="markets"] .market-change{min-width:69px;padding:7px 5px;border-radius:9px;font-size:12px}}
       @media(max-width:380px){[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 84px 76px}[data-view="markets"] .market-change{min-width:62px;font-size:11px}[data-view="markets"] .market-asset-copy strong{font-size:12px}}
       @media(max-width:650px){
         [data-view="markets"] .table-scroll{overflow-x:hidden}
