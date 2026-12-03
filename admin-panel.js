@@ -15,7 +15,8 @@
         const type = item.request_type === 'withdrawal' ? 'Withdrawal' : 'Deposit';
         const isWithdrawal = item.request_type === 'withdrawal';
         const detail = isWithdrawal
-          ? '<span>Destination: <code>' + escapeHtml(item.destination) + '</code></span>'
+          ? '<span>Destination: <code>' + escapeHtml(item.destination) + '</code></span>' +
+            '<span>Net payout: <strong>' + escapeHtml(item.payout_amount ?? '') + ' ' + escapeHtml(item.asset) + '</strong> · Network fee: ' + escapeHtml(item.fee_amount ?? '') + ' ' + escapeHtml(item.asset) + '</span>'
           : '<span>Transaction hash: <code>' + escapeHtml(item.tx_hash) + '</code></span>';
         const buttons = isWithdrawal
           ? (item.status === 'approved'
