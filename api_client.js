@@ -48,67 +48,10 @@ APEX.updatePortfolioValue = () => {
   }
   const display = unpriced.length
     ? (document.documentElement.lang === 'zh-CN' ? '估值不完整' : 'Valuation incomplete')
-    : '
-  if (!APEX.state.session?.access_token) return null;
-  const data = await APEX.api('/api/accounts/me'); APEX.state.account = data;
-  APEX.updatePortfolioValue();
-  const email = APEX.el('assets-account'); if (email) email.textContent = `${data.profile?.email || ''}${data.profile?.role === 'admin' ? ' · Admin' : ''}`;
-  const list = APEX.el('balances-list'); if (list) list.innerHTML = (data.balances?.length ? data.balances.map(row => `<div class="order-row"><span>${row.asset}</span><strong class="num">${APEX.format(row.available)}</strong></div>`).join('') : '<p class="muted">No funded balances. Initial USDT balance: 0.00.</p>');
-  APEX.renderOrders?.(data); APEX.renderRequests?.(data); APEX.renderAdmin?.(data); APEX.renderAuth(); return data;
-};
-APEX.signOut = async () => { const token = APEX.state.session?.access_token; try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {} APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out'); };
-APEX.submitAuth = async () => {
-  const email = APEX.el('auth-email').value.trim().toLowerCase(), password = APEX.el('auth-password').value, message = APEX.el('auth-message');
-  const registering = APEX.authMode === 'register';
-  if (!APEX.validEmail(email)) { message.textContent = 'Enter a valid email address.'; return; }
-  if (!password || password.length > 128 || (registering && password.length < 10)) {
-    message.textContent = registering
-      ? 'Registration password must be 10–128 characters.'
-      : 'Enter your existing password (maximum 128 characters).';
-    return;
-  }
-  const button = APEX.el('auth-submit'); button.disabled = true;
-  try {
-    // Authenticate directly with Supabase so a sleeping/misconfigured Render API
-    // cannot block account creation or sign-in.
-    const path = registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
-    const body = registering
-      ? { email, password, data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
-      : { email, password };
-    const data = await APEX.authRequest(path, { method: 'POST', body: JSON.stringify(body) });
-    const session = data.session || data;
-    if (registering && (!session.access_token || !session.refresh_token)) {
-      message.textContent = 'Account created. Verify your email, then sign in.';
-      APEX.setAuthMode('login');
-      return;
-    }
-    if (!session.access_token || !session.refresh_token) throw new Error('Supabase did not return a persistent session.');
-    APEX.setSession(session);
-    APEX.el('auth-dialog').close();
-    try {
-      await APEX.loadAccount();
-      APEX.notify(registering ? 'Account created and signed in' : 'Signed in successfully');
-    } catch (accountError) {
-      APEX.notify('Signed in. Account data service is temporarily unavailable.');
-      console.error('Account data service unavailable:', accountError);
-    }
-  } catch (error) {
-    message.textContent = error.message || 'Authentication failed. Please try again.';
-  } finally {
-    button.disabled = false;
-  }
-};
-window.addEventListener('DOMContentLoaded', async () => {
-  try { APEX.state.session = JSON.parse(localStorage.getItem(APEX.SESSION_KEY) || 'null'); } catch { APEX.state.session = null; }
-  APEX.renderAuth(); APEX.el('auth-submit')?.addEventListener('click', APEX.submitAuth);
-  APEX.el('account-button')?.addEventListener('click', () => APEX.state.session?.access_token ? APEX.openPage?.('profile') : APEX.showAuth('login'));
-  try { if (APEX.state.session?.refresh_token) { if (APEX.state.session.expires_at && Date.now() >= (Number(APEX.state.session.expires_at) - 60) * 1000) await APEX.refreshSession(); if (APEX.state.session?.access_token) await APEX.loadAccount(); } }
-  catch (error) { APEX.notify(`Account unavailable: ${error.message}`); }
-});
- + APEX.format(total, 2);
-  for (const id of ['balance-home','balance-assets']) { const node=APEX.el(id); if(node) node.textContent=display; }
-  const note=APEX.el('portfolio-valuation-note');
-  if(note) note.textContent=unpriced.length
+    : String.fromCharCode(36) + APEX.format(total, 2);
+  for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = display; }
+  const note = APEX.el('portfolio-valuation-note');
+  if (note) note.textContent = unpriced.length
     ? (document.documentElement.lang === 'zh-CN' ? '以下资产暂缺公开报价：' + [...new Set(unpriced)].join(', ') : 'No public quote for: ' + [...new Set(unpriced)].join(', '))
     : (document.documentElement.lang === 'zh-CN' ? '按可用余额及公开行情估算 · 不含冻结余额' : 'Estimated from available balances and public quotes · excludes reserved funds');
 };
