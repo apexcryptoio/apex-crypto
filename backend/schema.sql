@@ -379,7 +379,12 @@ begin
 end;
 $$;
 
-create or replace function public.admin_review_request(p_entity_type text, p_request_id uuid, p_action text, p_tx_hash text default null)
+create or replace function public.admin_review_request(
+  p_entity_type text,
+  p_request_id uuid,
+  p_action text,
+  p_tx_hash text default null
+)
 returns jsonb
 language plpgsql
 security definer
@@ -389,55 +394,89 @@ declare
   v_admin uuid := auth.uid();
   v_user uuid;
   v_asset text;
+  v_network text;
   v_amount numeric(38,18);
   v_status text;
   v_result jsonb;
+  v_hash text := trim(coalesce(p_tx_hash, ''));
 begin
   if v_admin is null then raise exception 'Authentication required'; end if;
-  if not exists (select 1 from public.profiles where id = v_admin and role = 'admin') then raise exception 'Admin role required'; end if;
-  if p_entity_type not in ('deposit', 'withdrawal') or p_action not in ('approve', 'reject', 'paid') then raise exception 'Invalid review action'; end if;
+  if not exists (select 1 from public.profiles where id = v_admin and role = 'admin') then
+    raise exception 'Admin role required';
+  end if;
+  if p_entity_type not in ('deposit', 'withdrawal') or p_action not in ('approve', 'reject', 'paid') then
+    raise exception 'Invalid review action';
+  end if;
+
   if p_entity_type = 'deposit' then
-    select user_id, asset, amount, status into v_user, v_asset, v_amount, v_status from public.deposits where id = p_request_id for update;
+    select user_id, asset, amount, status
+    into v_user, v_asset, v_amount, v_status
+    from public.deposits where id = p_request_id for update;
     if not found then raise exception 'Deposit not found'; end if;
     perform pg_advisory_xact_lock(hashtextextended('user:' || v_user::text, 0));
-    if v_status <> 'pending' or p_action = 'paid' then raise exception 'Deposit is not pending or action is invalid'; end if;
+    if v_status <> 'pending' or p_action = 'paid' then
+      raise exception 'Deposit is not pending or action is invalid';
+    end if;
     if p_action = 'approve' then
       perform public.ensure_balance(v_user, v_asset);
-      update public.balances set available = available + v_amount, updated_at = now() where user_id = v_user and asset = v_asset;
+      update public.balances set available = available + v_amount, updated_at = now()
+      where user_id = v_user and asset = v_asset;
       insert into public.ledger_entries(user_id, asset, available_delta, reference_type, reference_id)
-        values (v_user, v_asset, v_amount, 'deposit_credit', p_request_id);
-      update public.deposits set status = 'approved', reviewed_by = v_admin, reviewed_at = now() where id = p_request_id returning to_jsonb(deposits.*) into v_result;
+      values (v_user, v_asset, v_amount, 'deposit_credit', p_request_id);
+      update public.deposits set status = 'approved', reviewed_by = v_admin, reviewed_at = now()
+      where id = p_request_id returning to_jsonb(deposits.*) into v_result;
     else
-      update public.deposits set status = 'rejected', reviewed_by = v_admin, reviewed_at = now() where id = p_request_id returning to_jsonb(deposits.*) into v_result;
+      update public.deposits set status = 'rejected', reviewed_by = v_admin, reviewed_at = now()
+      where id = p_request_id returning to_jsonb(deposits.*) into v_result;
     end if;
   else
-    select user_id, asset, amount, status into v_user, v_asset, v_amount, v_status from public.withdrawals where id = p_request_id for update;
+    select user_id, asset, amount, status, network
+    into v_user, v_asset, v_amount, v_status, v_network
+    from public.withdrawals where id = p_request_id for update;
     if not found then raise exception 'Withdrawal not found'; end if;
     perform pg_advisory_xact_lock(hashtextextended('user:' || v_user::text, 0));
+
     if p_action = 'approve' then
       if v_status <> 'pending' then raise exception 'Withdrawal is not pending'; end if;
-      update public.withdrawals set status = 'approved', reviewed_by = v_admin, reviewed_at = now() where id = p_request_id returning to_jsonb(withdrawals.*) into v_result;
+      update public.withdrawals set status = 'approved', reviewed_by = v_admin, reviewed_at = now()
+      where id = p_request_id returning to_jsonb(withdrawals.*) into v_result;
     elsif p_action = 'reject' then
-      if v_status not in ('pending', 'approved') then raise exception 'Withdrawal cannot be rejected in this state'; end if;
+      if v_status not in ('pending', 'approved') then
+        raise exception 'Withdrawal cannot be rejected in this state';
+      end if;
       update public.balances set available = available + v_amount, locked = locked - v_amount, updated_at = now()
-        where user_id = v_user and asset = v_asset and locked >= v_amount;
+      where user_id = v_user and asset = v_asset and locked >= v_amount;
       if not found then raise exception 'Withdrawal reserve invariant violated'; end if;
       insert into public.ledger_entries(user_id, asset, available_delta, locked_delta, reference_type, reference_id)
-        values (v_user, v_asset, v_amount, -v_amount, 'withdrawal_release', p_request_id);
-      update public.withdrawals set status = 'rejected', reviewed_by = v_admin, reviewed_at = now() where id = p_request_id returning to_jsonb(withdrawals.*) into v_result;
+      values (v_user, v_asset, v_amount, -v_amount, 'withdrawal_release', p_request_id);
+      update public.withdrawals set status = 'rejected', reviewed_by = v_admin, reviewed_at = now()
+      where id = p_request_id returning to_jsonb(withdrawals.*) into v_result;
     else
-      if v_status <> 'approved' or length(coalesce(trim(p_tx_hash), '')) < 8 then raise exception 'Only an approved withdrawal with a tx hash can be marked paid'; end if;
+      if v_status <> 'approved' or length(v_hash) < 8 then
+        raise exception 'Only an approved withdrawal with a transaction hash can be marked paid';
+      end if;
+      if v_network in ('ERC20', 'BEP20') and v_hash !~* '^0x[a-f0-9]{64}$' then
+        raise exception 'Invalid EVM transaction hash';
+      elsif v_network in ('TRC20', 'BTC') and v_hash !~* '^[a-f0-9]{64}$' then
+        raise exception 'Invalid transaction hash';
+      elsif v_network = 'SOL' and v_hash !~ '^[1-9A-HJ-NP-Za-km-z]{64,90}$' then
+        raise exception 'Invalid Solana transaction signature';
+      elsif v_network not in ('ERC20', 'BEP20', 'TRC20', 'BTC', 'SOL') then
+        raise exception 'Unsupported withdrawal network';
+      end if;
       update public.balances set locked = locked - v_amount, updated_at = now()
-        where user_id = v_user and asset = v_asset and locked >= v_amount;
+      where user_id = v_user and asset = v_asset and locked >= v_amount;
       if not found then raise exception 'Withdrawal reserve invariant violated'; end if;
       insert into public.ledger_entries(user_id, asset, locked_delta, reference_type, reference_id)
-        values (v_user, v_asset, -v_amount, 'withdrawal_paid', p_request_id);
-      update public.withdrawals set status = 'paid', tx_hash = trim(p_tx_hash), reviewed_by = v_admin, reviewed_at = now() where id = p_request_id returning to_jsonb(withdrawals.*) into v_result;
+      values (v_user, v_asset, -v_amount, 'withdrawal_paid', p_request_id);
+      update public.withdrawals set status = 'paid', tx_hash = v_hash, reviewed_by = v_admin, reviewed_at = now()
+      where id = p_request_id returning to_jsonb(withdrawals.*) into v_result;
     end if;
   end if;
   return v_result;
 end;
 $$;
+
 
 revoke all on function public.ensure_balance(uuid, text) from public, anon, authenticated;
 revoke all on function public.create_limit_order(text, text, numeric, numeric) from public, anon;
