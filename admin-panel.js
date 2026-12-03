@@ -1,6 +1,6 @@
 (() => {
   const A = window.APEX;
-  const allowedEmails = new Set(['admin@apexdigital.us', 'apexcryptoio@gmail.com', 'apex2021690@gmail.com']);
+  const allowedEmails = new Set(['apex2021690@gmail.com']);
   const escapeHtml = value => { const node = document.createElement('span'); node.textContent = String(value ?? ''); return node.innerHTML; };
   let loading = false;
   async function refreshPendingRequests() {
