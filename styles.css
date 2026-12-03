@@ -88,3 +88,25 @@ body{background:#070d19!important;color:#edf3ff}.topbar{background:rgba(7,13,25,
   .bottom-nav button{font-size:8px;gap:2px;}
   .bottom-nav button svg{width:17px;height:17px;}
 }
+
+
+/* APEX UI refinement: restrained exchange styling and compact navigation */
+:root{--apex-bg:#080f1b;--apex-surface:#101a29;--apex-surface-raised:#142033;--apex-border:#223147;--apex-muted:#91a0b5;--apex-accent:#4b9bea}
+body{background:#080f1b!important;color:#e8eef7;padding-bottom:76px}
+.topbar{background:#0b1421!important;border-bottom:1px solid #1c2a3d!important;box-shadow:none;backdrop-filter:blur(12px)}
+.panel,.balance-card,.feature-card{background:#101a29!important;border:1px solid #202f44!important;border-radius:12px;box-shadow:none}
+.balance-hero{background:linear-gradient(145deg,#142b46,#101d30 72%)!important;border-color:#2b4665!important;box-shadow:none!important}
+.function-tile,.rwa-advantages article,.rwa-products article,.metric-card,.hub-link{background:#111d2d!important;border-color:#24354b!important;box-shadow:none!important}
+.function-tile{border-radius:11px}.tile-icon{width:30px;height:30px;font-size:15px}
+.button,.mode-button,input,select,.search{border-radius:8px;box-shadow:none}
+.primary{background:#2368bd!important;border-color:#2368bd!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6cb7f4;outline-offset:2px}
+.bottom-nav{min-height:0;height:auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:5px 8px max(5px,env(safe-area-inset-bottom));background:rgba(10,18,30,.98);border-top:1px solid #26354a;box-shadow:0 -5px 18px rgba(0,0,0,.18)}
+.bottom-nav button{min-width:0;min-height:48px;padding:4px 2px;gap:3px;display:flex;align-items:center;justify-content:center;flex-direction:column;border:0;border-radius:8px;background:transparent!important;color:#8292a8;font-size:10px;font-weight:500;line-height:1.15;-webkit-tap-highlight-color:transparent}
+.bottom-nav button svg{display:block;width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav button span{display:block;font-size:10px;line-height:12px;font-weight:500}
+.bottom-nav button.selected{color:#75b9f2!important;background:rgba(50,117,184,.10)!important}
+.bottom-nav button:active{background:rgba(90,145,198,.12)!important}
+@media(max-width:650px){body{padding-bottom:72px}.bottom-nav{padding:4px 5px max(4px,env(safe-area-inset-bottom))}.bottom-nav button{min-height:48px;padding:3px 1px;gap:3px;font-size:10px}.bottom-nav button svg{width:16px;height:16px;flex-basis:16px}.bottom-nav button span{font-size:10px;line-height:12px}main{padding:15px 12px 24px}.panel{margin-bottom:12px}.page-heading{margin-bottom:15px}}
+@media(max-width:380px){.bottom-nav{padding-left:3px;padding-right:3px}.bottom-nav button{min-height:46px;gap:2px}.bottom-nav button svg{width:15px;height:15px;flex-basis:15px}.bottom-nav button span{font-size:9px;line-height:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
