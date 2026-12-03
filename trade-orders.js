@@ -38,10 +38,11 @@
         const up=x.c>=x.o, color=up?'#18c995':'#f0647b', top=Math.min(y(x.o),y(x.c)),height=Math.max(2,Math.abs(y(x.o)-y(x.c)));
         return `<line x1="${px}" y1="${y(x.h)}" x2="${px}" y2="${y(x.l)}" stroke="${color}" stroke-width="1.4"/><rect x="${px-2.8}" y="${top}" width="5.6" height="${height}" rx="1" fill="${color}"/>`;
       }).join('');
-      A.el('trade-chart').innerHTML=`<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Verified ${provider} candlestick chart">${body}</svg>`;
+      const grid=[34,66,98,130].map(y=>`<line x1="0" y1="${y}" x2="600" y2="${y}" stroke="rgba(130,160,195,.15)" stroke-width="1" stroke-dasharray="3 5"/>`).join('');
+      A.el('trade-chart').innerHTML=`<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Verified ${provider} candlestick chart">${grid}${body}</svg>`;
       A.el('trade-chart').setAttribute('data-provider',provider);
     }catch(error){
-      A.el('trade-chart').textContent='Verified candle data temporarily unavailable. No synthetic candles are shown.';
+      A.el('trade-chart').textContent=document.documentElement.lang==='zh-CN'?'真实 K 线数据暂时无法连接；此处不会生成虚假 K 线。':'Verified candle data temporarily unavailable. No synthetic candles are shown.';
       console.warn('Candle providers unavailable',error);
     }
   };
