@@ -47,10 +47,6 @@
       try { await A.api('/api/deposits', { method: 'POST', body: JSON.stringify({ asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), tx_hash: A.el('deposit-hash').value.trim() }) }); A.notify('Deposit submitted for review'); await A.loadAccount(); }
       catch (e) { A.notify(e.message); }
     });
-    A.el('withdraw-request')?.addEventListener('click', async () => {
-      try { await A.api('/api/withdrawals', { method: 'POST', body: JSON.stringify({ asset: A.el('withdraw-asset').value.trim().toUpperCase(), network: A.el('withdraw-network').value.trim(), amount: A.el('withdraw-amount').value.trim(), destination: A.el('withdraw-destination').value.trim() }) }); A.notify('Withdrawal submitted for review'); await A.loadAccount(); }
-      catch (e) { A.notify(e.message); }
-    });
     window.addEventListener('popstate', () => { if (A.el('full-page').classList.contains('open')) A.backPage(); else { const tab = location.hash.slice(1); if (document.querySelector(`[data-view="${tab}"]`)) A.setTab(tab); } });
   });
 })();
