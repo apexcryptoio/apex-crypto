@@ -10,7 +10,7 @@
   A.renderMarkets = () => {
     const spot = A.el('market-list'), hot = A.el('hot-markets'); if (!spot) return;
     if (A.marketType !== 'spot') {
-      spot.innerHTML = (A.marketType === 'perpetual' ? A.perpetualWatch : A.rwaWatch).filter(s => s.toLowerCase().includes(A.marketFilter.toLowerCase())).map(s => `<tr><td><strong>${s}</strong></td><td colspan="3" class="right muted">No verified public quote for this instrument</td></tr>`).join(''); return;
+      spot.innerHTML = (A.marketType === 'perpetual' ? A.perpetualWatch : A.rwaWatch).filter(s => s.toLowerCase().includes(A.marketFilter.toLowerCase())).map(s => `<tr><td><strong>${s}</strong></td><td colspan="3" class="right muted">${document.documentElement.lang === 'zh-CN' ? '暂无经核验的公开行情' : 'No verified public quote'}</td></tr>`).join(''); return;
     }
     const filtered = A.state.markets.filter(m => symbolName(m.symbol).toLowerCase().includes(A.marketFilter.toLowerCase()));
     spot.innerHTML = filtered.length ? filtered.map(row).join('') : '<tr><td colspan="4" class="empty">No markets available</td></tr>';
