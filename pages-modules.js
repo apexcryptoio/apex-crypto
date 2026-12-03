@@ -30,6 +30,14 @@
   A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; const labels = { pending: '待审核', approved: '已到账', paid: '已完成', rejected: '已拒绝' }; list.innerHTML = requests.map(x => `<div class="order-row"><span>${x.kind} · ${x.asset} ${A.format(x.amount)} · ${labels[x.status] || x.status}</span><span class="fine-print">${new Date(x.created_at).toLocaleString()}</span></div>`).join('') || '<p class="muted">No requests.</p>'; };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { A.setTab(button.dataset.tab); history.replaceState(null, '', `#${button.dataset.tab}`); }));
+    document.querySelectorAll('[data-tab-jump]').forEach(button => button.addEventListener('click', () => { const tab = button.dataset.tabJump; if (!document.querySelector(`[data-view="${tab}"]`)) return; A.setTab(tab); history.replaceState(null, '', `#${tab}`); }));
+    document.querySelectorAll('[data-home-panel]').forEach(button => button.addEventListener('click', () => {
+      const panel = button.dataset.homePanel;
+      document.querySelectorAll('[data-home-panel]').forEach(item => item.classList.toggle('active', item === button));
+      if (panel === 'overview') { A.setTab('home'); history.replaceState(null, '', '#home'); }
+      else if (panel === 'markets') { A.setTab('markets'); history.replaceState(null, '', '#markets'); }
+      else if (panel === 'rewards') A.openFeature?.('benefits');
+    }));
     document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => { if (typeof A.openFeature === 'function') A.openFeature(button.dataset.open); else A.openPage(button.dataset.open); }));
     A.el('page-back')?.addEventListener('click', A.backPage);
     A.el('exchange-mode')?.addEventListener('click', () => A.openPage('dex'));
