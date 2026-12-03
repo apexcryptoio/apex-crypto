@@ -16,7 +16,7 @@
     APT:['#38bdf8','A'], UNI:['#ff007a','🦄'], SHIB:['#f18d32','S'], PEPE:['#39a95b','P']
   };
   const fmt = (value, digits = 2) => Number(value || 0).toLocaleString('en-US', {maximumFractionDigits: digits});
-  const pairName = symbol => symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
+  const pairName = symbol => symbol.includes('/') ? symbol : symbol.endsWith('USDT') ? `${symbol.slice(0, -4)}/USDT` : symbol;
   const volumeLabel = value => {
     const n = Number(value || 0);
     if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
@@ -25,7 +25,7 @@
     return fmt(n, 0);
   };
   const badge = symbol => {
-    const base = symbol.replace(/USDT$/, '');
+    const base = symbol.includes('/') ? symbol.split('/')[0] : symbol.replace(/USDT$/, '');
     const [color, icon] = PALETTE[base] || ['#59718f', base.slice(0, 1) || '?'];
     return `<span class="apex-market-coin" style="--coin:${color}">${icon}</span>`;
   };
@@ -152,12 +152,16 @@
 
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
-    const base = symbol.replace(/USDT$/, '');
+    const base = symbol.includes('/') ? symbol.split('/')[0] : symbol.replace(/USDT$/, '');
+    const unavailable = Boolean(isStatic || market.unavailable);
     const change = Number(market.change || 0);
-    const price = isStatic ? '—' : fmt(market.price, market.price < 1 ? 6 : 2);
-    const vol = isStatic ? 'Reference watchlist · no live quote' : `Vol ${volumeLabel(market.volume)}`;
+    const price = unavailable ? '—' : fmt(market.price, market.price < 1 ? 6 : 2);
+    const vol = unavailable ? (type === 'perpetual' ? 'Public quote feed not connected' : 'Awaiting exchange quote') :
+      market.source === 'Kraken' ? 'Kraken xStocks · USD' : `Vol ${volumeLabel(market.volume)}`;
     const fav = favorites.has(symbol);
-    return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${isStatic ? '<span class="market-static-note">Reference</span>' : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
+    const changeCell = unavailable ? '<span class="market-static-note">No verified quote</span>' :
+      `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`;
+    return `<tr data-symbol="${symbol}" class="market-row ${unavailable ? 'unavailable' : ''}"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right num">${price}</td><td class="right">${changeCell}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
 
   function render() {
@@ -171,19 +175,25 @@
       else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
     } else if (type === 'favorites') {
       rows = markets.filter(m => favorites.has(m.symbol) && (!query || pairName(m.symbol).toLowerCase().includes(query)));
-    } else {
-      const symbols = type === 'perpetual' ? WATCH.perpetual : WATCH.rwa;
-      rows = symbols.filter(s => s.toLowerCase().includes(query)).map(symbol => ({symbol, price:0, change:0, volume:0}));
+    } else if (type === 'perpetual') {
+      rows = WATCH.perpetual.filter(s => s.toLowerCase().includes(query)).map(symbol => ({symbol, price:null, change:null, volume:null, unavailable:true}));
+    } else if (type === 'rwa') {
+      const rwa = A.state.rwaMarkets || [];
+      rows = rwa.filter(m => !query || (m.symbol + ' ' + (m.name || '')).toLowerCase().includes(query));
+      if (!rows.length && !rwa.length) rows = [{symbol:'xStocks',price:null,change:null,volume:null,unavailable:true}];
     }
     const count = viewCount(type === 'spot' ? rows.length : rows.length);
     const allButton = document.querySelector('[data-market-filter="all"]');
     if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
-    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa')).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
+    const body = rows.length ? rows.map(m => marketRow(m, m.unavailable)).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
     tbody.innerHTML = body;
+    const changeHeading = document.querySelector('[data-view="markets"] .market-table-heading span:nth-child(3)');
+    if (changeHeading) changeHeading.textContent = type === 'rwa' ? 'Since UTC open' : '24h Chg%';
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
   }
   function viewCount(value) { return value; }
+  A.refreshMarketView = render;
 
   async function loadMarkets() {
     if (busy) return;
@@ -248,7 +258,9 @@
         render(); return;
       }
       const row = event.target.closest('[data-symbol]');
-      if (!row || type === 'rwa') return;
+      if (!row) return;
+      if (type === 'rwa') { window.open('https://www.kraken.com/xstocks', '_blank', 'noopener'); return; }
+      if (type === 'perpetual') return;
       A.state.selected = pairName(row.dataset.symbol);
       A.setTab?.('trade');
       history.replaceState(null, '', '#trade');
