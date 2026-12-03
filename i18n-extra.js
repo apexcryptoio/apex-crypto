@@ -100,4 +100,48 @@
       no_verified_copy:'لا توجد استراتيجيات نسخ تداول موثقة. لا يتم اختلاق ملفات أو عوائد.'
     }
   };
+  Object.assign(window.APEX_EXTRA_I18N.en, {
+    market_spot:'Spot',market_perpetual:'Perpetual',market_rwa:'Tokenized stocks',market_favorites:'Favorites',market_all:'All pairs',market_gainers:'24h gainers',market_volume:'24h volume',market_24h_change:'24h change',
+    vip_tier_pending:'Eligibility terms not published',vip_levels:'VIP levels 0–10',vip_rules:'Membership rules',vip_current:'Current membership',vip_tier_note:'All levels are listed for reference. Upgrade thresholds and benefits are not published or connected to the account service.',pending_status:'Pending',not_active:'Not active',not_connected:'Not connected'
+  });
+  Object.assign(window.APEX_EXTRA_I18N['zh-CN'], {
+    market_spot:'现货',market_perpetual:'永续合约',market_rwa:'代币化股票',market_favorites:'自选',market_all:'全部交易对',market_gainers:'24小时涨幅榜',market_volume:'24小时成交量',market_24h_change:'24小时涨跌幅',
+    vip_tier_pending:'升级条件尚未公布',vip_levels:'VIP 0–10 级',vip_rules:'会员规则',vip_current:'当前会员等级',vip_tier_note:'此处展示等级目录供参考。升级门槛和权益尚未公布，也未接入账户服务。',pending_status:'待配置',not_active:'未启用',not_connected:'未连接'
+  });
+  Object.assign(window.APEX_EXTRA_I18N['zh-TW'], {
+    market_spot:'現貨',market_perpetual:'永續合約',market_rwa:'代幣化股票',market_favorites:'自選',market_all:'全部交易對',market_gainers:'24 小時漲幅榜',market_volume:'24 小時成交量',market_24h_change:'24 小時漲跌幅',
+    vip_tier_pending:'升級條件尚未公布',vip_levels:'VIP 0–10 級',vip_rules:'會員規則',vip_current:'目前會員等級',vip_tier_note:'此處展示等級目錄供參考。升級門檻與權益尚未公布，也未連接帳戶服務。',pending_status:'待設定',not_active:'未啟用',not_connected:'未連接'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.ja, {
+    market_spot:'現物',market_perpetual:'無期限',market_rwa:'トークン化株式',market_favorites:'お気に入り',market_all:'全ペア',market_gainers:'24時間上昇率',market_volume:'24時間出来高',market_24h_change:'24時間変動率',
+    vip_tier_pending:'昇格条件未公開',vip_levels:'VIPレベル 0～10',vip_rules:'会員規則',vip_current:'現在の会員レベル',vip_tier_note:'レベル一覧は参考表示です。昇格条件と特典は未公開で、口座サービスにも未接続です。',pending_status:'保留中',not_active:'無効',not_connected:'未接続'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.ko, {
+    market_spot:'현물',market_perpetual:'무기한',market_rwa:'토큰화 주식',market_favorites:'즐겨찾기',market_all:'전체 페어',market_gainers:'24시간 상승률',market_volume:'24시간 거래량',market_24h_change:'24시간 변동률',
+    vip_tier_pending:'승급 조건 미공개',vip_levels:'VIP 레벨 0–10',vip_rules:'멤버십 규칙',vip_current:'현재 멤버십 등급',vip_tier_note:'등급 목록은 참고용입니다. 승급 기준과 혜택은 공개되거나 계정 서비스에 연결되지 않았습니다.',pending_status:'대기 중',not_active:'비활성',not_connected:'연결되지 않음'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.vi, {
+    market_spot:'Giao ngay',market_perpetual:'Vĩnh cửu',market_rwa:'Cổ phiếu token hóa',market_favorites:'Yêu thích',market_all:'Tất cả cặp',market_gainers:'Tăng 24 giờ',market_volume:'Khối lượng 24 giờ',market_24h_change:'Thay đổi 24 giờ',
+    vip_tier_pending:'Chưa công bố điều kiện',vip_levels:'Cấp VIP 0–10',vip_rules:'Quy tắc thành viên',vip_current:'Cấp thành viên hiện tại',vip_tier_note:'Danh sách cấp chỉ mang tính tham khảo. Điều kiện và quyền lợi chưa được công bố hoặc kết nối với dịch vụ tài khoản.',pending_status:'Đang chờ',not_active:'Chưa hoạt động',not_connected:'Chưa kết nối'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.th, {
+    market_spot:'Spot',market_perpetual:'Perpetual',market_rwa:'หุ้นโทเคน',market_favorites:'รายการโปรด',market_all:'คู่ทั้งหมด',market_gainers:'ผู้涨ขึ้น 24 ชม.',market_volume:'ปริมาณ 24 ชม.',market_24h_change:'เปลี่ยนแปลง 24 ชม.',
+    vip_tier_pending:'ยังไม่ประกาศเงื่อนไข',vip_levels:'ระดับ VIP 0–10',vip_rules:'กฎสมาชิก',vip_current:'ระดับสมาชิกปัจจุบัน',vip_tier_note:'รายการระดับมีไว้เพื่ออ้างอิงเท่านั้น เงื่อนไขและสิทธิประโยชน์ยังไม่ประกาศหรือเชื่อมต่อกับบริการบัญชี',pending_status:'รอดำเนินการ',not_active:'ยังไม่เปิดใช้งาน',not_connected:'ยังไม่เชื่อมต่อ'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.id, {
+    market_spot:'Spot',market_perpetual:'Perpetual',market_rwa:'Saham tokenisasi',market_favorites:'Favorit',market_all:'Semua pasangan',market_gainers:'Kenaikan 24 jam',market_volume:'Volume 24 jam',market_24h_change:'Perubahan 24 jam',
+    vip_tier_pending:'Syarat belum diumumkan',vip_levels:'Tingkat VIP 0–10',vip_rules:'Aturan keanggotaan',vip_current:'Tingkat anggota saat ini',vip_tier_note:'Daftar tingkat hanya untuk referensi. Syarat dan manfaat belum dipublikasikan atau terhubung ke layanan akun.',pending_status:'Menunggu',not_active:'Tidak aktif',not_connected:'Belum terhubung'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.es, {
+    market_spot:'Spot',market_perpetual:'Perpetuos',market_rwa:'Acciones tokenizadas',market_favorites:'Favoritos',market_all:'Todos los pares',market_gainers:'Subidas 24 h',market_volume:'Volumen 24 h',market_24h_change:'Cambio 24 h',
+    vip_tier_pending:'Requisitos no publicados',vip_levels:'Niveles VIP 0–10',vip_rules:'Reglas de membresía',vip_current:'Nivel actual',vip_tier_note:'Los niveles se muestran como referencia. Los requisitos y ventajas no están publicados ni conectados al servicio de cuenta.',pending_status:'Pendiente',not_active:'Inactivo',not_connected:'No conectado'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.ru, {
+    market_spot:'Спот',market_perpetual:'Бессрочные',market_rwa:'Токенизированные акции',market_favorites:'Избранное',market_all:'Все пары',market_gainers:'Рост за 24 ч',market_volume:'Объём за 24 ч',market_24h_change:'Изменение за 24 ч',
+    vip_tier_pending:'Условия не опубликованы',vip_levels:'Уровни VIP 0–10',vip_rules:'Правила членства',vip_current:'Текущий уровень',vip_tier_note:'Уровни показаны для справки. Условия и привилегии не опубликованы и не подключены к службе аккаунта.',pending_status:'Ожидает',not_active:'Не активно',not_connected:'Не подключено'
+  });
+  Object.assign(window.APEX_EXTRA_I18N.ar, {
+    market_spot:'فوري',market_perpetual:'دائم',market_rwa:'أسهم مرمّزة',market_favorites:'المفضلة',market_all:'كل الأزواج',market_gainers:'الأعلى خلال 24 ساعة',market_volume:'حجم 24 ساعة',market_24h_change:'التغير خلال 24 ساعة',
+    vip_tier_pending:'الشروط غير منشورة',vip_levels:'مستويات VIP من 0 إلى 10',vip_rules:'قواعد العضوية',vip_current:'المستوى الحالي',vip_tier_note:'المستويات معروضة كمرجع فقط. الشروط والمزايا غير منشورة وغير متصلة بخدمة الحساب.',pending_status:'قيد الانتظار',not_active:'غير نشط',not_connected:'غير متصل'
+  });
 })();
