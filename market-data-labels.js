@@ -1,50 +1,26 @@
 (() => {
   const A = window.APEX;
   if (!A) return;
-  const lang = () => document.documentElement.lang || 'en';
-  const chinese = () => lang().startsWith('zh');
-  const formatTime = date => new Intl.DateTimeFormat(lang(), { dateStyle: 'medium', timeStyle: 'medium' }).format(date);
-  let lastUpdated = null;
-
-  function ensureLabel(anchor, id, text) {
-    if (!anchor?.parentNode) return null;
-    let node = document.getElementById(id);
-    if (!node) {
-      node = document.createElement('p');
-      node.id = id;
-      node.className = 'fine-print';
-      node.style.cssText = 'margin:6px 0;color:#9bb2cf;font-size:12px';
-      anchor.insertAdjacentElement('afterend', node);
+  const translations = {
+    en: {source:'Public quote source: Binance spot ticker',pending:'Market feed is reconnecting; last displayed prices may be stale.'},
+    'zh-CN': {source:'公开行情来源：Binance 现货行情',pending:'行情源正在重连；当前显示价格可能已过时。'},
+    'zh-TW': {source:'公開行情來源：Binance 現貨行情',pending:'行情來源正在重新連接；目前顯示價格可能已過時。'}
+  };
+  function label() {
+    const lang = document.documentElement.lang || 'en';
+    const t = translations[lang] || translations.en;
+    const connection = A.el('connection');
+    const connected = Boolean(connection?.classList.contains('live'));
+    const stamp = new Date().toLocaleString(lang);
+    const message = connected ? `${t.source} · ${stamp} · Informational only` : `${t.pending} · ${stamp}`;
+    for (const [anchorId, id] of [['market-list','apex-market-source-note'],['hot-markets','apex-home-market-source-note'],['trade-chart','apex-trade-source-note']]) {
+      const anchor = A.el(anchorId);
+      if (!anchor) continue;
+      let note = A.el(id);
+      if (!note) { note = document.createElement('p'); note.id = id; note.className='fine-print'; anchor.insertAdjacentElement('afterend', note); }
+      note.textContent = message;
     }
-    node.textContent = text;
-    return node;
   }
-
-  function refreshLabels() {
-    const connection = A.el('connection');
-    const live = Boolean(connection?.classList.contains('live'));
-    const source = live ? 'Binance public spot ticker' : (chinese() ? '公开行情源暂不可用' : 'Public market feed unavailable');
-    const stamp = lastUpdated ? formatTime(lastUpdated) : (chinese() ? '等待首次报价' : 'Waiting for first quote');
-    const text = chinese() ? `行情来源：${source} · 最近更新：${stamp}。公开行情仅供参考。` : `Source: ${source} · Last updated: ${stamp}. Public data is informational only.`;
-    const marketTable = A.el('market-list');
-    if (marketTable) ensureLabel(marketTable.closest('.panel'), 'apex-market-source-note', text);
-    const tradeChart = A.el('trade-chart');
-    if (tradeChart) ensureLabel(tradeChart, 'apex-trade-source-note', chinese()
-      ? `K 线数据来源由图表属性标识；报价源：${source} · 最近报价：${stamp}。`
-      : `Candle provider is identified on the chart; quote source: ${source} · Last quote: ${stamp}.`);
-    const homeTable = A.el('hot-markets');
-    if (homeTable) ensureLabel(homeTable.closest('.panel'), 'apex-home-market-source-note', text);
-  }
-
-  function observe() {
-    const connection = A.el('connection');
-    if (connection) new MutationObserver(refreshLabels).observe(connection, { childList: true, attributes: true, characterData: true });
-    const marketList = A.el('market-list');
-    if (marketList) new MutationObserver(() => { lastUpdated = new Date(); refreshLabels(); }).observe(marketList, { childList: true });
-    const hot = A.el('hot-markets');
-    if (hot) new MutationObserver(() => { if (!lastUpdated) lastUpdated = new Date(); refreshLabels(); }).observe(hot, { childList: true });
-    refreshLabels();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observe, { once: true });
-  else observe();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', label, {once:true}); else label();
+  setInterval(label, 15000);
 })();

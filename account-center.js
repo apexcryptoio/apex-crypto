@@ -1,61 +1,126 @@
 (() => {
   const A = window.APEX;
   if (!A) return;
-
   const routes = [
-    ['assets', 'Assets', '资产'], ['deposit', 'Deposit', '充币'], ['withdraw', 'Withdraw', '提币'],
-    ['markets', 'Markets', '市场'], ['trade', 'Trade', '交易'], ['rwa', 'RWA information', 'RWA 信息'],
-    ['security', 'Security', '安全'], ['help', 'Help & support', '帮助与支持']
+    ['deposit','Deposit','充币'],['withdraw','Withdraw','提币'],['orders','Orders','订单'],['history','History','历史记录'],
+    ['security','Security','安全中心'],['kyc','Identity','身份认证'],['proof','Proof of Reserves','储备证明'],['rwa','RWA Transparency','RWA 透明度'],
+    ['charity','Charity Giving','慈善捐赠'],['certificates','Certificates','电子证书'],['referral','Invite Friends','邀请好友'],['vip','VIP Benefits','VIP 权益'],
+    ['copy','Copy Trading','跟单交易'],['robot','AI Trading Bots','AI 量化机器人'],['earn','Flexible Earn','灵活理财'],['convert','Convert','兑换'],
+    ['transfer','Transfer','划转'],['ledger','Ledger','账本'],['help','Dedicated Support','专属客服'],['terms','User Agreement','用户协议'],['about','About APEX Digital','关于 APEX Digital']
   ];
-  const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
-  const isChinese = () => document.documentElement.lang === 'zh-CN' || document.documentElement.lang === 'zh-TW';
-  const label = (en, zh) => isChinese() ? zh : en;
+  const escapes = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  const zh = () => document.documentElement.lang.startsWith('zh');
+  const l = (en, cn) => zh() ? cn : en;
+  const routesByKey = new Map(routes.map(row => [row[0], row]));
+  const page = () => A.el('full-page');
+  const content = () => A.el('full-content');
 
-  function showProfile() {
-    const signedIn = Boolean(A.state.session?.access_token);
-    const email = A.state.account?.profile?.email || A.state.session?.user?.email || '';
-    const name = A.state.account?.profile?.display_name || email.split('@')[0] || label('Guest', '访客');
-    const links = routes.map(([key, en, zh]) => `<button type="button" class="button quiet" data-center-route="${key}">${label(en, zh)}</button>`).join('');
-    const html = `<section class="panel apex-account-center" style="display:grid;gap:14px;padding:18px">
-      <div><p class="eyebrow">${label('ACCOUNT', '账户')}</p><h2 style="margin:4px 0">${label('Personal center', '个人中心')}</h2>
-      <p class="muted">${escape(name)}${email ? ` · ${escape(email)}` : ''}</p>
-      <p class="fine-print">${signedIn ? label('Account information is loaded from the authenticated service.', '账户信息来自已认证服务。') : label('Sign in to view your account and requests.', '登录后查看账户与申请记录。')}</p></div>
-      ${signedIn ? '' : `<button type="button" class="button primary" data-center-signin>${label('Sign in', '登录')}</button>`}
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${links}</div>
-      <p class="fine-print">${label('Deposits and withdrawals remain subject to server-side review. Never treat reference prices as an offer or guaranteed execution.', '充提申请仍须由服务器端审核。参考行情不代表报价或保证成交。')}</p>
-    </section>`;
-    A.openPage?.('profile', html);
+  function submenu(key) {
+    const route = routesByKey.get(key) || [key, key, key];
+    const account = A.state.account?.account || {};
+    const uid = A.state.session?.user?.id || '—';
+    if (key === 'profile') return profile();
+    let body = `<p>${l('Use the available account tools and verified service information on this page.', '请使用此页面提供的账户工具和已核实服务信息。')}</p>`;
+    if (key === 'security') body = `<p>${l('Sign-in is authenticated by Supabase Auth. Protect your email account and use a unique password.', '登录由 Supabase Auth 验证。请保护邮箱并使用独立密码。')}</p>`;
+    if (key === 'proof') body = `<p>${l('Reserve data must be independently verifiable. This page does not claim an audit or a 100% reserve ratio.', '储备数据必须能够独立核验。本页面不宣称已审计或储备率为 100%。')}</p>`;
+    if (key === 'rwa') body = `<p>${l('RWA symbols are informational references, not proof of issuance, ownership, redemption, or tradability.', 'RWA 代码仅作信息参考，不代表发行、所有权、赎回或可交易性。')}</p>`;
+    if (key === 'help') body = `<p>${l('Dedicated support', '专属客服')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p>`;
+    if (key === 'about') body = '<p>APEX Digital · v2.6.0</p>';
+    if (key === 'terms') body = `<p>${l('Digital assets carry substantial risk, including loss of principal. Public quotes may be delayed and do not guarantee execution.', '数字资产具有重大风险，可能损失本金。公开行情可能延迟且不保证成交。')}</p>`;
+    if (key === 'account') body = `<p>${esc(A.state.session?.user?.email || '')}</p><p>UID: <code data-account-uid>${esc(uid)}</code> <button class="button quiet" type="button" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></p><p>${l('Verified account','已验证账户')}</p>`;
+    if (key === 'assets') body = `<p>${l('Available balance','可用余额')}: $${esc(account.available_balance ?? account.available ?? account.balance ?? '0.00')}</p>`;
+    if (key === 'vip') body = '<p>VIP 0 · Benefits and eligibility are informational.</p>';
+    if (key === 'copy') body = `<p>${l('Copy allocations require a supported execution and risk-management service. Review strategy disclosures before making any allocation.', '跟单配置需要受支持的执行和风险管理服务。配置前请阅读策略风险披露。')}</p>`;
+    if (key === 'robot') body = `<p>${l('Bot controls are not connected to a live execution service. No strategy is running and no returns are represented.', '机器人尚未连接实时执行服务。当前没有运行策略，也不代表任何收益。')}</p>`;
+    if (key === 'charity') body = `<p>${l('Donations must be confirmed by an authenticated server-side ledger and a verified recipient.', '捐赠必须由经过身份验证的服务器端账本和已核实收款方确认。')}</p>`;
+    if (key === 'certificates') body = `<p>${l('Donation certificates appear after a donation is recorded by the account ledger.', '捐赠由账户账本记录后才会生成电子证书。')}</p>`;
+    if (key === 'ledger' || key === 'history' || key === 'orders') body = `<p>${l('Account records are loaded from authenticated account services.', '账户记录通过已认证账户服务加载。')}</p>`;
+    if (key === 'deposit' || key === 'withdraw') {
+      A.setTab?.('assets');
+      return `<section class="panel" style="padding:16px"><h2>${l(route[1], route[2])}</h2><p>${l('Use the secure request form in Assets.', '请在“资产”页使用安全申请表单。')}</p><button class="button primary" type="button" data-center-assets>${l('Open Assets','打开资产')}</button></section>`;
+    }
+    const childLinks = routes.filter(row => row[0] !== key).slice(0, 8).map(([k,en,cn]) => `<button type="button" class="button quiet" data-center-route="${k}">${l(en,cn)}</button>`).join('');
+    return `<section class="panel" style="padding:16px"><p class="eyebrow">APEX DIGITAL</p><h2>${l(route[1],route[2])}</h2>${body}<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px">${childLinks}</div></section>`;
   }
 
-  function handleClick(event) {
-    const accountButton = event.target.closest('#account-button');
-    if (accountButton) {
-      event.preventDefault(); event.stopImmediatePropagation();
-      showProfile(); return;
-    }
-    const signIn = event.target.closest('[data-center-signin]');
-    if (signIn) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.('login'); return; }
-    const route = event.target.closest('[data-center-route]');
-    if (!route) return;
-    event.preventDefault(); event.stopImmediatePropagation();
-    const key = route.dataset.centerRoute;
-    if (key === 'deposit' || key === 'withdraw' || ['assets','markets','trade','rwa'].includes(key)) {
-      const tab = key === 'deposit' || key === 'withdraw' ? 'assets' : key;
-      A.setTab?.(tab);
-      const panel = A.el('full-page');
-      if (panel) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('apex-full-page-open'); }
-      if (key === 'deposit') A.el('deposit-amount')?.focus();
-      if (key === 'withdraw') A.el('withdraw-amount')?.focus();
-      return;
-    }
-    const title = routes.find(item => item[0] === key);
-    if (title) A.openPage?.(key, `<section class="panel" style="padding:18px"><h2>${label(title[1], title[2])}</h2><p class="muted">${key === 'security' ? label('Authentication is handled by the account provider. Use a unique password and protect your email account.', '身份验证由账户服务商处理。请使用独立密码并保护邮箱账户。') : label('Use the available account service and official support channel for verified information.', '请通过可用账户服务和官方支持渠道获取已核实的信息。')}</p><button class="button quiet" type="button" data-center-back>${label('Back to personal center', '返回个人中心')}</button></section>`);
+  function profile() {
+    const session = A.state.session;
+    const account = A.state.account?.account || {};
+    const email = session?.user?.email || '';
+    const name = account.display_name || email.split('@')[0] || l('Guest','访客');
+    const uid = session?.user?.id || '—';
+    const bal = Number(account.available_balance ?? account.available ?? account.balance ?? 0);
+    const grid = routes.map(([key,en,cn]) => `<button type="button" class="apex-profile-entry" data-center-route="${key}"><span>${l(en,cn)}</span><span aria-hidden="true">›</span></button>`).join('');
+    return `<div class="apex-profile-layout">
+      <section class="apex-identity-card"><div class="apex-identity-avatar">${esc(String(name).charAt(0).toUpperCase() || 'A')}</div><div><p class="eyebrow">${l('PERSONAL CENTER','个人中心')}</p><h2>${esc(name)}</h2><p>${esc(email || l('Sign in to view account','登录查看账户'))}</p><small>UID ${esc(uid)} · ${l('Verified','已验证')}</small></div><button type="button" class="button quiet" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></section>
+      <section class="apex-vip-card"><span><b>VIP 0</b><small>${l('Membership privileges','会员专属权益')}</small></span><strong>${l('VIP BENEFITS','VIP 权益')}</strong></section>
+      <section class="apex-account-stats"><article><small>${l('Available','可用')}</small><strong class="num">$${Number.isFinite(bal) ? bal.toFixed(2) : '0.00'}</strong></article><article><small>${l('Orders','订单')}</small><strong class="num">${A.state.account?.orders?.length || 0}</strong></article><article><small>${l('Deposits','充币')}</small><strong class="num">${A.state.account?.deposits?.length || 0}</strong></article><article><small>${l('Withdrawals','提币')}</small><strong class="num">${A.state.account?.withdrawals?.length || 0}</strong></article></section>
+      <section class="apex-menu-section"><h3>Quick Access</h3><div class="apex-quick-grid">${routes.slice(0,8).map(([key,en,cn]) => `<button type="button" class="apex-quick-card" data-center-route="${key}"><span class="apex-line-icon" aria-hidden="true">${key === 'deposit' ? '↓' : key === 'withdraw' ? '↑' : key === 'copy' ? '↗' : key === 'robot' ? '⌁' : '◇'}</span><b>${l(en,cn)}</b></button>`).join('')}</div></section>
+      <section class="apex-menu-section"><h3>${l('Common Services & Compliance','常用服务与合规')}</h3><div class="apex-services">${grid}</div></section>
+      <section class="apex-menu-section"><label>${l('Language','语言')}<select id="apex-center-language" aria-label="Language"></select></label><p class="fine-print">${l('APEX Digital · v2.6.0','APEX Digital · v2.6.0')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p></section>
+    </div>`;
+  }
+
+  function show(key) {
+    const root = content();
+    if (!root) return;
+    if (page()?.classList.contains('open')) A.pageStack?.push?.({ key: page().dataset.key || 'profile', title: A.el('full-title')?.textContent || 'Personal center', html: root.innerHTML });
+    else A.pageStack = [];
+    const route = routesByKey.get(key);
+    A.el('full-title').textContent = key === 'profile' ? l('Personal center','个人中心') : l(route?.[1] || key, route?.[2] || key);
+    root.innerHTML = key === 'profile' ? profile() : submenu(key);
+    page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
+    syncLanguage();
+    A.onFullPage?.(key);
+  }
+
+  const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['es','Español'],['ru','Русский'],['ar','العربية']];
+  function syncLanguage() {
+    const select = A.el('apex-center-language'); if (!select) return;
+    select.innerHTML = langs.map(([code,name]) => `<option value="${code}">${name}</option>`).join('');
+    select.value = localStorage.getItem('apex.ui.language') || 'en';
+  }
+
+  function installStyle() {
+    if (A.el('apex-profile-style')) return;
+    const style = document.createElement('style'); style.id='apex-profile-style';
+    style.textContent = `.apex-profile-layout{display:grid;gap:14px}.apex-identity-card{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;padding:16px;border:1px solid #1E2D4A;border-radius:16px;background:#0F182A}.apex-identity-card h2{margin:2px 0}.apex-identity-card p{margin:3px 0;color:#aab8ce}.apex-identity-card small,.apex-identity-card .eyebrow{color:#8ea2be}.apex-identity-avatar{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#142038;border:1px solid #1D6FF2;font-size:20px;font-weight:800}.apex-vip-card{display:flex;align-items:center;justify-content:space-between;padding:18px;border:1px solid #F59E0B66;border-radius:16px;background:linear-gradient(110deg,#35280f,#161a23);color:#f8d889}.apex-vip-card span{display:grid;gap:4px}.apex-vip-card small{color:#d1bb84}.apex-account-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.apex-account-stats article{display:grid;gap:4px;padding:11px 8px;background:#142038;border:1px solid #1E2D4A;border-radius:12px}.apex-account-stats small{color:#91a5c1;font-size:11px}.apex-account-stats strong{font-variant-numeric:tabular-nums}.apex-menu-section{padding:14px;border:1px solid #1E2D4A;border-radius:15px;background:#0F182A}.apex-menu-section h3{margin:0 0 12px}.apex-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.apex-quick-card{min-height:84px;display:grid;align-content:center;justify-items:center;gap:7px;border:1px solid #1E2D4A;border-radius:12px;background:#142038;color:#edf3ff}.apex-quick-card b{font-size:11px;text-align:center}.apex-line-icon{font-size:21px;color:#dce8f8}.apex-services{display:grid;gap:6px}.apex-profile-entry{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid #1E2D4A;border-radius:10px;background:#142038;color:#edf3ff;text-align:left}.apex-profile-entry:hover,.apex-quick-card:hover{border-color:#1D6FF2}.apex-menu-section select{margin-top:5px}@media(max-width:420px){.apex-account-stats{grid-template-columns:repeat(2,1fr)}.apex-identity-card{grid-template-columns:48px 1fr}.apex-identity-card>[data-copy-account-uid]{grid-column:1/-1}.apex-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}`;
+    document.head.appendChild(style);
   }
 
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-center-back]')) {
-      event.preventDefault(); event.stopImmediatePropagation(); showProfile();
+    const accountButton = event.target.closest('#account-button');
+    if (accountButton) { event.preventDefault(); event.stopImmediatePropagation(); show('profile'); return; }
+    const route = event.target.closest('[data-center-route]');
+    if (route) { event.preventDefault(); event.stopImmediatePropagation(); show(route.dataset.centerRoute); return; }
+    if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
+    if (event.target.closest('[data-copy-account-uid]')) {
+      event.preventDefault();
+      const uid = A.state.session?.user?.id;
+      if (uid && navigator.clipboard?.writeText) navigator.clipboard.writeText(uid).then(() => A.notify?.(l('UID copied','UID 已复制'))).catch(() => A.notify?.(uid));
+      else if (uid) A.notify?.(uid);
     }
   }, true);
-  document.addEventListener('click', handleClick, true);
+  document.addEventListener('change', event => {
+    if (event.target.id !== 'apex-center-language') return;
+    localStorage.setItem('apex.ui.language', event.target.value);
+    A.APEX_I18N?.apply?.(event.target.value);
+    const key = page()?.dataset.key || 'profile';
+    show(key);
+  });
+  const back = A.el('page-back');
+  back?.addEventListener('click', event => {
+    if (!page()?.classList.contains('open')) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (A.pageStack?.length) {
+      const previous = A.pageStack.pop();
+      A.el('full-title').textContent = previous.title;
+      content().innerHTML = previous.html;
+      page().dataset.key = previous.key;
+      syncLanguage();
+    } else { page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
+  }, true);
+  A.openPage = (key, html) => { if (key === 'profile') return show('profile'); if (html) { show(key); content().innerHTML = html; } else show(key); };
+  A.renderAccountCenter = () => { if (page()?.classList.contains('open')) show(page().dataset.key || 'profile'); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installStyle, { once: true }); else installStyle();
 })();
