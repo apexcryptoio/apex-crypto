@@ -25,7 +25,9 @@
       connection.textContent = document.documentElement.lang === 'zh-CN' ? '实时行情 · 公开数据源' : 'Live · public market data'; connection.classList.add('live');
       A.renderMarkets();
       if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
-      A.updateTradeMarket?.();
+      const current = A.state.markets.find(m => m.symbol === A.state.selected.replace('/',''));
+      if (current) { if (A.el('trade-last')) A.el('trade-last').textContent = A.format(current.price,current.price<1?8:2); }
+      if (document.querySelector('[data-view="trade"].active')) A.updateTradeMarket?.();
     };
     try {
       const symbols = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].join(',');
@@ -72,7 +74,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-market-type]').forEach(button => button.addEventListener('click', () => { A.marketType = button.dataset.marketType; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button)); A.renderMarkets(); }));
     A.el('market-search')?.addEventListener('input', e => { A.marketFilter = e.target.value; A.renderMarkets(); });
-    A.el('market-list')?.addEventListener('click', e => { const tr = e.target.closest('[data-symbol]'); if (!tr) return; A.state.selected = symbolName(tr.dataset.symbol); A.setTab('trade'); history.replaceState(null, '', '#trade'); A.updateTradeMarket?.(); });
+    const openMarketTrade = e => { const tr=e.target.closest('[data-symbol]'); if(!tr)return; A.state.selected=symbolName(tr.dataset.symbol); A.setTab('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.(); };
+    A.el('market-list')?.addEventListener('click',openMarketTrade);
+    A.el('hot-markets')?.addEventListener('click',openMarketTrade);
     A.loadMarkets(); setInterval(A.loadMarkets, 30000);
   });
 })();
