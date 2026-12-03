@@ -5,10 +5,18 @@
   const BASES = ['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','AVAX','LINK','DOT','TON','TRX','LTC','BCH','SUI','NEAR','APT','UNI','ICP','ETC','FIL','ARB','OP','INJ','TIA','SEI','ATOM','AAVE','MKR','PEPE','SHIB','WIF','FET','RENDER','JUP','POL','XLM','HBAR','VET','ALGO'];
   const WATCH = {
     perpetual: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT'],
-    rwa: ['GOLDx','SILVERx','NVDAx','AAPLx','TSLAx','AMZNon','SPYon','QQQon'],
+    rwa: ['NVDAon','TSLAon','AMZNon','SPYon','QQQon'],
     favorites: []
   };
   const TRADEABLE = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
+  const RWA_REFERENCES = [
+    { symbol: 'NVDAon', ticker: 'NVDA', name: 'NVIDIA' },
+    { symbol: 'TSLAon', ticker: 'TSLA', name: 'Tesla' },
+    { symbol: 'AMZNon', ticker: 'AMZN', name: 'Amazon' },
+    { symbol: 'SPYon', ticker: 'SPY', name: 'S&P 500 ETF' },
+    { symbol: 'QQQon', ticker: 'QQQ', name: 'Nasdaq-100 ETF' }
+  ];
+  let rwaMarkets = RWA_REFERENCES.map(item => ({ ...item, price: null, changePercent: null, currency: 'USD' }));
   const PALETTE = {
     BTC:['#f7931a','₿'], ETH:['#627eea','◆'], BNB:['#f3ba2f','◆'], SOL:['#14c8a8','≋'],
     XRP:['#3979ed','X'], TON:['#08a8e8','TON'], DOGE:['#c58a09','Ð'], ADA:['#3468d4','₳'],
@@ -155,11 +163,21 @@
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
     const base = symbol.replace(/USDT$/, '');
-    const change = Number(market.change || 0);
-    const price = isStatic ? '—' : fmt(market.price, market.price < 1 ? 6 : 2);
-    const vol = isStatic ? 'Reference watchlist · no live quote' : `Vol ${volumeLabel(market.volume)} · ${TRADEABLE.has(symbol) ? 'Trade enabled' : 'Quote only'}`;
+    const change = Number(market.changePercent ?? market.change ?? 0);
+    const hasReferenceQuote = Boolean(market.referenceTicker && Number(market.price) > 0);
+    const price = isStatic
+      ? (hasReferenceQuote ? `${fmt(market.price, 2)}` : '—')
+      : fmt(market.price, market.price < 1 ? 6 : 2);
+    const vol = isStatic
+      ? (market.referenceTicker ? `${market.name} · ${market.currency || 'USD'} · Public reference quote` : 'Perpetual watchlist · no execution')
+      : `Vol ${volumeLabel(market.volume)} · ${TRADEABLE.has(symbol) ? 'Trade enabled' : 'Quote only'}`;
     const fav = favorites.has(symbol);
-    return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${isStatic ? '<span class="market-static-note">Reference</span>' : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
+    const changeCell = isStatic
+      ? (hasReferenceQuote && Number.isFinite(change)
+        ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
+        : '<span class="market-static-note">Reference only</span>')
+      : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`;
+    return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${changeCell}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
 
   function render() {
@@ -173,9 +191,10 @@
       else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
     } else if (type === 'favorites') {
       rows = markets.filter(m => favorites.has(m.symbol) && (!query || pairName(m.symbol).toLowerCase().includes(query)));
+    } else if (type === 'perpetual') {
+      rows = WATCH.perpetual.filter(symbol => symbol.toLowerCase().includes(query)).map(symbol => ({ symbol, price: 0, change: 0, volume: 0 }));
     } else {
-      const symbols = type === 'perpetual' ? WATCH.perpetual : WATCH.rwa;
-      rows = symbols.filter(s => s.toLowerCase().includes(query)).map(symbol => ({symbol, price:0, change:0, volume:0}));
+      rows = rwaMarkets.filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
     }
     const count = viewCount(type === 'spot' ? rows.length : rows.length);
     const allButton = document.querySelector('[data-market-filter="all"]');
@@ -218,6 +237,30 @@
         const hot = A.el('hot-markets'); if (hot) hot.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
       }
     } finally { busy = false; }
+  }
+
+  async function loadRwaMarkets() {
+    try {
+      const response = await fetch(`${A.API}/api/market-data/equities`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`Equity quote feed returned ${response.status}`);
+      const data = await response.json();
+      const quotes = new Map((data.quotes || []).map(item => [item.symbol, item]));
+      rwaMarkets = RWA_REFERENCES.map(reference => {
+        const quote = quotes.get(reference.ticker) || {};
+        return { ...reference, ...quote, symbol: reference.symbol, referenceTicker: reference.ticker };
+      });
+      const cards = document.querySelector('.rwa-products');
+      if (cards) cards.innerHTML = rwaMarkets.map(item => {
+        const price = Number(item.price) > 0 ? `${fmt(item.price, 2)} ${item.currency || 'USD'}` : 'Quote temporarily unavailable';
+        const change = Number.isFinite(Number(item.changePercent))
+          ? ` · ${Number(item.changePercent) > 0 ? '+' : ''}${Number(item.changePercent).toFixed(2)}%`
+          : '';
+        return `<article><b>${item.symbol}</b><span>${item.name} · ${item.ticker} · Public equity reference</span><strong>${price}${change}</strong><small>Reference only · Not an APEX-issued or tradable token</small></article>`;
+      }).join('');
+      if (type === 'rwa') render();
+    } catch (error) {
+      console.info('RWA reference quotes unavailable', error.message);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -263,6 +306,8 @@
       A.state.selected = pairName(row.dataset.symbol); A.setTab?.('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.();
     });
     loadMarkets();
+    loadRwaMarkets();
     window.setInterval(loadMarkets, 30000);
+    window.setInterval(loadRwaMarkets, 60000);
   });
 })();
