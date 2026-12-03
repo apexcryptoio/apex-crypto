@@ -58,8 +58,6 @@ APEX.updatePortfolioValue = () => {
 APEX.loadAccount = async () => {
   if (!APEX.state.session?.access_token) return null;
   const data = await APEX.api('/api/accounts/me'); APEX.state.account = data;
-  const balance = data.balances?.find(row => row.asset === 'USDT')?.available ?? '0';
-  for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = `$${APEX.format(balance, 2)}`; }
   const email = APEX.el('assets-account'); if (email) email.textContent = `${data.profile?.email || ''}${data.profile?.role === 'admin' ? ' · Admin' : ''}`;
   const list = APEX.el('balances-list'); if (list) list.innerHTML = (data.balances?.length ? data.balances.map(row => `<div class="order-row"><span>${row.asset}</span><strong class="num">${APEX.format(row.available)}</strong></div>`).join('') : '<p class="muted">No funded balances. Initial USDT balance: 0.00.</p>');
   APEX.renderOrders?.(data); APEX.renderRequests?.(data); APEX.renderAdmin?.(data); APEX.renderAuth(); return data;
