@@ -32,9 +32,28 @@
       connection.textContent = 'Live · CryptoCompare'; connection.classList.add('live'); A.renderMarkets();
       if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
       A.updateTradeMarket?.();
-    } catch (error) {
-      connection.textContent = 'Market feed unavailable'; connection.classList.remove('live');
-      console.warn('CryptoCompare market feed unavailable', error); A.renderMarkets();
+    } catch (primaryError) {
+      // Use a second independent public provider; never generate or randomize prices.
+      try {
+        const ids = { BTC:'bitcoin', ETH:'ethereum', BNB:'binancecoin', SOL:'solana', XRP:'ripple', DOGE:'dogecoin', ADA:'cardano', AVAX:'avalanche-2', LINK:'chainlink', DOT:'polkadot', TON:'the-open-network', TRX:'tron', LTC:'litecoin', BCH:'bitcoin-cash', SUI:'sui', NEAR:'near', APT:'aptos', UNI:'uniswap', ATOM:'cosmos', ETC:'ethereum-classic' };
+        const requested = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].filter(base => ids[base]);
+        const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${requested.map(x => ids[x]).join(',')}&vs_currencies=usdt&include_24hr_change=true`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Backup market feed returned ${response.status}`);
+        const backup = await response.json();
+        A.state.markets = pairs.map(pair => {
+          const base = pair.replace(/USDT$/, ''), quote = backup[ids[base]];
+          if (!quote || !Number.isFinite(Number(quote.usdt))) return null;
+          return { symbol: pair, price: Number(quote.usdt), change: Number(quote.usdt_24h_change || 0), volume: 0 };
+        }).filter(Boolean);
+        if (!A.state.markets.length) throw new Error('Backup provider returned no current quotes');
+        connection.textContent = 'Backup live feed · CoinGecko'; connection.classList.add('live');
+        A.renderMarkets();
+        if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
+        A.updateTradeMarket?.();
+      } catch (backupError) {
+        connection.textContent = 'Market feed unavailable'; connection.classList.remove('live');
+        console.warn('Both public market feeds unavailable', primaryError, backupError); A.renderMarkets();
+      }
     }
   };
   document.addEventListener('DOMContentLoaded', () => {
