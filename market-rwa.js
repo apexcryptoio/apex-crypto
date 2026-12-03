@@ -194,6 +194,95 @@
   }
   function viewCount(value) { return value; }
   A.refreshMarketView = render;
+  A.renderHomePulse = () => {
+    const root = document.getElementById('home-market-pulse');
+    if (!root) return;
+    const items = [...markets].sort((a,b) => b.volume - a.volume).slice(0,6);
+    if (!items.length) { root.textContent = document.documentElement.lang.startsWith('zh') ? '正在等待公开行情数据…' : 'Waiting for public market data…'; return; }
+    root.innerHTML = items.map(m => '<div class="home-pulse-row"><span>' + pairName(m.symbol) + '</span><strong>
+
+  async function loadMarkets() {
+    if (busy) return;
+    busy = true;
+    const connection = A.el('connection');
+    try {
+      const response = await fetch('https://api.binance.com/api/v3/ticker/24hr', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
+      const tickers = await response.json();
+      const preferred = new Map(BASES.map((base,index) => [`${base}USDT`, index]));
+      const liquid = tickers.filter(t => t.symbol.endsWith('USDT') && Number(t.lastPrice) > 0 && Number(t.quoteVolume) > 100000)
+        .sort((a,b) => (preferred.has(a.symbol) ? -100000 + preferred.get(a.symbol) : 0) - (preferred.has(b.symbol) ? -100000 + preferred.get(b.symbol) : 0) || Number(b.quoteVolume)-Number(a.quoteVolume))
+        .slice(0,100)
+        .map(t => ({symbol:t.symbol,price:Number(t.lastPrice),change:Number(t.priceChangePercent)||0,volume:Number(t.quoteVolume)||0}));
+      markets = liquid;
+      A.state.markets = markets;
+      A.updatePortfolioValue?.();
+      if (connection) { connection.textContent = 'Live · Binance'; connection.classList.add('live'); }
+      render(); A.renderHomePulse?.();
+      if (!markets.some(m => m.symbol === String(A.state.selected || '').replace('/',''))) A.state.selected = 'BTC/USDT';
+      const current = markets.find(m => m.symbol === String(A.state.selected || '').replace('/',''));
+      if (current && A.el('trade-last')) A.el('trade-last').textContent = A.format ? A.format(current.price,current.price<1?8:2) : fmt(current.price, current.price<1?8:2);
+      if (document.querySelector('[data-view="trade"].active')) A.updateTradeMarket?.();
+    } catch (error) {
+      console.info('Market feed unavailable', error.message);
+      if (connection) { connection.textContent = document.documentElement.lang === 'zh-CN' ? '行情源暂时中断 · 正在重试' : 'Market feed unavailable · retrying'; connection.classList.remove('live'); }
+      if (!markets.length) {
+        const message = document.documentElement.lang === 'zh-CN' ? '公开行情暂时无法连接，正在自动重试。' : 'Live market quotes are temporarily unavailable. Retrying automatically.';
+        const list = A.el('market-list'); if (list) list.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
+        const hot = A.el('hot-markets'); if (hot) hot.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
+      }
+    } finally { busy = false; }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!setupMarketMarkup()) return;
+    const tabs = document.querySelectorAll('[data-market-type]');
+    tabs.forEach(button => button.addEventListener('click', () => {
+      const raw = button.dataset.marketType;
+      if (!['spot','perpetual','rwa'].includes(raw)) return;
+      type = raw;
+      document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button));
+      render();
+    }));
+    const favTab = document.createElement('button');
+    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.textContent = 'Favorites';
+    document.querySelector('.market-category-tabs')?.appendChild(favTab);
+    favTab.addEventListener('click', () => { type = 'favorites'; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === favTab)); render(); });
+    A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
+    document.querySelectorAll('[data-market-filter]').forEach(button => button.addEventListener('click', () => {
+      sortMode = button.dataset.marketFilter;
+      document.querySelectorAll('[data-market-filter]').forEach(b => b.classList.toggle('active', b === button));
+      render();
+    }));
+    A.el('market-list')?.addEventListener('click', event => {
+      const favorite = event.target.closest('[data-favorite-toggle]');
+      if (favorite) {
+        event.stopPropagation();
+        const symbol = favorite.dataset.favoriteToggle;
+        if (favorites.has(symbol)) favorites.delete(symbol); else favorites.add(symbol);
+        localStorage.setItem('apex.market.favorites', JSON.stringify([...favorites]));
+        render(); return;
+      }
+      const row = event.target.closest('[data-symbol]');
+      if (!row) return;
+      if (type === 'rwa') { window.open('https://www.kraken.com/xstocks', '_blank', 'noopener'); return; }
+      if (type === 'perpetual') return;
+      A.state.selected = pairName(row.dataset.symbol);
+      A.setTab?.('trade');
+      history.replaceState(null, '', '#trade');
+      A.updateTradeMarket?.();
+    });
+    A.el('hot-markets')?.addEventListener('click', event => {
+      const row = event.target.closest('[data-symbol]'); if (!row) return;
+      A.state.selected = pairName(row.dataset.symbol); A.setTab?.('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.();
+    });
+    loadMarkets();
+    window.setInterval(loadMarkets, 30000);
+  });
+})();
+ + fmt(m.price,m.price<1?6:2) + '</strong><span class="' + (m.change<0?'down':'up') + '">' + (m.change>0?'+':'') + m.change.toFixed(2) + '%</span></div>').join('') +
+      '<p class="fine-print">Source: Binance public spot ticker · ' + new Date().toLocaleString() + '</p>';
+  };
 
   async function loadMarkets() {
     if (busy) return;
