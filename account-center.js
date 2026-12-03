@@ -103,13 +103,48 @@
     document.head.appendChild(style);
   }
 
+  async function uploadAvatar(file) {
+    const session = A.state.session;
+    if (!session?.access_token || !session.user?.id) return A.showAuth?.('login');
+    const formats = { 'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp' };
+    if (!file || !formats[file.type]) return A.notify?.(l('Choose a JPG, PNG or WebP image.','请选择 JPG、PNG 或 WebP 图片。'));
+    if (file.size > 3 * 1024 * 1024) return A.notify?.(l('Image must be 3 MB or smaller.','图片不能超过 3 MB。'));
+    const path = session.user.id + '/avatar.' + formats[file.type];
+    const url = A.SUPABASE_URL + '/storage/v1/object/avatars/' + path.split('/').map(encodeURIComponent).join('/');
+    const input = A.el('apex-avatar-file');
+    if (input) input.disabled = true;
+    try {
+      const upload = await fetch(url, { method:'POST', headers:{ apikey:A.SUPABASE_KEY, Authorization:'Bearer ' + session.access_token, 'Content-Type':file.type, 'x-upsert':'true' }, body:file });
+      if (!upload.ok) { const error = await upload.json().catch(()=>({})); throw new Error(error.message || error.error || 'Upload failed (' + upload.status + ')'); }
+      await A.api('/api/profile/avatar', { method:'PATCH', body:JSON.stringify({ avatar_path:path }) });
+      A.state.account = A.state.account || {};
+      A.state.account.profile = A.state.account.profile || {};
+      A.state.account.profile.avatar_path = path;
+      A.renderAuth?.();
+      const holder = content()?.querySelector('#apex-avatar-upload');
+      if (holder) holder.innerHTML = '<img src="' + escapes(A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + path.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now()) + '" alt="Profile photo"><span class="apex-avatar-edit">✎</span>';
+      A.notify?.(l('Profile photo updated.','头像已更新。'));
+    } catch (error) { A.notify?.(error.message || l('Avatar upload failed.','头像上传失败。')); }
+    finally { if (input) { input.disabled = false; input.value = ''; } }
+  }
+  function refreshProfileData() {
+    const root = content();
+    if (!root || page()?.dataset.key !== 'profile') return;
+    const uid = A.state.account?.profile?.public_uid || '—';
+    const label = root.querySelector('[data-profile-uid]');
+    if (label) label.textContent = 'UID ' + uid + ' · ' + l('Verified','已验证');
+  }
   document.addEventListener('click', event => {
+    const avatarButton = event.target.closest('#apex-avatar-upload');
+    if (avatarButton) { event.preventDefault(); A.el('apex-avatar-file')?.click(); return; }
+    const feature = event.target.closest('[data-open]');
+    if (feature) { event.preventDefault(); event.stopImmediatePropagation(); const key = feature.dataset.open; if (A.openFeature) A.openFeature(key); else show(key); return; }
     const accountButton = event.target.closest('#account-button');
     if (accountButton) { event.preventDefault(); event.stopImmediatePropagation(); show('profile'); return; }
     if (event.target.closest('#profile-auth')) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.('login'); return; }
     if (event.target.closest('#profile-signout')) { event.preventDefault(); event.stopImmediatePropagation(); A.signOut?.(); return; }
     const route = event.target.closest('[data-center-route]');
-    if (route) { event.preventDefault(); event.stopImmediatePropagation(); show(route.dataset.centerRoute); return; }
+    if (route) { event.preventDefault(); event.stopImmediatePropagation(); const key = route.dataset.centerRoute; if (A.openFeature && ['vip','copy','robot','referral','earn','launchpool','benefits','points','alpha','proof','security','help','terms','about','admin'].includes(key)) A.openFeature(key); else show(key); return; }
     if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
     if (event.target.closest('[data-copy-account-uid]')) {
       event.preventDefault();
@@ -119,6 +154,7 @@
     }
   }, true);
   document.addEventListener('change', event => {
+    if (event.target.id === 'apex-avatar-file') { const file = event.target.files?.[0]; if (file) uploadAvatar(file); return; }
     if (event.target.id === 'language-switch') {
       const selected = event.target.value || 'en';
       localStorage.setItem('apex.ui.language', selected);
@@ -158,6 +194,6 @@
     }
   }, true);
   A.openPage = (key, html) => { if (key === 'profile') return show('profile'); if (html) { show(key); content().innerHTML = html; } else show(key); };
-  A.renderAccountCenter = () => { if (page()?.classList.contains('open')) show(page().dataset.key || 'profile'); };
+  A.renderAccountCenter = refreshProfileData;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installStyle, { once: true }); else installStyle();
 })();
