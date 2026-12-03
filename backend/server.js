@@ -60,17 +60,18 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   return res.json({ user: data.user, session: data.session, access_token: data.session.access_token });
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
-  const [profile, balances, orders, deposits, withdrawals, donations] = await Promise.all([
+  const [profile, balances, orders, deposits, withdrawals, donations, ledger] = await Promise.all([
     req.db.from('profiles').select('*').eq('id', req.user.id).maybeSingle(),
     req.db.from('balances').select('asset,available,locked,updated_at').eq('user_id', req.user.id).order('asset'),
     req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('deposits').select('id,asset,network,amount,tx_hash,status,created_at,reviewed_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('withdrawals').select('id,asset,network,amount,fee_amount,payout_amount,destination,tx_hash,status,created_at,reviewed_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
-    req.db.from('charity_donations').select('id,project_id,amount,certificate_no,created_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50)
+    req.db.from('charity_donations').select('id,project_id,amount,certificate_no,created_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
+    req.db.from('ledger_entries').select('id,asset,available_delta,locked_delta,reference_type,reference_id,created_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100)
   ]);
-  const failure = [profile, balances, orders, deposits, withdrawals, donations].find(r => r.error);
+  const failure = [profile, balances, orders, deposits, withdrawals, donations, ledger].find(r => r.error);
   if (failure) return rpcError(res, failure.error);
-  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data });
+  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data });
 }));
 app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   const avatarPath = req.body?.avatar_path;
@@ -206,11 +207,6 @@ app.get('/api/admin/requests/pending', requireAuth, asyncRoute(async (req, res) 
   const { data, error } = await req.db.rpc('admin_list_pending_requests');
   if (error) return rpcError(res, error);
   return res.json({ requests: data || [] });
-}));
-app.get('/api/admin/deposits/pending', requireAuth, asyncRoute(async (req, res) => {
-  const { data, error } = await req.db.rpc('admin_list_pending_deposits');
-  if (error) return rpcError(res, error);
-  return res.json({ deposits: data || [] });
 }));
 app.post('/api/admin/approve', requireAuth, asyncRoute(async (req, res) => {
   if (required(req.body, ['entityType', 'id', 'action']).length || !['deposit', 'withdrawal'].includes(req.body.entityType) || !['approve', 'reject', 'paid'].includes(req.body.action)) return sendError(res, 400, 'Invalid review request');
