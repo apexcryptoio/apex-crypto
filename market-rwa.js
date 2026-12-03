@@ -263,6 +263,8 @@
     }
   }
 
+  A.refreshRwaMarkets = loadRwaMarkets;
+
   document.addEventListener('DOMContentLoaded', () => {
     if (!setupMarketMarkup()) return;
     const tabs = document.querySelectorAll('[data-market-type]');
