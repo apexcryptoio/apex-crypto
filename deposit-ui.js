@@ -137,6 +137,8 @@
     const addressNode = A.el('deposit-address');
     const copy = A.el('copy-deposit-address');
     const addressIsValid = validAddress(address, network);
+    const submit = A.el('deposit-request');
+    if (submit) { submit.dataset.depositReady = addressIsValid ? 'true' : 'false'; submit.disabled = !addressIsValid; }
     if (addressNode && addressIsValid) addressNode.textContent = address;
     if (!addressIsValid) {
       target.replaceChildren();
