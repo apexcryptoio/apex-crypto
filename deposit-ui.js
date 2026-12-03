@@ -2,26 +2,6 @@
   const A = window.APEX;
   if (!A) return;
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[data-apex-fix="${src}"]`);
-      if (existing) { existing.addEventListener('load', resolve, { once: true }); if (existing.dataset.loaded === 'true') resolve(); return; }
-      const script = document.createElement('script');
-      script.src = src;
-      script.async = false;
-      script.dataset.apexFix = src;
-      script.addEventListener('load', () => { script.dataset.loaded = 'true'; resolve(); }, { once: true });
-      script.addEventListener('error', () => reject(new Error(`Could not load ${src}`)), { once: true });
-      document.head.appendChild(script);
-    });
-  }
-  // The account renderer must run after the existing Supabase admin panel has
-  // registered its profile hook: it can then render the full profile after the
-  // admin review card instead of replacing that card or being replaced by it.
-  loadScript('./supabase-workflows.js?v=20261203-2')
-    .then(() => loadScript('./account-center.js?v=20261203-3'))
-    .catch(error => console.error('APEX front-end enhancements:', error));
-
   const labels = () => document.documentElement.lang.startsWith('zh');
   const copyText = (value, message) => {
     if (!value) return;
@@ -42,34 +22,39 @@
   };
   function qrCodewords(value) {
     const bytes = bytesFor(value);
-    // QR version 3-L holds 53 byte-mode payload bytes (55 data + 15 ECC).
-    if (!bytes.length || bytes.length > 53) throw new Error('Address is too long for the offline QR code.');
+    // Versions 3-L and 4-L cover byte-mode crypto addresses up to 78 bytes.
+    if (!bytes.length || bytes.length > 78) throw new Error('Address is too long for the offline QR code.');
+    const version = bytes.length <= 53 ? 3 : 4;
+    const dataCount = version === 3 ? 55 : 80;
+    const eccCount = version === 3 ? 15 : 20;
     const bits = [];
     const append = (number, count) => { for (let i = count - 1; i >= 0; i--) bits.push((number >>> i) & 1); };
     append(0x4, 4); append(bytes.length, 8);
     bytes.forEach(byte => append(byte, 8));
-    const dataCapacity = 55 * 8;
+    const dataCapacity = dataCount * 8;
     for (let i = 0; i < Math.min(4, dataCapacity - bits.length); i++) bits.push(0);
     while (bits.length % 8) bits.push(0);
     const data = [];
     for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((n, bit) => (n << 1) | bit, 0));
-    for (let pad = 0; data.length < 55; pad++) data.push(pad % 2 ? 0x11 : 0xec);
+    for (let pad = 0; data.length < dataCount; pad++) data.push(pad % 2 ? 0x11 : 0xec);
 
     let generator = [1], root = 1;
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < eccCount; i++) {
       const next = Array(generator.length + 1).fill(0);
       generator.forEach((coefficient, index) => { next[index] ^= coefficient; next[index + 1] ^= gfMultiply(coefficient, root); });
       generator = next; root = gfMultiply(root, 2);
     }
-    const remainder = Array(15).fill(0);
+    const remainder = Array(eccCount).fill(0);
     for (const byte of data) {
       const factor = byte ^ remainder.shift(); remainder.push(0);
-      for (let i = 0; i < 15; i++) remainder[i] ^= gfMultiply(generator[i + 1], factor);
+      for (let i = 0; i < eccCount; i++) remainder[i] ^= gfMultiply(generator[i + 1], factor);
     }
-    return [...data, ...remainder];
+    return { version, codewords: [...data, ...remainder] };
   }
   function makeQrSvg(value) {
-    const size = 29, matrix = Array.from({ length: size }, () => Array(size).fill(false));
+    const qr = qrCodewords(value);
+    const size = qr.version === 3 ? 29 : 33;
+    const matrix = Array.from({ length: size }, () => Array(size).fill(false));
     const reserved = Array.from({ length: size }, () => Array(size).fill(false));
     const set = (row, col, dark, reserve = true) => {
       if (row < 0 || col < 0 || row >= size || col >= size) return;
@@ -85,7 +70,8 @@
     };
     finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
     for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
-    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(22 + r, 22 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+    const alignmentCenter = size - 7;
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(alignmentCenter + r, alignmentCenter + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
 
     const format = (0x08 << 10); // Level L, mask pattern 0.
     let rem = format;
@@ -99,7 +85,7 @@
     for (let i = 8; i < 15; i++) set(size - 15 + i, 8, bit(i));
     set(size - 8, 8, true);
 
-    const allBits = qrCodewords(value).flatMap(byte => Array.from({ length: 8 }, (_, i) => (byte >>> (7 - i)) & 1));
+    const allBits = qr.codewords.flatMap(byte => Array.from({ length: 8 }, (_, i) => (byte >>> (7 - i)) & 1));
     let bitIndex = 0, upward = true;
     for (let right = size - 1; right >= 1; right -= 2) {
       if (right === 6) right--;
@@ -116,7 +102,8 @@
     }
     const path = [];
     for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (matrix[r][c]) path.push(`M${c + 4} ${r + 4}h1v1h-1z`);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" role="img" aria-label="Offline QR code" shape-rendering="crispEdges"><rect width="37" height="37" fill="#fff"/><path d="${path.join('')}" fill="#070d19"/></svg>`;
+    const canvasSize = size + 8;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasSize} ${canvasSize}" role="img" aria-label="Offline QR code" shape-rendering="crispEdges"><rect width="${canvasSize}" height="${canvasSize}" fill="#fff"/><path d="${path.join('')}" fill="#070d19"/></svg>`;
   }
   function validAddress(address, network) {
     if (!address || /\s/.test(address)) return false;
@@ -152,12 +139,24 @@
     const addressIsValid = validAddress(address, network);
     if (addressNode && addressIsValid) addressNode.textContent = address;
     if (!addressIsValid) {
-      target.replaceChildren(); target.hidden = true;
+      target.replaceChildren();
+      target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
+      target.textContent = labels() ? '当前网络尚未配置经过核验的收款地址，暂不生成二维码。' : 'A verified deposit address is not configured for this network yet. QR generation is paused.';
+      target.hidden = false;
       if (copy) copy.disabled = true;
       return;
     }
-    try { target.innerHTML = makeQrSvg(address); target.hidden = false; }
-    catch (error) { target.replaceChildren(); target.hidden = true; console.warn('Offline deposit QR generation failed', error); }
+    try {
+      target.style.cssText = 'width:176px;height:176px;background:#fff;padding:6px;border-radius:8px;display:block';
+      target.innerHTML = makeQrSvg(address);
+      target.hidden = false;
+    } catch (error) {
+      target.replaceChildren();
+      target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;text-align:center';
+      target.textContent = labels() ? '此地址无法生成二维码，请联系支持人员核验。' : 'Could not encode this address. Please contact support to verify it.';
+      target.hidden = false;
+      console.warn('Offline deposit QR generation failed', error);
+    }
     if (copy) copy.disabled = false;
     target.setAttribute('data-network', network);
     target.setAttribute('data-asset', asset);
