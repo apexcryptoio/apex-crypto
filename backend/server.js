@@ -61,7 +61,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
   const [profile, balances, orders, deposits, withdrawals, donations] = await Promise.all([
-    req.db.from('profiles').select('id,public_uid,email,display_name,role,created_at').eq('id', req.user.id).maybeSingle(),
+    req.db.from('profiles').select('*').eq('id', req.user.id).maybeSingle(),
     req.db.from('balances').select('asset,available,locked,updated_at').eq('user_id', req.user.id).order('asset'),
     req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('deposits').select('id,asset,network,amount,tx_hash,status,created_at,reviewed_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
