@@ -34,7 +34,7 @@
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
     A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
     A.el('deposit-request')?.addEventListener('click', async () => {
-      try { await A.api('/api/deposits', { method: 'POST', body: JSON.stringify({ asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), txHash: A.el('deposit-hash').value.trim() }) }); A.notify('Deposit submitted for review'); await A.loadAccount(); }
+      try { await A.api('/api/deposits', { method: 'POST', body: JSON.stringify({ asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), tx_hash: A.el('deposit-hash').value.trim() }) }); A.notify('Deposit submitted for review'); await A.loadAccount(); }
       catch (e) { A.notify(e.message); }
     });
     A.el('withdraw-request')?.addEventListener('click', async () => {
