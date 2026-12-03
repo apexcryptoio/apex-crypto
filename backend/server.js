@@ -141,6 +141,11 @@ app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   const { data, error } = await req.db.rpc('submit_deposit', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash });
   if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted for independent verification; no balance is credited on submission.' });
 }));
+app.get('/api/admin/requests/pending', requireAuth, asyncRoute(async (req, res) => {
+  const { data, error } = await req.db.rpc('admin_list_pending_requests');
+  if (error) return rpcError(res, error);
+  return res.json({ requests: data || [] });
+}));
 app.get('/api/admin/deposits/pending', requireAuth, asyncRoute(async (req, res) => {
   const { data, error } = await req.db.rpc('admin_list_pending_deposits');
   if (error) return rpcError(res, error);
