@@ -47,12 +47,18 @@ APEX.loadAccount = async () => {
 APEX.signOut = async () => { const token = APEX.state.session?.access_token; try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {} APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out'); };
 APEX.submitAuth = async () => {
   const email = APEX.el('auth-email').value.trim().toLowerCase(), password = APEX.el('auth-password').value, message = APEX.el('auth-message');
-  if (!APEX.validEmail(email) || password.length < 10 || password.length > 128) { message.textContent = 'Enter a valid email and a password of 10–128 characters.'; return; }
+  const registering = APEX.authMode === 'register';
+  if (!APEX.validEmail(email)) { message.textContent = 'Enter a valid email address.'; return; }
+  if (!password || password.length > 128 || (registering && password.length < 10)) {
+    message.textContent = registering
+      ? 'Registration password must be 10–128 characters.'
+      : 'Enter your existing password (maximum 128 characters).';
+    return;
+  }
   const button = APEX.el('auth-submit'); button.disabled = true;
   try {
     // Authenticate directly with Supabase so a sleeping/misconfigured Render API
     // cannot block account creation or sign-in.
-    const registering = APEX.authMode === 'register';
     const path = registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
     const body = registering
       ? { email, password, data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
