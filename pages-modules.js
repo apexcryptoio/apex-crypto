@@ -43,9 +43,15 @@
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
     A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
     window.setInterval(() => { if (A.state.session?.access_token && document.querySelector('[data-view="assets"].active')) A.loadAccount().catch(error => A.notify(error.message)); }, 30000);
-    A.el('deposit-request')?.addEventListener('click', async () => {
-      try { await A.api('/api/deposits', { method: 'POST', body: JSON.stringify({ asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), tx_hash: A.el('deposit-hash').value.trim() }) }); A.notify('Deposit submitted for review'); await A.loadAccount(); }
-      catch (e) { A.notify(e.message); }
+    A.el('deposit-request')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      if (button.dataset.depositReady !== 'true') { A.notify('A verified deposit address is not configured for this network yet.'); return; }
+      button.disabled = true;
+      try {
+        await A.api('/api/deposits', { method: 'POST', body: JSON.stringify({ asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), tx_hash: A.el('deposit-hash').value.trim() }) });
+        A.notify('Deposit submitted for review'); await A.loadAccount();
+      } catch (e) { A.notify(e.message); }
+      finally { button.disabled = button.dataset.depositReady !== 'true'; }
     });
     window.addEventListener('popstate', () => { if (A.el('full-page').classList.contains('open')) A.backPage(); else { const tab = location.hash.slice(1); if (document.querySelector(`[data-view="${tab}"]`)) A.setTab(tab); } });
   });
