@@ -11,8 +11,17 @@
     A.el('trade-symbol').textContent=A.state.selected;
     A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
     if(market&&!A.el('order-price').value) A.el('order-price').value=market.price;
-    A.el('asks').textContent='Order book feed is not connected.';
-    A.el('bids').textContent='No external execution venue is connected.';
+    const asksEl=A.el('asks'), bidsEl=A.el('bids');
+    const loadBook=async()=>{
+      if(!A.state.session?.access_token){asksEl.textContent='Sign in to view customer asks.';bidsEl.textContent='Sign in to view customer bids.';return;}
+      try{
+        const result=await A.api('/api/markets/'+encodeURIComponent(A.state.selected)+'/orderbook');
+        const book=result.orderbook||{};
+        const rows=levels=>Array.isArray(levels)&&levels.length?levels.map(level=>'<div class="order-row"><span class="num">'+A.format(level.price,8)+'</span><span class="num">'+A.format(level.quantity,8)+'</span></div>').join(''):'<p class="muted">No open customer orders.</p>';
+        asksEl.innerHTML=rows(book.asks);bidsEl.innerHTML=rows(book.bids);
+      }catch(error){asksEl.textContent='Customer asks are temporarily unavailable.';bidsEl.textContent='Customer bids are temporarily unavailable.';}
+    };
+    loadBook();
     const base=symbol.replace(/USDT$/,''), interval=A.el('candle-interval').value;
     const cc=async()=>{
       const [period,aggregate]=interval==='1m'?['histominute',1]:interval==='5m'?['histominute',5]:interval==='1h'?['histohour',1]:interval==='4h'?['histohour',4]:['histoday',1];
@@ -53,7 +62,7 @@
     try { await A.api('/api/orders', { method: 'POST', body: JSON.stringify({ symbol: A.state.selected, side: A.el('order-side').value, quantity, limitPrice: price }) }); A.notify('Limit order submitted'); A.el('order-quantity').value = ''; await A.loadAccount(); }
     catch (error) { A.notify(error.message); }
   };
-  A.cancelOrder = async id => { try { await A.api(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' }); A.notify('Order cancelled'); await A.loadAccount(); } catch (error) { A.notify(error.message); } };
+  A.cancelOrder = async id => { try { await A.api(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' }); A.notify('Order cancelled'); await A.loadAccount(); await A.updateTradeMarket(); } catch (error) { A.notify(error.message); } };
   document.addEventListener('DOMContentLoaded', () => {
     A.el('place-order')?.addEventListener('click', A.placeLimitOrder); A.el('candle-interval')?.addEventListener('change', A.updateTradeMarket); A.el('refresh-account')?.addEventListener('click', () => A.loadAccount().catch(e => A.notify(e.message)));
     A.el('orders-list')?.addEventListener('click', e => { const button = e.target.closest('[data-cancel]'); if (button) A.cancelOrder(button.dataset.cancel); });
