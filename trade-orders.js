@@ -7,31 +7,42 @@
     target.innerHTML = orders.length ? orders.map(order => `<div class="order-row"><span>${order.symbol} · ${order.side.toUpperCase()} · <span class="num">${A.format(order.quantity)}</span> @ <span class="num">${A.format(order.limit_price)}</span> · ${order.status}</span>${order.status === 'open' ? `<button class="button danger" data-cancel="${order.id}">Cancel</button>` : ''}</div>`).join('') : '<p class="muted">No orders yet.</p>';
   };
   A.updateTradeMarket = async () => {
-    const symbol = A.state.selected.replace('/', ''), market = A.state.markets.find(m => m.symbol === symbol);
-    A.el('trade-symbol').textContent = A.state.selected;
-    A.el('trade-last').textContent = market ? A.format(market.price, market.price < 1 ? 8 : 2) : '—';
-    if (market && !A.el('order-price').value) A.el('order-price').value = market.price;
-    A.el('asks').textContent = 'Order book feed is not connected.';
-    A.el('bids').textContent = 'No external execution venue is connected.';
-    try {
-      const base = symbol.replace(/USDT$/, ''), interval = A.el('candle-interval').value;
-      const [period, aggregate] = interval === '1m' ? ['histominute',1] :
-        interval === '5m' ? ['histominute',5] :
-        interval === '1h' ? ['histohour',1] :
-        interval === '4h' ? ['histohour',4] : ['histoday',1];
-      const url = `https://min-api.cryptocompare.com/data/v2/${period}?fsym=${encodeURIComponent(base)}&tsym=USDT&limit=60&aggregate=${aggregate}`;
-      const response = await fetch(url, { cache: 'no-store' });
-      if (!response.ok) throw new Error(`CryptoCompare returned ${response.status}`);
-      const payload = await response.json();
-      if (payload.Response === 'Error' || !Array.isArray(payload.Data?.Data)) throw new Error(payload.Message || 'Candle data unavailable');
-      const values = payload.Data.Data.map(c => Number(c.close)).filter(v => Number.isFinite(v) && v > 0);
-      if (!values.length) throw new Error('No candle data returned');
-      const min = Math.min(...values), span = Math.max(...values) - min || 1;
-      const points = values.map((v, i) => `${i * (600 / Math.max(1, values.length - 1))},${140 - ((v - min) / span) * 120}`).join(' ');
-      A.el('trade-chart').innerHTML = `<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="CryptoCompare closing-price candles"><polyline points="${points}" fill="none" stroke="#38bdf8" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
-    } catch (error) {
-      A.el('trade-chart').textContent = 'Live chart temporarily unavailable.';
-      console.warn('CryptoCompare candle feed unavailable', error);
+    const symbol=A.state.selected.replace('/',''), market=A.state.markets.find(m=>m.symbol===symbol);
+    A.el('trade-symbol').textContent=A.state.selected;
+    A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
+    if(market&&!A.el('order-price').value) A.el('order-price').value=market.price;
+    A.el('asks').textContent='Order book feed is not connected.';
+    A.el('bids').textContent='No external execution venue is connected.';
+    const base=symbol.replace(/USDT$/,''), interval=A.el('candle-interval').value;
+    const cc=async()=>{
+      const [period,aggregate]=interval==='1m'?['histominute',1]:interval==='5m'?['histominute',5]:interval==='1h'?['histohour',1]:interval==='4h'?['histohour',4]:['histoday',1];
+      const r=await fetch(`https://min-api.cryptocompare.com/data/v2/${period}?fsym=${encodeURIComponent(base)}&tsym=USDT&limit=60&aggregate=${aggregate}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+      if(!r.ok) throw new Error('CryptoCompare candles HTTP '+r.status);
+      const j=await r.json(); if(j.Response==='Error'||!Array.isArray(j.Data?.Data)) throw new Error(j.Message||'No candles');
+      return j.Data.Data.map(x=>({o:+x.open,h:+x.high,l:+x.low,c:+x.close})).filter(x=>x.o>0&&x.h>0&&x.l>0&&x.c>0);
+    };
+    const binance=async()=>{
+      const map={'1m':'1m','5m':'5m','1h':'1h','4h':'4h','1d':'1d'};
+      const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${map[interval]||'1h'}&limit=60`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+      if(!r.ok) throw new Error('Binance candles HTTP '+r.status);
+      const j=await r.json(); if(!Array.isArray(j)) throw new Error('No Binance candles');
+      return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(x=>x.o>0&&x.h>0&&x.l>0&&x.c>0);
+    };
+    try{
+      let candles,provider='CryptoCompare';
+      try{candles=await cc();}catch{candles=await binance();provider='Binance public';}
+      if(!candles.length) throw new Error('No verified candles returned');
+      const low=Math.min(...candles.map(x=>x.l)),high=Math.max(...candles.map(x=>x.h)),span=high-low||1;
+      const body=candles.map((x,i)=>{
+        const px=12+i*(576/Math.max(1,candles.length-1)), y=v=>140-((v-low)/span)*124;
+        const up=x.c>=x.o, color=up?'#18c995':'#f0647b', top=Math.min(y(x.o),y(x.c)),height=Math.max(2,Math.abs(y(x.o)-y(x.c)));
+        return `<line x1="${px}" y1="${y(x.h)}" x2="${px}" y2="${y(x.l)}" stroke="${color}" stroke-width="1.4"/><rect x="${px-2.8}" y="${top}" width="5.6" height="${height}" rx="1" fill="${color}"/>`;
+      }).join('');
+      A.el('trade-chart').innerHTML=`<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Verified ${provider} candlestick chart">${body}</svg>`;
+      A.el('trade-chart').setAttribute('data-provider',provider);
+    }catch(error){
+      A.el('trade-chart').textContent='Verified candle data temporarily unavailable. No synthetic candles are shown.';
+      console.warn('Candle providers unavailable',error);
     }
   };
   A.placeLimitOrder = async () => {
