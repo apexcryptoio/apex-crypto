@@ -37,7 +37,7 @@ APEX.renderAuth = () => {
 };
 APEX.loadAccount = async () => {
   if (!APEX.state.session?.access_token) return null;
-  const data = await APEX.api('/api/accounts/me'); APEX.state.account = data;
+  const data = await APEX.api('/api/account'); APEX.state.account = data;
   const balance = data.balances?.find(row => row.asset === 'USDT')?.available ?? '0';
   for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = `$${APEX.format(balance, 2)}`; }
   const email = APEX.el('assets-account'); if (email) email.textContent = `${data.profile?.email || ''}${data.profile?.role === 'admin' ? ' · Admin' : ''}`;
