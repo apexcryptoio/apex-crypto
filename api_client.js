@@ -6,7 +6,7 @@
  * The server schema currently supports only the markets in backend/schema.sql.
  * This bridge deliberately does not emulate unsupported trading/asset operations.
  */
-const API_BASE_URL = window.APEX_API_URL || 'http://localhost:3000';
+const API_BASE_URL = window.APEX_API_URL || 'https://onrender.com';
 
 (() => {
   'use strict';
