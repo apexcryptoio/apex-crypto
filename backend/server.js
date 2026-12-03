@@ -81,6 +81,43 @@ app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   if (!data) return sendError(res, 404, 'Profile not found');
   return res.json({ avatar_path: data.avatar_path });
 }));
+const equityReferenceSymbols = ['NVDA', 'TSLA', 'AMZN', 'SPY', 'QQQ'];
+let equityReferenceCache = { expiresAt: 0, quotes: [] };
+async function fetchEquityReference(symbol) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=5m`;
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 APEXMarketData/1.0' },
+    signal: AbortSignal.timeout(7000),
+    cache: 'no-store'
+  });
+  if (!response.ok) throw new Error(`Quote provider returned ${response.status}`);
+  const payload = await response.json();
+  const meta = payload?.chart?.result?.[0]?.meta;
+  const price = Number(meta?.regularMarketPrice);
+  const previousClose = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+  if (!Number.isFinite(price) || price <= 0) throw new Error('Quote unavailable');
+  return {
+    symbol,
+    price,
+    previousClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
+    changePercent: Number.isFinite(previousClose) && previousClose > 0 ? ((price - previousClose) / previousClose) * 100 : null,
+    currency: String(meta?.currency || 'USD'),
+    marketState: String(meta?.marketState || 'UNKNOWN'),
+    timestamp: Number(meta?.regularMarketTime || Math.floor(Date.now() / 1000))
+  };
+}
+app.get('/api/market-data/equities', asyncRoute(async (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=30');
+  if (Date.now() < equityReferenceCache.expiresAt) {
+    return res.json({ source: 'Yahoo Finance', updatedAt: equityReferenceCache.updatedAt, quotes: equityReferenceCache.quotes });
+  }
+  const quotes = await Promise.all(equityReferenceSymbols.map(async symbol => {
+    try { return await fetchEquityReference(symbol); }
+    catch { return { symbol, price: null, changePercent: null, currency: 'USD', error: 'Quote temporarily unavailable' }; }
+  }));
+  equityReferenceCache = { expiresAt: Date.now() + 60_000, updatedAt: new Date().toISOString(), quotes };
+  return res.json({ source: 'Yahoo Finance', updatedAt: equityReferenceCache.updatedAt, quotes });
+}));
 app.get('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   let query = req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100);
   if (['open', 'filled', 'cancelled'].includes(req.query.status)) query = query.eq('status', req.query.status);
