@@ -35,7 +35,7 @@ begin
   new.public_uid := v_uid;
   return new;
 end;
-$;
+$$;
 
 revoke execute on function public.assign_public_uid() from public, anon, authenticated;
 
