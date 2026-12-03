@@ -1,0 +1,46 @@
+(() => {
+  const A = window.APEX;
+  const titles = { robot: 'AI trading bots', charity: 'Charity programs', referral: 'Referral program', launchpool: 'Launchpool', copy: 'Copy trading', vip: 'VIP benefits', profile: 'Personal center', admin: 'Administrator console', dex: 'DEX · Web3 wallet', agreement: 'User agreement' };
+  const safePages = {
+    robot: '<section class="panel"><h2>AI strategy tools</h2><p class="muted">Automated trading is not connected to this backend. No bot will place trades or claim returns.</p><label>Strategy<select disabled><option>Spot grid</option><option>Trend-following</option></select></label><label>Investment amount<input disabled placeholder="Unavailable until server-side risk controls are implemented"></label><button class="button primary" disabled>Not available</button></section>',
+    charity: '<section class="panel"><h2>Community giving</h2><p>Review and independently verify each organization before donating. Donation collection is not enabled.</p></section>',
+    referral: '<section class="panel"><h2>Single-level referrals</h2><p>Referral tracking and rewards are not configured. This page does not represent an active commission program.</p></section>',
+    launchpool: '<section class="panel"><h2>Launchpool</h2><p>There are no active campaigns. Never deposit assets to participate in an unverified offer.</p></section>',
+    copy: '<section class="panel"><h2>Copy trading</h2><p>Copy-trading execution is unavailable. No trader performance or return is represented here.</p></section>',
+    vip: '<section class="panel"><h2>Indicative VIP levels</h2><p class="muted">Fee tiers are informational and not applied to execution.</p><div class="orders-list">VIP 0 — Base tier · VIP 1–10 — Eligibility and fees require server-side configuration.</div></section>',
+    profile: '<section class="panel"><h2>Personal center</h2><p id="profile-label" class="muted">Sign in to view your account.</p><button class="button" id="profile-auth">Sign in</button><button class="button danger" id="profile-signout">Sign out</button><p class="fine-print">Account access and balances are verified by the API.</p></section>',
+    admin: '<section class="panel"><h2>Admin console</h2><p id="admin-status" class="muted">Server admin role is required. User management and manual balance adjustments are not exposed by the current API.</p><div id="admin-requests"></div></section>',
+    agreement: '<section class="panel"><h2>Terms and risk disclosure</h2><p>Digital assets are volatile and may result in total loss. Market data may be delayed or unavailable. This interface is not a bank, broker, custodian, or financial adviser. Do not submit funds unless the operator, custody arrangements, fees, and applicable legal obligations have been independently verified.</p></section>'
+  };
+  A.pageStack = [];
+  A.openPage = (key, content) => {
+    const panel = A.el('full-page'); A.pageStack.push({ key: panel.dataset.key || '', title: A.el('full-title').textContent, html: A.el('full-content').innerHTML });
+    A.el('full-title').textContent = titles[key] || key; A.el('full-content').innerHTML = content || safePages[key] || '<section class="panel"><p>Page unavailable.</p></section>';
+    panel.dataset.key = key; panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); history.pushState({ apexFull: true, key }, '', `#page/${key}`);
+    A.onFullPage?.(key); A.renderAdmin?.(A.state.account);
+  };
+  A.backPage = () => {
+    const panel = A.el('full-page'); if (A.pageStack.length) { const previous = A.pageStack.pop(); if (previous.key) { panel.dataset.key = previous.key; A.el('full-title').textContent = previous.title; A.el('full-content').innerHTML = previous.html; A.onFullPage?.(previous.key); return; } }
+    panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); panel.dataset.key = ''; if (location.hash.startsWith('#page/')) history.replaceState(null, '', '#home');
+  };
+  A.setTab = name => { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name)); document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('selected', b.dataset.tab === name)); if (name === 'trade') A.updateTradeMarket?.(); if (name === 'assets' && A.state.session?.access_token) A.loadAccount().catch(e => A.notify(e.message)); };
+  A.setAuthMode = mode => { A.authMode = mode === 'register' ? 'register' : 'login'; A.el('auth-title').textContent = A.authMode === 'register' ? 'Create account' : 'Sign in'; A.el('auth-submit').textContent = A.authMode === 'register' ? 'Create account' : 'Sign in'; A.el('auth-password').autocomplete = A.authMode === 'register' ? 'new-password' : 'current-password'; document.querySelectorAll('[data-auth-mode]').forEach(b => b.classList.toggle('active', b.dataset.authMode === A.authMode)); };
+  A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; list.innerHTML = requests.map(x => `<div class="order-row">${x.kind} · ${x.asset} ${A.format(x.amount)} · ${x.status}</div>`).join('') || '<p class="muted">No requests.</p>'; };
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { A.setTab(button.dataset.tab); history.replaceState(null, '', `#${button.dataset.tab}`); }));
+    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => A.openPage(button.dataset.open)));
+    A.el('page-back')?.addEventListener('click', A.backPage);
+    A.el('exchange-mode')?.addEventListener('click', () => A.openPage('dex'));
+    document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
+    A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
+    A.el('deposit-request')?.addEventListener('click', async () => {
+      try { await A.api('/api/deposits', { method: 'POST', body: JSON.stringify({ asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), txHash: A.el('deposit-hash').value.trim() }) }); A.notify('Deposit submitted for review'); await A.loadAccount(); }
+      catch (e) { A.notify(e.message); }
+    });
+    A.el('withdraw-request')?.addEventListener('click', async () => {
+      try { await A.api('/api/withdrawals', { method: 'POST', body: JSON.stringify({ asset: A.el('withdraw-asset').value.trim().toUpperCase(), network: A.el('withdraw-network').value.trim(), amount: A.el('withdraw-amount').value.trim(), destination: A.el('withdraw-destination').value.trim() }) }); A.notify('Withdrawal submitted for review'); await A.loadAccount(); }
+      catch (e) { A.notify(e.message); }
+    });
+    window.addEventListener('popstate', () => { if (A.el('full-page').classList.contains('open')) A.backPage(); else { const tab = location.hash.slice(1); if (document.querySelector(`[data-view="${tab}"]`)) A.setTab(tab); } });
+  });
+})();
