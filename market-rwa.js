@@ -8,6 +8,7 @@
     rwa: ['GOLDx','SILVERx','NVDAx','AAPLx','TSLAx','AMZNon','SPYon','QQQon'],
     favorites: []
   };
+  const TRADEABLE = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
   const PALETTE = {
     BTC:['#f7931a','₿'], ETH:['#627eea','◆'], BNB:['#f3ba2f','◆'], SOL:['#14c8a8','≋'],
     XRP:['#3979ed','X'], TON:['#08a8e8','TON'], DOGE:['#c58a09','Ð'], ADA:['#3468d4','₳'],
@@ -156,7 +157,7 @@
     const base = symbol.replace(/USDT$/, '');
     const change = Number(market.change || 0);
     const price = isStatic ? '—' : fmt(market.price, market.price < 1 ? 6 : 2);
-    const vol = isStatic ? 'Reference watchlist · no live quote' : `Vol ${volumeLabel(market.volume)}`;
+    const vol = isStatic ? 'Reference watchlist · no live quote' : `Vol ${volumeLabel(market.volume)} · ${TRADEABLE.has(symbol) ? 'Trade enabled' : 'Quote only'}`;
     const fav = favorites.has(symbol);
     return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${isStatic ? '<span class="market-static-note">Reference</span>' : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
@@ -250,6 +251,7 @@
       }
       const row = event.target.closest('[data-symbol]');
       if (!row || type === 'rwa' || type === 'perpetual') return;
+      if (!TRADEABLE.has(row.dataset.symbol)) { A.notify('This pair is quote-only. Spot trading is currently enabled for BTC/USDT, ETH/USDT, SOL/USDT and TON/USDT.'); return; }
       A.state.selected = pairName(row.dataset.symbol);
       A.setTab?.('trade');
       history.replaceState(null, '', '#trade');
@@ -257,6 +259,7 @@
     });
     A.el('hot-markets')?.addEventListener('click', event => {
       const row = event.target.closest('[data-symbol]'); if (!row) return;
+      if (!TRADEABLE.has(row.dataset.symbol)) { A.notify('This pair is quote-only. Spot trading is currently enabled for BTC/USDT, ETH/USDT, SOL/USDT and TON/USDT.'); return; }
       A.state.selected = pairName(row.dataset.symbol); A.setTab?.('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.();
     });
     loadMarkets();
