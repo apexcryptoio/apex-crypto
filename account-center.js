@@ -23,7 +23,11 @@
     const uid = A.state.account?.profile?.public_uid || '—';
     if (key === 'profile') return profile();
     let body = `<p>${l('Use the available account tools and verified service information on this page.', '请使用此页面提供的账户工具和已核实服务信息。')}</p>`;
-    if (key === 'security') body = `<p>${l('Sign-in is authenticated by Supabase Auth. Protect your email account and use a unique password.', '登录由 Supabase Auth 验证。请保护邮箱并使用独立密码。')}</p>`;
+    if (key === 'security') body = `<p>${l('Sign-in is authenticated by Supabase Auth. Use a unique password. Multi-factor authentication and device management are not yet connected.', '登录由 Supabase Auth 验证。请使用独立密码。多重验证和设备管理尚未接入。')}</p>`;
+    if (key === 'kyc') body = `<p>${l('Identity verification is not connected to a licensed KYC provider. Do not upload identity documents through this page.', '身份认证尚未接入合规 KYC 服务商，请勿通过此页面上传身份证件。')}</p>`;
+    if (key === 'convert') body = `<p>${l('Asset conversion is not activated. No conversion quote or balance change will be submitted from this page.', '资产兑换功能尚未启用，此页面不会提交兑换报价或改变余额。')}</p>`;
+    if (key === 'transfer') body = `<p>${l('Internal account transfers are not activated. No transfer can be submitted from this page.', '账户内部划转尚未启用，此页面无法提交划转。')}</p>`;
+    if (key === 'referral') body = `<p>${l('The referral program is not activated. Referral codes and commissions are not being issued.', '邀请返佣计划尚未启用，目前不会生成邀请码或佣金。')}</p>`;
     if (key === 'proof') body = `<p>${l('Reserve data must be independently verifiable. This page does not claim an audit or a 100% reserve ratio.', '储备数据必须能够独立核验。本页面不宣称已审计或储备率为 100%。')}</p>`;
     if (key === 'rwa') body = `<p>${l('RWA symbols are informational references, not proof of issuance, ownership, redemption, or tradability.', 'RWA 代码仅作信息参考，不代表发行、所有权、赎回或可交易性。')}</p>`;
     if (key === 'help') body = `<p>${l('Dedicated support', '专属客服')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p>`;
