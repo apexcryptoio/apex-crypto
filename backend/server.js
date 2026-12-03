@@ -48,7 +48,7 @@ app.get('/health', (_req, res) => res.json({ ok: true }));
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'password']).length) return sendError(res, 400, 'Email and password are required');
   if (typeof req.body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email) || typeof req.body.password !== 'string' || req.body.password.length < 10 || req.body.password.length > 128) return sendError(res, 400, 'Provide a valid email and a password of 10–128 characters');
-  const { data, error } = await authClient.auth.signUp({ email: req.body.email.trim().toLowerCase(), password: req.body.password });
+  const { data, error } = await authClient.auth.signUp({ email: req.body.email.trim().toLowerCase(), password: req.body.password, options: { data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } } });
   if (error) return sendError(res, 400, error.message);
   return res.status(201).json({ user: data.user, session: data.session, confirmationRequired: !data.session });
 }));
