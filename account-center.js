@@ -114,9 +114,19 @@
     }
   }, true);
   document.addEventListener('change', event => {
+    if (event.target.id === 'language-switch') {
+      const selected = event.target.value || 'en';
+      localStorage.setItem('apex.ui.language', selected);
+      A.APEX_I18N?.apply?.(selected);
+      if (page()?.classList.contains('open')) show(page().dataset.key || 'profile');
+      return;
+    }
     if (event.target.id !== 'apex-center-language') return;
-    localStorage.setItem('apex.ui.language', event.target.value);
-    A.APEX_I18N?.apply?.(event.target.value);
+    const selected = event.target.value || 'en';
+    localStorage.setItem('apex.ui.language', selected);
+    const topSelect = A.el('language-switch');
+    if (topSelect) topSelect.value = selected;
+    A.APEX_I18N?.apply?.(selected);
     const key = page()?.dataset.key || 'profile';
     show(key);
   });
