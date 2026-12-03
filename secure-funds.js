@@ -45,6 +45,14 @@
   document.addEventListener('DOMContentLoaded', () => {
     const previous = A.onFullPage;
     A.onFullPage = key => { previous?.(key); if (key === 'charity') renderCharity(); };
+    document.addEventListener('click', async event => {
+      const button = event.target.closest('[data-donate]');
+      if (!button || button.disabled) return;
+      event.preventDefault();
+      button.disabled = true;
+      try { await donate(button.dataset.donate); }
+      finally { button.disabled = false; }
+    });
     A.el('withdraw-request')?.addEventListener('click', submitSecureWithdrawal, true);
     // Replace unvalidated free-text network entry with the enumerated fee schedule.
     const network = A.el('withdraw-network');
