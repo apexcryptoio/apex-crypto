@@ -16,6 +16,7 @@
   });
   try{localStorage.setItem('apex.ui.language',lang);}catch{}
   window.APEX?.renderAuth?.();
+  window.APEX?.updatePortfolioValue?.();
   if(window.APEX?.authMode) window.APEX.setAuthMode(window.APEX.authMode);
  }
  window.APEX_I18N={apply,dict};
