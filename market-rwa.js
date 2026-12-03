@@ -179,7 +179,7 @@
     const count = viewCount(type === 'spot' ? rows.length : rows.length);
     const allButton = document.querySelector('[data-market-filter="all"]');
     if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
-    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa')).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
+    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'perpetual')).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
     tbody.innerHTML = body;
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
@@ -249,7 +249,7 @@
         render(); return;
       }
       const row = event.target.closest('[data-symbol]');
-      if (!row || type === 'rwa') return;
+      if (!row || type === 'rwa' || type === 'perpetual') return;
       A.state.selected = pairName(row.dataset.symbol);
       A.setTab?.('trade');
       history.replaceState(null, '', '#trade');
