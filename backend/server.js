@@ -132,8 +132,9 @@ app.post('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
   return res.status(201).json({ withdrawal: data, fee: { asset, amount: quote.feeAmount, usd: quote.feeUsd, priceUsd: quote.assetPriceUsd }, payoutAmount: payout, message: 'Withdrawal is frozen for independent review. This API does not broadcast an on-chain transaction.' });
 }));
 app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
-  if (required(req.body, ['asset', 'network', 'amount', 'txHash']).length || !validAmount(req.body.amount)) return sendError(res, 400, 'Asset, network, amount, and transaction hash are required');
-  const asset = String(req.body.asset).toUpperCase(), network = normalizeNetwork(req.body.network), txHash = String(req.body.txHash).trim().toLowerCase();
+  const txHashValue = req.body.tx_hash ?? req.body.txHash;
+  if (required({ ...req.body, txHash: txHashValue }, ['asset', 'network', 'amount', 'txHash']).length || !validAmount(req.body.amount)) return sendError(res, 400, 'Asset, network, amount, and transaction hash are required');
+  const asset = String(req.body.asset).toUpperCase(), network = normalizeNetwork(req.body.network), txHash = String(txHashValue).trim().toLowerCase();
   if (!/^[A-Z0-9]{2,12}$/.test(asset) || !network || network.length > 40 || txHash.length < 8 || txHash.length > 160) return sendError(res, 400, 'Invalid deposit details');
   const { data, error } = await req.db.rpc('submit_deposit', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash });
   if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted for independent verification; no balance is credited on submission.' });
