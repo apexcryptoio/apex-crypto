@@ -9,7 +9,7 @@
   A.renderMarkets = () => {
     const spot = A.el('market-list'), hot = A.el('hot-markets'); if (!spot) return;
     if (A.marketType !== 'spot') {
-      spot.innerHTML = (A.marketType === 'perpetual' ? A.perpetualWatch : A.rwaWatch).filter(s => s.toLowerCase().includes(A.marketFilter.toLowerCase())).map(s => `<tr><td>${s}</td><td colspan="3" class="right muted">Watchlist only · no execution feed</td></tr>`).join(''); return;
+      spot.innerHTML = (A.marketType === 'perpetual' ? A.perpetualWatch : A.rwaWatch).filter(s => s.toLowerCase().includes(A.marketFilter.toLowerCase())).map(s => `<tr><td><strong>${s}</strong></td><td colspan="3" class="right muted">No verified public quote for this instrument</td></tr>`).join(''); return;
     }
     const filtered = A.state.markets.filter(m => symbolName(m.symbol).toLowerCase().includes(A.marketFilter.toLowerCase()));
     spot.innerHTML = filtered.length ? filtered.map(row).join('') : '<tr><td colspan="4" class="empty">No markets available</td></tr>';
@@ -17,47 +17,54 @@
   };
   A.loadMarkets = async () => {
     const connection = A.el('connection');
-    try {
-      const symbols = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].join(',');
-      const response = await fetch(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${encodeURIComponent(symbols)}&tsyms=USDT`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      if (!response.ok) throw new Error(`CryptoCompare returned ${response.status}`);
-      const payload = await response.json();
-      if (payload.Response === 'Error' || !payload.RAW) throw new Error(payload.Message || 'Market data unavailable');
-      A.state.markets = pairs.map(pair => {
-        const base = pair.replace(/USDT$/, ''), quote = payload.RAW[base]?.USDT;
-        if (!quote || !Number.isFinite(Number(quote.PRICE))) return null;
-        return { symbol: pair, price: Number(quote.PRICE), change: Number(quote.CHANGEPCT24HOUR || 0), volume: Number(quote.VOLUME24HOURTO || 0) };
-      }).filter(Boolean);
-      if (!A.state.markets.length) throw new Error('No current USDT market quotes were returned');
-      connection.textContent = 'Live · CryptoCompare'; connection.classList.add('live'); A.renderMarkets();
+    const ids = { BTC:'bitcoin', ETH:'ethereum', BNB:'binancecoin', SOL:'solana', XRP:'ripple', DOGE:'dogecoin', ADA:'cardano', AVAX:'avalanche-2', LINK:'chainlink', DOT:'polkadot', TON:'the-open-network', TRX:'tron', LTC:'litecoin', BCH:'bitcoin-cash', SUI:'sui', NEAR:'near', APT:'aptos', UNI:'uniswap', ATOM:'cosmos', ETC:'ethereum-classic' };
+    const apply = rows => {
+      A.state.markets = rows.filter(Boolean);
+      if (!A.state.markets.length) throw new Error('No valid market quotes returned');
+      connection.textContent = 'Live · verified public feed'; connection.classList.add('live');
+      A.renderMarkets();
       if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
       A.updateTradeMarket?.();
+    };
+    try {
+      const symbols = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].join(',');
+      const response = await fetch(`https://min-api.cryptocompare.com/data/pricemultifull?fsyms=${encodeURIComponent(symbols)}&tsyms=USDT`, { cache:'no-store', signal:AbortSignal.timeout(7000) });
+      if (!response.ok) throw new Error('CryptoCompare HTTP '+response.status);
+      const payload = await response.json();
+      if (payload.Response === 'Error' || !payload.RAW) throw new Error(payload.Message || 'CryptoCompare unavailable');
+      apply(pairs.map(pair => {
+        const base=pair.replace(/USDT$/,''), q=payload.RAW[base]?.USDT;
+        return q && Number(q.PRICE)>0 ? {symbol:pair,price:Number(q.PRICE),change:Number(q.CHANGEPCT24HOUR||0),volume:Number(q.VOLUME24HOURTO||0)} : null;
+      }));
+      return;
     } catch (primaryError) {
-      // Use a second independent public provider; never generate or randomize prices.
       try {
-        const ids = { BTC:'bitcoin', ETH:'ethereum', BNB:'binancecoin', SOL:'solana', XRP:'ripple', DOGE:'dogecoin', ADA:'cardano', AVAX:'avalanche-2', LINK:'chainlink', DOT:'polkadot', TON:'the-open-network', TRX:'tron', LTC:'litecoin', BCH:'bitcoin-cash', SUI:'sui', NEAR:'near', APT:'aptos', UNI:'uniswap', ATOM:'cosmos', ETC:'ethereum-classic' };
-        const requested = [...new Set(pairs.map(pair => pair.replace(/USDT$/, '')))].filter(base => ids[base]);
-        const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${requested.map(x => ids[x]).join(',')}&vs_currencies=usdt&include_24hr_change=true`, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`Backup market feed returned ${response.status}`);
-        const backup = await response.json();
-        A.state.markets = pairs.map(pair => {
-          const base = pair.replace(/USDT$/, ''), quote = backup[ids[base]];
-          if (!quote || !Number.isFinite(Number(quote.usdt))) return null;
-          return { symbol: pair, price: Number(quote.usdt), change: Number(quote.usdt_24h_change || 0), volume: null };
-        }).filter(Boolean);
-        if (!A.state.markets.length) throw new Error('Backup provider returned no current quotes');
-        connection.textContent = 'Backup live feed · CoinGecko'; connection.classList.add('live');
-        A.renderMarkets();
-        if (!A.state.markets.some(m => m.symbol === A.state.selected.replace('/', ''))) A.state.selected = 'BTC/USDT';
-        A.updateTradeMarket?.();
+        const requested=[...new Set(pairs.map(p=>p.replace(/USDT$/,'')))].filter(base=>ids[base]);
+        const response=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${requested.map(x=>ids[x]).join(',')}&vs_currencies=usd&include_24hr_change=true`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+        if(!response.ok) throw new Error('CoinGecko HTTP '+response.status);
+        const data=await response.json();
+        apply(pairs.map(pair=>{const base=pair.replace(/USDT$/,''),q=data[ids[base]];return q&&Number(q.usd)>0?{symbol:pair,price:Number(q.usd),change:Number(q.usd_24h_change||0),volume:null}:null;}));
+        connection.textContent='Backup live · CoinGecko';
+        return;
       } catch (backupError) {
-        connection.textContent = 'Market feed unavailable'; connection.classList.remove('live');
-        A.state.markets = []; A.renderMarkets();
-        if (A.el('hot-markets')) A.el('hot-markets').innerHTML = '<tr><td colspan="3" class="empty">Live market data unavailable</td></tr>';
-        if (A.el('market-list')) A.el('market-list').innerHTML = '<tr><td colspan="4" class="empty">Live market data unavailable</td></tr>';
-        if (A.el('trade-last')) A.el('trade-last').textContent = '—';
-        if (A.el('trade-chart')) A.el('trade-chart').textContent = 'Live chart unavailable';
-        console.warn('Both public market feeds unavailable', primaryError, backupError);
+        try {
+          const symbols=encodeURIComponent(JSON.stringify(pairs));
+          const response=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbols}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+          if(!response.ok) throw new Error('Binance HTTP '+response.status);
+          const data=await response.json();
+          const map=new Map(data.map(q=>[q.symbol,q]));
+          apply(pairs.map(pair=>{const q=map.get(pair);return q&&Number(q.lastPrice)>0?{symbol:pair,price:Number(q.lastPrice),change:Number(q.priceChangePercent||0),volume:Number(q.quoteVolume||0)}:null;}));
+          connection.textContent='Backup live · Binance public';
+          return;
+        } catch (tertiaryError) {
+          connection.textContent='Market data offline'; connection.classList.remove('live');
+          A.state.markets=[]; A.renderMarkets();
+          if(A.el('hot-markets')) A.el('hot-markets').innerHTML='<tr><td colspan="4" class="empty">Public price providers are temporarily unavailable. Retry shortly.</td></tr>';
+          if(A.el('market-list')) A.el('market-list').innerHTML='<tr><td colspan="4" class="empty">Public price providers are temporarily unavailable. Retry shortly.</td></tr>';
+          if(A.el('trade-last')) A.el('trade-last').textContent='—';
+          if(A.el('trade-chart')) A.el('trade-chart').textContent='Waiting for a verified candle feed…';
+          console.warn('All public market providers unavailable',primaryError,backupError,tertiaryError);
+        }
       }
     }
   };
