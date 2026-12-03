@@ -36,7 +36,25 @@
     if (key === 'robot') body = `<p>${l('Bot controls are not connected to a live execution service. No strategy is running and no returns are represented.', '机器人尚未连接实时执行服务。当前没有运行策略，也不代表任何收益。')}</p>`;
     if (key === 'charity') body = `<p>${l('Donations must be confirmed by an authenticated server-side ledger and a verified recipient.', '捐赠必须由经过身份验证的服务器端账本和已核实收款方确认。')}</p>`;
     if (key === 'certificates') body = `<p>${l('Donation certificates appear after a donation is recorded by the account ledger.', '捐赠由账户账本记录后才会生成电子证书。')}</p>`;
-    if (key === 'ledger' || key === 'history' || key === 'orders') body = `<p>${l('Account records are loaded from authenticated account services.', '账户记录通过已认证账户服务加载。')}</p>`;
+    if (key === 'orders') {
+      const rows = A.state.account?.orders || [];
+      body = rows.length ? rows.map(order => `<article class="order-row"><span><strong>${escapes(order.side.toUpperCase())} · ${escapes(order.symbol)}</strong><br><small>${escapes(order.status)} · ${escapes(A.format(order.filled_quantity || 0))}/${escapes(A.format(order.quantity || 0))} filled</small><br><small>Limit ${escapes(A.format(order.limit_price || 0))}</small></span>${order.status === 'open' ? `<button class="button quiet" type="button" data-cancel-account-order="${escapes(order.id)}">Cancel</button>` : ''}</article>`).join('') : `<p class="muted">${l('No orders recorded yet.','暂无订单记录。')}</p>`;
+    }
+    if (key === 'history') {
+      const records = [
+        ...(A.state.account?.deposits || []).map(item => ({...item, kind:'Deposit'})),
+        ...(A.state.account?.withdrawals || []).map(item => ({...item, kind:'Withdrawal'}))
+      ].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+      body = records.length ? records.map(item => `<article class="order-row"><span><strong>${item.kind} · ${escapes(item.asset)} ${escapes(A.format(item.amount))}</strong><br><small>${escapes(item.network)} · ${escapes(item.status)}</small></span><small>${escapes(new Date(item.created_at).toLocaleString())}</small></article>`).join('') : `<p class="muted">${l('No deposit or withdrawal history yet.','暂无充提记录。')}</p>`;
+    }
+    if (key === 'ledger') {
+      const rows = A.state.account?.ledger || [];
+      body = rows.length ? rows.map(item => `<article class="order-row"><span><strong>${escapes(item.asset)} · ${escapes(item.reference_type.replace(/_/g,' '))}</strong><br><small>Available ${Number(item.available_delta) >= 0 ? '+' : ''}${escapes(A.format(item.available_delta))} · Locked ${Number(item.locked_delta) >= 0 ? '+' : ''}${escapes(A.format(item.locked_delta))}</small></span><small>${escapes(new Date(item.created_at).toLocaleString())}</small></article>`).join('') : `<p class="muted">${l('No ledger entries yet.','暂无账本记录。')}</p>`;
+    }
+    if (key === 'certificates') {
+      const rows = A.state.account?.donations || [];
+      body = rows.length ? rows.map(item => `<article class="order-row"><span><strong>${escapes(item.certificate_no)}</strong><br><small>${escapes(A.format(item.amount))} USDT · ${escapes(item.project_id)}</small></span><small>${escapes(new Date(item.created_at).toLocaleString())}</small></article>`).join('') : `<p class="muted">${l('No donation certificates yet.','暂无捐赠证书。')}</p>`;
+    }
     if (key === 'deposit' || key === 'withdraw') {
       A.setTab?.('assets');
       return `<section class="panel" style="padding:16px"><h2>${l(route[1], route[2])}</h2><p>${l('Use the secure request form in Assets.', '请在“资产”页使用安全申请表单。')}</p><button class="button primary" type="button" data-center-assets>${l('Open Assets','打开资产')}</button></section>`;
@@ -154,6 +172,8 @@
     if (event.target.closest('#profile-signout')) { event.preventDefault(); event.stopImmediatePropagation(); A.signOut?.(); return; }
     const route = event.target.closest('[data-center-route]');
     if (route) { event.preventDefault(); event.stopImmediatePropagation(); const key = route.dataset.centerRoute; if (A.openFeature && ['vip','copy','robot','referral','earn','launchpool','benefits','points','alpha','proof','security','help','terms','about','admin'].includes(key)) A.openFeature(key); else show(key); return; }
+    const cancelOrder = event.target.closest('[data-cancel-account-order]');
+    if (cancelOrder) { event.preventDefault(); A.cancelOrder?.(cancelOrder.dataset.cancelAccountOrder); return; }
     if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
     if (event.target.closest('[data-copy-account-uid]')) {
       event.preventDefault();
