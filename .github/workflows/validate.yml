@@ -16,6 +16,7 @@ jobs:
           node-version: 20
       - name: Check browser JavaScript
         run: |
+          node --check i18n.js
           node --check api_client.js
           node --check deposit-ui.js
           node --check market-rwa.js
