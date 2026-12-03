@@ -151,9 +151,16 @@ app.post('/api/charity/donate', requireAuth, asyncRoute(async (req, res) => {
 }));
 const feeUsd = { TRC20: 1.00, BEP20: 0.80, SOL: 1.00, ERC20: 5.00, BTC: 6.00 };
 const normalizeNetwork = value => String(value || '').trim().toUpperCase().replace(/\s*\(.*\)$/, '').replace(/\s+/g, '');
+const supportedWithdrawalNetworks = {
+  USDT: ['TRC20', 'ERC20', 'BEP20'],
+  USDC: ['ERC20', 'BEP20'],
+  ETH: ['ERC20'],
+  BTC: ['BTC'],
+  SOL: ['SOL']
+};
 async function quoteWithdrawalFee(asset, network) {
   const key = normalizeNetwork(network), usd = feeUsd[key];
-  if (!usd) throw new Error('Unsupported withdrawal network');
+  if (!supportedWithdrawalNetworks[asset]?.includes(key) || !usd) throw new Error('Unsupported asset/network combination');
   if (key === 'BTC' && asset !== 'BTC') throw new Error('BTC network is only supported for BTC withdrawals');
   const price = asset === 'USDT' || asset === 'USDC' ? 1 : asset === 'BTC' && key === 'BTC' ? null : null;
   let assetUsd = price;
