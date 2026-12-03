@@ -35,6 +35,9 @@ create table if not exists public.balances (
   primary key (user_id, asset)
 );
 
+-- Keep zero as the default even when applying this schema over an existing installation.
+alter table public.balances alter column available set default 0;
+
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -227,7 +230,7 @@ begin
     end if;
     if not found then exit; end if;
     v_fill := least(v_remaining, v_match.quantity - v_match.filled_quantity);
-    v_price := v_match.limit_price; -- price-time priority, execution at resting order price
+    v_price := v_match.limit_price;
     v_notional := v_fill * v_price;
     if p_side = 'buy' then
       v_buyer := v_uid; v_seller := v_match.user_id; v_buy_order := v_order.id; v_sell_order := v_match.id;
