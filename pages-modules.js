@@ -17,7 +17,7 @@
     const panel = A.el('full-page'); A.pageStack.push({ key: panel.dataset.key || '', title: A.el('full-title').textContent, html: A.el('full-content').innerHTML });
     A.el('full-title').textContent = titles[key] || key; A.el('full-content').innerHTML = content || safePages[key] || '<section class="panel"><p>Page unavailable.</p></section>';
     if (key === 'profile') { const signed = Boolean(A.state.session?.access_token); const label = A.el('profile-label'); if (label) label.textContent = signed ? (A.state.account?.profile?.email || A.state.session?.user?.email || 'Account signed in') : 'Sign in to view your account.'; const signIn = A.el('profile-auth'); const signOut = A.el('profile-signout'); if (signIn) signIn.hidden = signed; if (signOut) signOut.hidden = !signed; }
-    panel.dataset.key = key; panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); history.pushState({ apexFull: true, key }, '', `#page/${key}`);
+    panel.dataset.key = key; panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); document.body.classList.add('apex-full-page-open'); history.pushState({ apexFull: true, key }, '', `#page/${key}`);
     if (key === 'profile') { A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut); }
     A.onFullPage?.(key); A.renderAdmin?.(A.state.account);
   };
@@ -29,6 +29,46 @@
   A.setAuthMode = mode => { A.authMode = mode === 'register' ? 'register' : 'login'; const registering = A.authMode === 'register'; const zh = document.documentElement.lang === 'zh-CN'; A.el('auth-title').textContent = zh ? (registering ? '创建账户' : '登录') : (registering ? 'Create account' : 'Sign in'); A.el('auth-submit').textContent = zh ? (registering ? '创建账户' : '登录') : (registering ? 'Create account' : 'Sign in'); A.el('auth-password').autocomplete = registering ? 'new-password' : 'current-password'; A.el('password-label').textContent = zh ? '密码' : 'Password'; A.el('password-hint').textContent = zh ? (registering ? '新密码长度为 10–128 位。' : '请输入此账户当前使用的密码。') : (registering ? 'Use 10–128 characters for a new password.' : 'Enter the password you already use for this account.'); A.el('auth-password').minLength = registering ? 10 : 1; document.querySelectorAll('[data-auth-mode]').forEach(b => b.classList.toggle('active', b.dataset.authMode === A.authMode)); };
   A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; const statusLabel = x => { if (x.status === 'pending') return '待审核'; if (x.status === 'approved') return x.kind === 'Withdrawal' ? '已批准，等待实际转账' : '已审核并入账'; if (x.status === 'paid') return '已完成'; if (x.status === 'rejected') return '已拒绝'; return x.status; }; const statusLabelEn = x => { if (x.status === 'pending') return 'Pending review'; if (x.status === 'approved') return x.kind === 'Withdrawal' ? 'Approved · awaiting payout' : 'Approved · credited'; if (x.status === 'paid') return 'Paid'; if (x.status === 'rejected') return 'Rejected'; return x.status; }; const zh = document.documentElement.lang.startsWith('zh'); list.innerHTML = requests.map(x => `<div class="order-row"><span>${x.kind} · ${x.asset} ${A.format(x.amount)} · ${zh ? statusLabel(x) : statusLabelEn(x)}</span><span class="fine-print">${new Date(x.created_at).toLocaleString()}</span></div>`).join('') || '<p class="muted">No requests.</p>'; };
   document.addEventListener('DOMContentLoaded', () => {
+    // One delegated capture handler keeps navigation working for both initial
+    // markup and buttons created later inside feature pages.
+    document.addEventListener('click', event => {
+      const tabButton = event.target.closest('[data-tab]');
+      if (tabButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        A.setTab(tabButton.dataset.tab);
+        history.replaceState(null, '', `#${tabButton.dataset.tab}`);
+        return;
+      }
+      const jumpButton = event.target.closest('[data-tab-jump]');
+      if (jumpButton) {
+        const tab = jumpButton.dataset.tabJump;
+        if (!document.querySelector(`[data-view="${tab}"]`)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        A.setTab(tab);
+        history.replaceState(null, '', `#${tab}`);
+        return;
+      }
+      const homeButton = event.target.closest('[data-home-panel]');
+      if (homeButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        document.querySelectorAll('[data-home-panel]').forEach(item => item.classList.toggle('active', item === homeButton));
+        const panel = homeButton.dataset.homePanel;
+        if (panel === 'overview') { A.setTab('home'); history.replaceState(null, '', '#home'); }
+        else if (panel === 'markets') { A.setTab('markets'); history.replaceState(null, '', '#markets'); }
+        else if (panel === 'rewards') A.openFeature?.('benefits');
+        return;
+      }
+      const featureButton = event.target.closest('[data-open]');
+      if (featureButton) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (typeof A.openFeature === 'function') A.openFeature(featureButton.dataset.open);
+        else A.openPage(featureButton.dataset.open);
+      }
+    }, true);
     document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { A.setTab(button.dataset.tab); history.replaceState(null, '', `#${button.dataset.tab}`); }));
     document.querySelectorAll('[data-tab-jump]').forEach(button => button.addEventListener('click', () => { const tab = button.dataset.tabJump; if (!document.querySelector(`[data-view="${tab}"]`)) return; A.setTab(tab); history.replaceState(null, '', `#${tab}`); }));
     document.querySelectorAll('[data-home-panel]').forEach(button => button.addEventListener('click', () => {
