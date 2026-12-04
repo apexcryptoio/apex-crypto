@@ -57,29 +57,29 @@
     <section class="view" data-view="assets">
       <div class="page-heading assets-heading"><div><p class="eyebrow">ACCOUNT</p><h1 data-i18n="assets">Assets</h1><p id="assets-account" class="muted">Sign in to view server balances.</p></div></div>
       <div class="asset-account-tabs" role="tablist" aria-label="Asset accounts">
-        <button type="button" class="active" data-asset-account="overview">Overview</button>
-        <button type="button" data-asset-account="spot">Spot</button>
-        <button type="button" data-asset-account="futures">Futures</button>
-        <button type="button" data-asset-account="tradfi">TradFi / RWA</button>
-        <button type="button" data-asset-account="earn">Earn</button>
+        <button type="button" class="active" data-asset-account="overview" data-i18n="overview">Overview</button>
+        <button type="button" data-asset-account="spot" data-i18n="spotTab">Spot</button>
+        <button type="button" data-asset-account="futures" data-i18n="futuresTab">Futures</button>
+        <button type="button" data-asset-account="tradfi" data-i18n="tradfiTab">TradFi / RWA</button>
+        <button type="button" data-asset-account="earn" data-i18n="earnTab">Earn</button>
       </div>
       <section class="balance-card assets-total-card">
-        <div class="balance-top"><span>Total asset value</span><span class="balance-tag">USD</span></div>
+        <div class="balance-top"><span data-i18n="totalValue">Total asset value</span><span class="balance-tag">USD</span></div>
         <strong id="balance-assets">$0.00</strong>
-        <div class="assets-pnl-row"><span>Today's PnL</span><strong id="assets-today-pnl">$0.00</strong></div>
-        <p id="portfolio-valuation-note" class="fine-print">Estimated from available balances and public quotes.</p>
+        <div class="assets-pnl-row"><span data-i18n="todayPnl">Today's PnL</span><strong id="assets-today-pnl">$0.00</strong></div>
+        <p id="portfolio-valuation-note" class="fine-print" data-i18n="estimated_quotes">Estimated from available balances and public quotes.</p>
       </section>
       <div class="asset-shortcuts" aria-label="Asset shortcuts">
-        <button type="button" data-asset-action="deposit"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></span><b>Deposit</b></button>
-        <button type="button" data-asset-action="withdraw"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V4h16v3"/></svg></span><b>Withdraw</b></button>
-        <button type="button" data-asset-action="transfer"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></span><b>Transfer</b></button>
-        <button type="button" data-asset-action="ledger"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><b>Ledger</b></button>
+        <button type="button" data-asset-action="deposit"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></span><b data-i18n="deposit">Deposit</b></button>
+        <button type="button" data-asset-action="withdraw"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V4h16v3"/></svg></span><b data-i18n="withdraw">Withdraw</b></button>
+        <button type="button" data-asset-action="transfer"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></span><b data-i18n="transfer">Transfer</b></button>
+        <button type="button" data-asset-action="ledger"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><b data-i18n="ledger">Ledger</b></button>
       </div>
       <section class="panel assets-holdings-panel">
         <div class="panel-heading"><div><h2 id="assets-account-title">Overview</h2><p class="muted" id="assets-account-description">Your available asset balances across accounts.</p></div></div>
         <div id="assets-account-message" class="fine-print" hidden></div>
         <div id="assets-holdings" class="assets-holdings-list"><p class="muted">Sign in to view balances.</p></div>
-        <div class="assets-distribution"><div class="panel-heading"><h3>Portfolio distribution</h3><span class="fine-print">By estimated value</span></div><div id="assets-distribution-list"><p class="muted">No funded assets.</p></div></div>
+        <div class="assets-distribution"><div class="panel-heading"><h3 data-i18n="portfolio">Portfolio distribution</h3><span class="fine-print" data-i18n="byValue">By estimated value</span></div><div id="assets-distribution-list"><p class="muted">No funded assets.</p></div></div>
       </section>
       <div id="asset-tools-store" hidden aria-hidden="true">
         <section class="panel" id="asset-deposit-panel">
