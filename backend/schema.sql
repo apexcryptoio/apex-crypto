@@ -503,7 +503,8 @@ revoke all on function public.admin_review_request(text, uuid, text, text) from 
 grant execute on function public.create_limit_order(text, text, numeric, numeric) to authenticated;
 grant execute on function public.cancel_limit_order(uuid) to authenticated;
 grant execute on function public.submit_deposit(text, text, numeric, text) to authenticated;
-grant execute on function public.request_withdrawal(text, text, numeric, text) to authenticated;
+-- Legacy fee-bypass withdrawal RPC is intentionally unavailable to client roles.
+revoke all on function public.request_withdrawal(text, text, numeric, text) from public, anon, authenticated;
 grant execute on function public.admin_review_request(text, uuid, text, text) to authenticated;
 
 grant select on public.profiles, public.assets, public.markets, public.balances, public.orders,
