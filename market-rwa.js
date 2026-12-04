@@ -105,6 +105,20 @@
         .market-home-panel .market-asset{min-width:0;gap:6px}
         .market-home-panel .market-change{min-width:0;padding:6px 4px;font-size:10px;white-space:nowrap}
       }
+    
+      /* Keep last price and 24h change legible on narrow phones without clipping. */
+      @media(max-width:650px){
+        [data-view="markets"] #market-list td:nth-child(2),
+        [data-view="markets"] #market-list td:nth-child(3){font-size:clamp(10px,3.15vw,12px);letter-spacing:-.025em;font-variant-numeric:tabular-nums;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:visible}
+        [data-view="markets"] .market-table-heading span:nth-child(2),
+        [data-view="markets"] .market-table-heading span:nth-child(3){font-size:10px;letter-spacing:-.02em}
+        [data-view="markets"] .market-change{font-size:clamp(10px,3vw,11px);padding:6px 3px;min-width:0;white-space:nowrap}
+      }
+      @media(max-width:360px){
+        [data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) minmax(76px,28%) minmax(68px,25%)}
+        [data-view="markets"] #market-list td:nth-child(2){font-size:10px}
+        [data-view="markets"] #market-list td:nth-child(3){font-size:10px}
+      }
     `;
     document.head.appendChild(style);
   }
