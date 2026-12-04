@@ -84,7 +84,7 @@
     try {
       const quote = await A.api('/api/withdrawals/quote', {method:'POST',body:JSON.stringify({asset,network})});
       const fee = Number(quote.feeAmount);
-      feeNode.textContent = Number.isFinite(fee) ? A.format(fee,8)+' '+asset+' · +A.format(quote.feeUsd,2) : 'Unavailable';
+      feeNode.textContent = Number.isFinite(fee) ? A.format(fee,8)+' '+asset+' · USD '+A.format(quote.feeUsd,2) : 'Unavailable';
       payoutNode.textContent = gross > fee && Number.isFinite(fee) ? A.format(gross-fee,8)+' '+asset : '—';
     } catch {
       feeNode.textContent = 'Quote unavailable'; payoutNode.textContent = '—';
