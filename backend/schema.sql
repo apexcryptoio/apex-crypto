@@ -307,17 +307,33 @@ declare
   v_uid uuid := auth.uid();
   v_order public.orders%rowtype;
   v_market public.markets%rowtype;
+  v_symbol text;
   v_remaining numeric(38,18);
   v_refund numeric(38,18);
   v_asset text;
 begin
   if v_uid is null then raise exception 'Authentication required'; end if;
-  select * into v_order from public.orders where id = p_order_id and user_id = v_uid for update;
+
+  -- Read only the immutable owner/symbol first; do not row-lock before advisory locks.
+  select symbol into v_symbol
+  from public.orders
+  where id = p_order_id and user_id = v_uid;
+  if not found then raise exception 'Order not found'; end if;
+
+  -- Keep the same lock order as create_limit_order: user, market, then order row.
+  perform pg_advisory_xact_lock(hashtextextended('user:' || v_uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('market:' || v_symbol, 0));
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id and user_id = v_uid
+  for update;
   if not found then raise exception 'Order not found'; end if;
   if v_order.status <> 'open' then raise exception 'Order is not open'; end if;
-  perform pg_advisory_xact_lock(hashtextextended('user:' || v_uid::text, 0));
-  perform pg_advisory_xact_lock(hashtextextended('market:' || v_order.symbol, 0));
+
   select * into v_market from public.markets where symbol = v_order.symbol;
+  if not found then raise exception 'Unsupported market'; end if;
+
   v_remaining := v_order.quantity - v_order.filled_quantity;
   v_asset := case when v_order.side = 'buy' then v_market.quote_asset else v_market.base_asset end;
   v_refund := case when v_order.side = 'buy' then v_remaining * v_order.limit_price else v_remaining end;
