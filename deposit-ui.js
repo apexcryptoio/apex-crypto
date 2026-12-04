@@ -117,12 +117,10 @@
     const network = A.el('deposit-network')?.value?.trim().toUpperCase() || '';
     const asset = A.el('deposit-asset')?.value?.trim().toUpperCase() || '';
     const selectOption = A.el('deposit-network')?.selectedOptions?.[0];
+    // Require an explicit asset + network match. Never reuse a generic network
+    // address for another asset or carry a stale address from the previous selection.
     const configured = window.APEX_DEPOSIT_ADDRESSES?.[network]?.[asset]
-      || window.APEX_DEPOSIT_ADDRESSES?.[network]
       || A.DEPOSIT_ADDRESSES?.[network]?.[asset]
-      || A.DEPOSIT_ADDRESSES?.[network]
-      || selectOption?.dataset?.address
-      || A.el('deposit-address')?.dataset?.address
       || '';
     return { address: String(configured).trim(), network, asset };
   }
@@ -142,8 +140,9 @@
     if (addressNode && addressIsValid) addressNode.textContent = address;
     if (!addressIsValid) {
       target.replaceChildren();
+      if (addressNode) addressNode.textContent = labels() ? '收款地址暂不可用' : 'Deposit address unavailable';
       target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
-      target.textContent = labels() ? '当前网络尚未配置经过核验的收款地址，暂不生成二维码。' : 'A verified deposit address is not configured for this network yet. QR generation is paused.';
+      target.textContent = labels() ? '当前币种与网络尚未配置经过核验的收款地址，暂不生成二维码。' : 'A verified address is not configured for this asset and network. QR generation is paused.';
       target.hidden = false;
       if (copy) copy.disabled = true;
       return;
