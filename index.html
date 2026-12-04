@@ -54,17 +54,69 @@
       </div>
       <p class="fine-print" data-i18n="rwa_footer">No RWA orders, token transfers or investment returns are currently available through this page.</p>
     </section>
-    <section class="view" data-view="assets"><div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h1 data-i18n="assets">Assets</h1><p id="assets-account" class="muted">Sign in to view server balances.</p></div><div class="balance-card"><span data-i18n="total_assets">Available asset value</span><strong id="balance-assets">$0.00</strong><p id="portfolio-valuation-note" class="fine-print"></p></div></div><div class="account-grid"><section class="panel"><h2 data-i18n="balances">Balances</h2><div id="balances-list" class="orders-list">No account data.</div></section><section class="panel"><h2 data-i18n="deposit_request">Deposit request</h2><p class="fine-print" data-i18n="deposit_note">Send only the selected asset on the exact network shown. A deposit is credited only after an administrator independently verifies the on-chain transaction and destination.</p><label data-i18n="asset">Asset<select id="deposit-asset"><option value="USDT">USDT</option><option value="USDC">USDC</option><option value="ETH">ETH</option><option value="BTC">BTC</option></select></label><label data-i18n="network">Network<select id="deposit-network"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">Bitcoin</option></select></label><div class="deposit-address-card"><img id="deposit-qr" alt="Deposit address QR code" width="176" height="176"><div class="deposit-address-label" data-i18n="deposit_address_label">Deposit address</div><p id="deposit-address-note" class="fine-print" data-i18n="deposit_notice">Deposit address pending verification.</p><code id="deposit-address" data-i18n="deposit_address_unavailable">Deposit address unavailable</code><button id="copy-deposit-address" class="button full" type="button" data-i18n="copy_address">Copy address</button></div><label>Amount<input id="deposit-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"></label><label data-i18n="tx_hash">Transaction hash<input id="deposit-hash" maxlength="160" autocomplete="off" placeholder="Paste the on-chain transaction hash"></label><button id="deposit-request" class="button primary full" data-i18n="submit_review" disabled>Submit for review</button></section><section class="panel"><h2 data-i18n="withdrawal_request">Withdrawal request</h2><label data-i18n="asset">Asset<input id="withdraw-asset" value="USDT" maxlength="12"></label><label data-i18n="network">Network<input id="withdraw-network" placeholder="Network name"></label><label>Amount<input id="withdraw-amount" type="number" min="0" step="any"></label><label data-i18n="destination_address">Destination address<input id="withdraw-destination" maxlength="200"></label><p class="fine-print" data-i18n="withdraw_note">Network fees are quoted by the server. A withdrawal request reserves funds and is not broadcast on-chain.</p><button id="withdraw-request" class="button primary full" data-i18n="submit_review">Submit for review</button></section></div><section class="panel"><h2 data-i18n="account_requests">Account requests</h2><div id="requests-list" class="orders-list">Sign in to view requests.</div></section><section id="admin-panel" class="panel" data-admin-panel hidden><div class="panel-heading"><h2 data-i18n="admin_pending">Administrator · All pending requests</h2><button class="button quiet" data-admin-refresh type="button">Refresh</button></div><p class="fine-print" data-admin-status>Administrator role is required.</p><div class="orders-list" data-admin-requests></div></section></section>
+    <section class="view" data-view="assets">
+      <div class="page-heading assets-heading"><div><p class="eyebrow">ACCOUNT</p><h1 data-i18n="assets">Assets</h1><p id="assets-account" class="muted">Sign in to view server balances.</p></div></div>
+      <div class="asset-account-tabs" role="tablist" aria-label="Asset accounts">
+        <button type="button" class="active" data-asset-account="overview">Overview</button>
+        <button type="button" data-asset-account="spot">Spot</button>
+        <button type="button" data-asset-account="futures">Futures</button>
+        <button type="button" data-asset-account="tradfi">TradFi / RWA</button>
+        <button type="button" data-asset-account="earn">Earn</button>
+      </div>
+      <section class="balance-card assets-total-card">
+        <div class="balance-top"><span>Total asset value</span><span class="balance-tag">USD</span></div>
+        <strong id="balance-assets">$0.00</strong>
+        <div class="assets-pnl-row"><span>Today's PnL</span><strong id="assets-today-pnl">$0.00</strong></div>
+        <p id="portfolio-valuation-note" class="fine-print">Estimated from available balances and public quotes.</p>
+      </section>
+      <div class="asset-shortcuts" aria-label="Asset shortcuts">
+        <button type="button" data-asset-action="deposit"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></span><b>Deposit</b></button>
+        <button type="button" data-asset-action="withdraw"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9m-5 5 5-5 5 5M4 7V4h16v3"/></svg></span><b>Withdraw</b></button>
+        <button type="button" data-asset-action="transfer"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></span><b>Transfer</b></button>
+        <button type="button" data-asset-action="ledger"><span class="asset-shortcut-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><b>Ledger</b></button>
+      </div>
+      <section class="panel assets-holdings-panel">
+        <div class="panel-heading"><div><h2 id="assets-account-title">Overview</h2><p class="muted" id="assets-account-description">Your available asset balances across accounts.</p></div></div>
+        <div id="assets-account-message" class="fine-print" hidden></div>
+        <div id="assets-holdings" class="assets-holdings-list"><p class="muted">Sign in to view balances.</p></div>
+        <div class="assets-distribution"><div class="panel-heading"><h3>Portfolio distribution</h3><span class="fine-print">By estimated value</span></div><div id="assets-distribution-list"><p class="muted">No funded assets.</p></div></div>
+      </section>
+      <div id="asset-tools-store" hidden aria-hidden="true">
+        <section class="panel" id="asset-deposit-panel">
+          <h2 data-i18n="deposit_request">Deposit</h2>
+          <p class="fine-print" data-i18n="deposit_note">Send only the selected asset on the exact network shown. A deposit is credited only after an administrator independently verifies the on-chain transaction and destination.</p>
+          <label data-i18n="asset">Asset<select id="deposit-asset"><option value="USDT">USDT</option><option value="USDC">USDC</option><option value="ETH">ETH</option><option value="BTC">BTC</option><option value="BNB">BNB</option></select></label>
+          <label data-i18n="network">Network<select id="deposit-network"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">Bitcoin</option></select></label>
+          <div class="deposit-address-card"><img id="deposit-qr" alt="Deposit address QR code" width="176" height="176"><div class="deposit-address-label" data-i18n="deposit_address_label">Deposit address</div><p id="deposit-address-note" class="fine-print" data-i18n="deposit_notice">Deposit address pending verification.</p><code id="deposit-address" data-i18n="deposit_address_unavailable">Deposit address unavailable</code><button id="copy-deposit-address" class="button full" type="button" data-i18n="copy_address">Copy address</button></div>
+          <label>Amount<input id="deposit-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"></label>
+          <label data-i18n="tx_hash">Transaction hash<input id="deposit-hash" maxlength="160" autocomplete="off" placeholder="Paste the on-chain transaction hash"></label>
+          <button id="deposit-request" class="button primary full" data-i18n="submit_review" disabled>Submit for review</button>
+        </section>
+        <section class="panel" id="asset-withdraw-panel">
+          <h2 data-i18n="withdrawal_request">Withdraw</h2>
+          <label data-i18n="asset">Asset<select id="withdraw-asset"><option value="USDT">USDT</option><option value="USDC">USDC</option><option value="ETH">ETH</option><option value="BTC">BTC</option><option value="BNB">BNB</option></select></label>
+          <label data-i18n="network">Network<select id="withdraw-network"><option value="TRC20">TRC20</option><option value="BEP20">BEP20</option><option value="SOL">SOL</option><option value="ERC20">ERC20</option><option value="BTC">BTC</option></select></label>
+          <label>Amount<input id="withdraw-amount" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label data-i18n="destination_address">Destination address<input id="withdraw-destination" maxlength="200" autocomplete="off"></label>
+          <div class="withdraw-estimate"><div><span>Estimated network fee</span><strong id="withdraw-fee">—</strong></div><div><span>Estimated net payout</span><strong id="withdraw-payout">—</strong></div></div>
+          <p class="fine-print" data-i18n="withdraw_note">Network fees are quoted by the server. A withdrawal request reserves funds and is not broadcast on-chain.</p>
+          <button id="withdraw-request" class="button primary full" data-i18n="submit_review">Submit for review</button>
+        </section>
+        <section class="panel" id="asset-requests-panel"><h2 data-i18n="account_requests">Account requests</h2><div id="requests-list" class="orders-list">Sign in to view requests.</div></section>
+        <section id="admin-panel" class="panel" data-admin-panel hidden><div class="panel-heading"><h2 data-i18n="admin_pending">Administrator · All pending requests</h2><button class="button quiet" data-admin-refresh type="button">Refresh</button></div><p class="fine-print" data-admin-status>Administrator role is required.</p><div class="orders-list" data-admin-requests></div></section>
+        <div id="balances-list" hidden></div>
+      </div>
+    </section>
   </main>
   <section id="full-page" class="full-page" aria-hidden="true"><header class="full-header"><button id="page-back" class="button quiet">‹ Back</button><strong id="full-title">Details</strong><span></span></header><div id="full-content" class="full-content"></div></section>
   <nav class="bottom-nav" aria-label="Primary navigation">
   <button data-tab="home" class="selected"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7"/><path d="M5.5 9v11h5.2v-6h2.6v6h5.2V9"/></svg><span data-i18n="home">Home</span></button>
   <button data-tab="markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="M6.5 16V11m5 5V7m5 9v-3m5 3V5"/></svg><span data-i18n="markets">Markets</span></button>
   <button data-tab="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10.5a3.5 3.5 0 0 1 0 7H8"/><path d="m11 3-4 4 4 4"/><path d="M17 17H6.5a3.5 3.5 0 0 1 0-7H16"/><path d="m13 21 4-4-4-4"/></svg><span data-i18n="trade">Trade</span></button>
-  <button data-tab="rwa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M8.5 12h7"/><path d="m12 8.5 3.5 3.5-3.5 3.5"/></svg><span data-i18n="rwa">RWA</span></button>
+  <button data-tab="rwa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M8.5 12h7"/><path d="m12 8.5 3.5 3.5-3.5 3.5"/></svg><span data-i18n="rwa">RWA &amp; AI</span></button>
   <button data-tab="assets"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18"/><path d="M15.5 15h2.5"/></svg><span data-i18n="assets">Assets</span></button>
 </nav>
   <dialog id="auth-dialog"><form id="auth-form" class="dialog-card" method="dialog"><div class="panel-heading"><div><p class="eyebrow">SECURE ACCOUNT</p><h2 id="auth-title">Sign in</h2></div><button class="icon-close" value="cancel" aria-label="Close">×</button></div><div class="auth-tabs"><button type="button" class="tab active" data-auth-mode="login">Sign in</button><button type="button" class="tab" data-auth-mode="register">Create account</button></div><label>Email<input id="auth-email" type="email" autocomplete="email" required maxlength="254"></label><label id="password-label" for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="1" maxlength="128" aria-describedby="password-hint"><p id="password-hint" class="fine-print">Enter the password you already use for this account.</p><p id="auth-message" class="muted" aria-live="polite"></p><button id="auth-submit" type="submit" class="button primary full">Sign in</button><p class="fine-print">By selecting Create account, you confirm that you have read and agree to the User Agreement and Risk Disclosure. Registration may require email confirmation.</p></form></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="./api_client.js" defer></script><script src="./account-center.js" defer></script><script src="./deposit-ui.js" defer></script><script src="./market-rwa.js" defer></script><script src="./trade-orders.js" defer></script><script src="./pages-modules.js" defer></script><script src="./admin-panel.js" defer></script><script src="./secure-funds.js" defer></script><script src="./apex-experience.js" defer></script>
+  <script src="./api_client.js" defer></script><script src="./account-center.js" defer></script><script src="./deposit-ui.js" defer></script><script src="./market-rwa.js" defer></script><script src="./trade-orders.js" defer></script><script src="./pages-modules.js" defer></script><script src="./admin-panel.js" defer></script><script src="./secure-funds.js" defer></script><script src="./assets-page.js" defer></script><script src="./apex-experience.js" defer></script>
 </body></html>
