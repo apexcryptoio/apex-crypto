@@ -1,9 +1,6 @@
--- Prevent one on-chain transaction from being credited more than once.
--- The current deposit model stores one transaction hash per request and has no
--- transfer-log index, so a transaction hash is globally unique per network.
-CREATE UNIQUE INDEX IF NOT EXISTS deposits_network_tx_hash_unique
-  ON public.deposits (upper(network), lower(trim(tx_hash)));
-
+-- Deposit transaction hashes are already protected by the existing
+-- deposits_network_tx_hash_ci_uq unique index. This migration hardens the RPC
+-- itself so callers cannot bypass the API's asset/network/hash validation.
 CREATE OR REPLACE FUNCTION public.submit_deposit(
   p_asset text,
   p_network text,
