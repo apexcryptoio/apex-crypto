@@ -208,3 +208,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   text-shadow:0 1px 3px rgba(0,0,0,.65);
 }
 #account-button.avatar-btn svg{opacity:.16}
+
+
+/* Order-book levels behave like exchange price shortcuts. */
+.book-level{
+  width:100%;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  font:inherit;
+  cursor:pointer;
+}
+.book-level:hover,.book-level:focus-visible{background:#14223a;outline:1px solid #345274}
