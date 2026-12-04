@@ -113,40 +113,77 @@
     if (network === 'SOL') return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address);
     return /^[1-9A-HJ-NP-Za-km-z]{25,50}$/.test(address);
   }
-  function currentAddress() {
+  const addressCache = new Map();
+  let lastResolvedAddress = '';
+  let renderSequence = 0;
+  function databaseNetwork(network) { return network === 'BTC' ? 'Bitcoin' : network; }
+  async function currentAddress() {
     const network = A.el('deposit-network')?.value?.trim().toUpperCase() || '';
     const asset = A.el('deposit-asset')?.value?.trim().toUpperCase() || '';
-    const selectOption = A.el('deposit-network')?.selectedOptions?.[0];
-    // Require an explicit asset + network match. Never reuse a generic network
-    // address for another asset or carry a stale address from the previous selection.
-    const configured = window.APEX_DEPOSIT_ADDRESSES?.[network]?.[asset]
-      || A.DEPOSIT_ADDRESSES?.[network]?.[asset]
-      || '';
-    return { address: String(configured).trim(), network, asset };
+    if (!network || !asset) return { address: '', network, asset };
+    const key = asset + ':' + network;
+    const cached = addressCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return { address: cached.address, network, asset };
+    const endpoint = new URL(A.SUPABASE_URL + '/rest/v1/deposit_addresses');
+    endpoint.searchParams.set('select', 'asset,network,address');
+    endpoint.searchParams.set('asset', 'eq.' + asset);
+    endpoint.searchParams.set('network', 'eq.' + databaseNetwork(network));
+    endpoint.searchParams.set('active', 'eq.true');
+    endpoint.searchParams.set('limit', '1');
+    const response = await fetch(endpoint.toString(), {
+      method: 'GET',
+      headers: { apikey: A.SUPABASE_KEY, Authorization: 'Bearer ' + A.SUPABASE_KEY, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.message || detail.msg || 'Deposit address lookup failed (' + response.status + ')');
+    }
+    const rows = await response.json();
+    const row = Array.isArray(rows) ? rows.find(item =>
+      String(item.asset || '').trim().toUpperCase() === asset &&
+      String(item.network || '').trim().toUpperCase() === databaseNetwork(network).toUpperCase() &&
+      item.active !== false
+    ) : null;
+    const address = String(row?.address || '').trim();
+    addressCache.set(key, { address, expiresAt: Date.now() + 30000 });
+    return { address, network, asset };
   }
-  function renderQr() {
+  async function renderQr() {
+    const sequence = ++renderSequence;
     const image = A.el('deposit-qr');
     const holder = image?.parentElement;
     if (!holder) return;
     let target = holder.querySelector('#deposit-qr-offline');
-    if (!target) { target = document.createElement('div'); target.id = 'deposit-qr-offline'; target.style.cssText = 'width:176px;height:176px;background:#fff;padding:6px;border-radius:8px'; image.insertAdjacentElement('afterend', target); }
+    if (!target) { target = document.createElement('div'); target.id = 'deposit-qr-offline'; image.insertAdjacentElement('afterend', target); }
     image.hidden = true; image.removeAttribute('src');
-    const { address, network, asset } = currentAddress();
-    const addressNode = A.el('deposit-address');
-    const copy = A.el('copy-deposit-address');
-    const addressIsValid = validAddress(address, network);
-    const submit = A.el('deposit-request');
-    if (submit) { submit.dataset.depositReady = addressIsValid ? 'true' : 'false'; submit.disabled = !addressIsValid; }
-    if (addressNode && addressIsValid) addressNode.textContent = address;
-    if (!addressIsValid) {
-      target.replaceChildren();
-      if (addressNode) addressNode.textContent = labels() ? '收款地址暂不可用' : 'Deposit address unavailable';
-      target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
-      target.textContent = labels() ? '当前币种与网络尚未配置经过核验的收款地址，暂不生成二维码。' : 'A verified address is not configured for this asset and network. QR generation is paused.';
-      target.hidden = false;
-      if (copy) copy.disabled = true;
+    target.replaceChildren(); target.hidden = false;
+    target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
+    target.textContent = labels() ? '正在从安全配置表读取地址…' : 'Loading the configured deposit address…';
+    const addressNode = A.el('deposit-address'), copy = A.el('copy-deposit-address'), submit = A.el('deposit-request');
+    lastResolvedAddress = '';
+    if (addressNode) addressNode.textContent = labels() ? '正在读取地址…' : 'Loading address…';
+    if (copy) copy.disabled = true;
+    if (submit) { submit.dataset.depositReady = 'false'; submit.disabled = true; }
+    let result;
+    try { result = await currentAddress(); }
+    catch (error) {
+      if (sequence !== renderSequence) return;
+      if (addressNode) addressNode.textContent = labels() ? '地址读取失败' : 'Address lookup failed';
+      target.textContent = labels() ? '无法读取收款地址，请联系管理员检查 Supabase 配置。' : 'Unable to load the deposit address. Please contact the administrator.';
+      console.warn('Supabase deposit address lookup failed', error);
       return;
     }
+    if (sequence !== renderSequence) return;
+    const { address, network, asset } = result;
+    if (!validAddress(address, network)) {
+      if (addressNode) addressNode.textContent = labels() ? '收款地址暂不可用' : 'Deposit address unavailable';
+      target.textContent = labels() ? '此币种与网络尚无启用的收款地址，请联系管理员配置。' : 'No active address is configured for this asset and network. Please contact the administrator.';
+      return;
+    }
+    lastResolvedAddress = address;
+    if (addressNode) addressNode.textContent = address;
     try {
       target.style.cssText = 'width:176px;height:176px;background:#fff;padding:6px;border-radius:8px;display:block';
       target.innerHTML = makeQrSvg(address);
@@ -155,20 +192,21 @@
       target.replaceChildren();
       target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;text-align:center';
       target.textContent = labels() ? '此地址无法生成二维码，请联系支持人员核验。' : 'Could not encode this address. Please contact support to verify it.';
-      target.hidden = false;
       console.warn('Offline deposit QR generation failed', error);
     }
     if (copy) copy.disabled = false;
+    if (submit) { submit.dataset.depositReady = 'true'; submit.disabled = false; }
     target.setAttribute('data-network', network);
     target.setAttribute('data-asset', asset);
   }
   function install() {
     renderQr();
     for (const id of ['deposit-network', 'deposit-asset']) A.el(id)?.addEventListener('change', renderQr);
-    A.el('copy-deposit-address')?.addEventListener('click', event => { event.preventDefault(); const { address } = currentAddress(); if (validAddress(address, currentAddress().network)) copyText(address, labels() ? '地址已复制' : 'Address copied'); });
-    const card = A.el('deposit-address')?.closest('.deposit-address-card');
-    if (card) new MutationObserver(renderQr).observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-address'] });
-    document.addEventListener('apex:deposit-address-updated', renderQr);
+    A.el('copy-deposit-address')?.addEventListener('click', event => {
+      event.preventDefault();
+      if (lastResolvedAddress) copyText(lastResolvedAddress, labels() ? '地址已复制' : 'Address copied');
+    });
+    document.addEventListener('apex:deposit-address-updated', () => { addressCache.clear(); renderQr(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true }); else install();
 })();
