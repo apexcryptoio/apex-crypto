@@ -98,17 +98,18 @@ async function loadSelectedMarket() {
   el('selected-price').textContent = ticker ? formatPrice(ticker.price) : '—';
   el('selected-change').textContent = ticker ? `${ticker.change >= 0 ? '+' : ''}${ticker.change.toFixed(2)}% 24h` : '—';
   if (!ticker) return;
-  const safe = encodeURIComponent(state.selected);
   try {
+    // Public Binance endpoints are the live market-data source; the APEX API
+    // does not expose /depth or /klines routes.
     const [depthResponse, candleResponse] = await Promise.all([
-      fetch(`${API}/api/markets/${safe}/depth?limit=8`, { cache: 'no-store' }),
-      fetch(`${API}/api/markets/${safe}/klines?interval=1h&limit=48`, { cache: 'no-store' })
+      fetch(`https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(symbol)}&limit=8`, { cache: 'no-store' }),
+      fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=1h&limit=48`, { cache: 'no-store' })
     ]);
-    if (!depthResponse.ok || !candleResponse.ok) throw new Error('Market chart/depth service is unavailable.');
+    if (!depthResponse.ok || !candleResponse.ok) throw new Error('Binance market depth or candle feed is unavailable.');
     const [depth, candles] = await Promise.all([depthResponse.json(), candleResponse.json()]);
     el('asks').innerHTML = (depth.asks || []).slice().reverse().map(([price, amount]) => `<div class="book-row ask"><span>${formatPrice(price)}</span><span>${Number(amount).toFixed(4)}</span></div>`).join('') || '<span class="muted">No asks</span>';
     el('bids').innerHTML = (depth.bids || []).map(([price, amount]) => `<div class="book-row bid"><span>${formatPrice(price)}</span><span>${Number(amount).toFixed(4)}</span></div>`).join('') || '<span class="muted">No bids</span>';
-    el('chart').innerHTML = svgChart(candles.map(row => Number(row[4]))); el('chart-source').textContent = '1h · 48 candles';
+    el('chart').innerHTML = svgChart(candles.map(row => Number(row[4]))); el('chart-source').textContent = 'Binance · 1h · 48 candles';
     const priceInput = el('order-price'); if (!priceInput.value) priceInput.value = ticker.price;
   } catch (error) { el('chart').innerHTML = '<div class="chart-empty">Chart/depth unavailable</div>'; el('chart-source').textContent = 'Unavailable'; el('asks').textContent = 'Unavailable'; el('bids').textContent = 'Unavailable'; }
 }
