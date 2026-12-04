@@ -43,7 +43,7 @@
  function applyLang(lang){const selected=LANGS[lang]?lang:'en';document.documentElement.lang=selected;document.documentElement.dir=selected==='ar'?'rtl':'ltr';const merged={...(navText[selected]||navText.en),...(words[selected]||words.en),...(extraWords[selected]||extraWords.en)};document.querySelectorAll('[data-i18n]').forEach(el=>{const value=merged[el.dataset.i18n];if(!value)return;if(el.tagName==='LABEL'){const first=el.firstChild;if(first&&first.nodeType===Node.TEXT_NODE)first.nodeValue=value+' ';}else el.textContent=value;});try{localStorage.setItem('apex.ui.language',selected);}catch{}document.querySelectorAll('#language-switch,#profile-language').forEach(select=>{if(select.value!==selected)select.value=selected;});A.renderAuth?.();A.updatePortfolioValue?.();A.renderAssetsPage?.();/* The account-center module owns open-page refreshes when language changes. */}
  const t=k=>{const lang=localStorage.getItem('apex.ui.language')||'en';const w=words[lang]||words.en;const n=navText[lang]||navText.en;const x=extraWords[lang]||extraWords.en;return x[k]||w[k]||n[k]||extraWords.en[k]||words.en[k]||navText.en[k]||k;};
  const aliases={
-  'Personal center':'profile','Deposit':'deposit','Withdraw':'withdraw','Orders':'orders','History':'history',
+  'Personal center':'profile','PERSONAL CENTER':'profile','Deposit':'deposit','Withdraw':'withdraw','Orders':'orders','History':'history','Identity':'security','Certificates':'proof','RWA Transparency':'tradfi',
   'Security':'security','Proof of Reserves':'proof','Charity Giving':'charity','Invite Friends':'referral',
   'VIP Benefits':'vipPage','Copy Trading':'copy','AI Trading Bots':'bots','Flexible Earn':'earn',
   'Convert':'convert','Transfer':'transfer','Dedicated Support':'help','User Agreement':'terms',
