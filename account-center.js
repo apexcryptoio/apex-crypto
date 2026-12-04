@@ -63,15 +63,9 @@
       A.setTab?.('assets');
       const panelId = key === 'deposit' ? 'asset-deposit-panel' : 'asset-withdraw-panel';
       const panel = A.el(panelId);
-      if (panel) {
-        body = `<div class="asset-tool-page" data-asset-tool-slot></div>`;
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = body;
-        const slot = wrapper.firstElementChild;
-        slot.appendChild(panel);
-        return wrapper.innerHTML;
-      }
-      body = `<p>${l('This account form is temporarily unavailable.', '账户表单暂时不可用。')}</p>`;
+      body = panel
+        ? `<div class="asset-tool-page" data-asset-tool-slot></div>`
+        : `<p>${l('This account form is temporarily unavailable.', '账户表单暂时不可用。')}</p>`;
     }
     return `<section class="panel" style="padding:16px"><p class="eyebrow">APEX DIGITAL</p><h2>${l(route[1],route[2])}</h2>${body}</section>`;
   }
@@ -122,6 +116,13 @@
     else root.appendChild(holder);
   }
 
+  function mountAssetTool(key) {
+    if (key !== 'deposit' && key !== 'withdraw') return;
+    const panel = A.el(key === 'deposit' ? 'asset-deposit-panel' : 'asset-withdraw-panel');
+    const slot = content()?.querySelector('[data-asset-tool-slot]');
+    if (panel && slot) slot.appendChild(panel);
+  }
+
   function restoreAssetTool() {
     const root = content();
     const host = A.el('asset-tools-store');
@@ -140,6 +141,7 @@
     const route = routesByKey.get(key);
     A.el('full-title').textContent = key === 'profile' ? l('Personal center','个人中心') : l(route?.[1] || key, route?.[2] || key);
     root.innerHTML = key === 'profile' ? profile() : submenu(key);
+    mountAssetTool(key);
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
     A.onFullPage?.(key);
