@@ -28,9 +28,24 @@
  ar:{home:'الرئيسية',markets:'الأسواق',trade:'التداول',rwa:'الأصول الواقعية والذكاء الاصطناعي',assets:'الأصول',deposit:'إيداع',withdraw:'سحب',transfer:'تحويل',overview:'نظرة عامة',market_news:'أخبار السوق',rewards:'المكافآت وVIP',welcome:'مركز الأصول الرقمية',total_assets:'قيمة الأصول المتاحة',sign_in_view:'سجّل الدخول لعرض حسابك',hot_markets:'الأسواق الرائجة',all_markets:'جميع الأسواق →'}
  };
  function applyLang(lang){const selected=LANGS[lang]?lang:'en';document.documentElement.lang=selected;document.documentElement.dir=selected==='ar'?'rtl':'ltr';const merged={...(navText[selected]||navText.en),...(words[selected]||words.en)};document.querySelectorAll('[data-i18n]').forEach(el=>{const value=merged[el.dataset.i18n];if(!value)return;if(el.tagName==='LABEL'){const first=el.firstChild;if(first&&first.nodeType===Node.TEXT_NODE)first.nodeValue=value+' ';}else el.textContent=value;});try{localStorage.setItem('apex.ui.language',selected);}catch{}document.querySelectorAll('#language-switch,#profile-language').forEach(select=>{if(select.value!==selected)select.value=selected;});A.renderAuth?.();A.updatePortfolioValue?.();/* The account-center module owns open-page refreshes when language changes. */}
- A.APEX_I18N={apply:applyLang};
-
- const t=k=>(words[localStorage.getItem('apex.ui.language')||'en']||words.en)[k]||words.en[k]||k;
+ const t=k=>{const lang=localStorage.getItem('apex.ui.language')||'en';const w=words[lang]||words.en;const n=navText[lang]||navText.en;return w[k]||n[k]||words.en[k]||navText.en[k]||k;};
+ const aliases={
+  'Personal center':'profile','Deposit':'deposit','Withdraw':'withdraw','Orders':'orders','History':'history',
+  'Security':'security','Proof of Reserves':'proof','Charity Giving':'charity','Invite Friends':'referral',
+  'VIP Benefits':'vipPage','Copy Trading':'copy','AI Trading Bots':'bots','Flexible Earn':'earn',
+  'Convert':'convert','Transfer':'transfer','Dedicated Support':'help','User Agreement':'terms',
+  'About APEX Digital':'about','TradFi / RWA':'tradfi','Launchpool':'launch','Ledger':'ledger'
+ };
+ function translateText(en,cn){
+  const lang=localStorage.getItem('apex.ui.language')||'en';
+  if(lang==='zh-CN'||lang==='zh-TW') return cn||en;
+  const key=aliases[en];
+  if(key) return t(key);
+  const dictionaries=[words[lang]||{},navText[lang]||{}];
+  for(const dict of dictionaries){for(const [k,value] of Object.entries(dict)){if(value===en)return value;}}
+  return en;
+ }
+ A.APEX_I18N={apply:applyLang,t,translateText};
  const pages={
  copy:{title:'Copy trading',sub:'Compare strategy styles, review risk controls and prepare a copy allocation.',body:'<div class="notice-card">'+t('disclaimer')+'</div><div class="metric-grid"><div class="metric-card"><strong>Spot</strong><small>Strategy category</small></div><div class="metric-card"><strong>Perpetual</strong><small>Higher risk category</small></div><div class="metric-card"><strong>Manual</strong><small>Risk controls</small></div></div><div id="copy-strategies"></div><section class="panel"><h3>'+t('follow')+'</h3><div class="strategy-controls"><label>'+t('amount')+'<input id="copy-amount" type="number" min="10" step="1" placeholder="100"></label><label>'+t('risk')+'<select id="copy-risk"><option>Conservative</option><option>Balanced</option><option>Aggressive</option></select></label></div><button class="button primary full" id="copy-submit">'+t('follow')+'</button><p class="fine-print">The allocation is a planning preview. No copy order is submitted until a verified copy-trading service is connected.</p><div id="copy-preview" class="notice-card" aria-live="polite"></div></section>'},
  robot:{title:'AI strategy lab',sub:'Configure a strategy plan and review risk before any deployment.',body:'<div class="feature-hub-grid"><button class="hub-link" data-bot-type="Spot grid"><span>▦</span>Spot grid<small>Range-based orders</small></button><button class="hub-link" data-bot-type="Futures martingale"><span>⇅</span>Futures martingale<small>High-risk averaging</small></button><button class="hub-link" data-bot-type="AI trend"><span>⌁</span>AI trend tracking<small>Momentum framework</small></button></div><section class="panel"><h3>Strategy configuration</h3><label>Strategy<select id="bot-type"><option>Spot grid</option><option>Futures martingale</option><option>AI trend</option></select></label><div class="strategy-controls"><label>Trading pair<select id="bot-pair"><option>BTC/USDT</option><option>ETH/USDT</option><option>SOL/USDT</option></select></label><label>'+t('amount')+'<input id="bot-amount" type="number" min="10" placeholder="100"></label><label>Lower price<input id="bot-low" type="number" min="0" step="any"></label><label>Upper price<input id="bot-high" type="number" min="0" step="any"></label></div><button class="button primary full" id="bot-review">'+t('start')+'</button><div id="bot-preview" class="notice-card" aria-live="polite"></div><p class="fine-print">No automated orders or projected profit are generated by this front-end planner.</p></section>'},
