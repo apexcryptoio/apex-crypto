@@ -114,9 +114,66 @@
     return /^[1-9A-HJ-NP-Za-km-z]{25,50}$/.test(address);
   }
   const addressCache = new Map();
+  const networkCache = new Map();
   let lastResolvedAddress = '';
   function databaseNetwork(network) { return network === 'BTC' ? 'Bitcoin' : network; }
+  function displayNetwork(network) { return network === 'BTC' ? 'Bitcoin (BTC)' : network; }
   let renderSequence = 0;
+  async function syncNetworkOptions(asset) {
+    const selector = A.el('deposit-network');
+    if (!selector) return [];
+    const key = String(asset || '').trim().toUpperCase();
+    const cached = networkCache.get(key);
+    let networks;
+    if (cached && cached.expiresAt > Date.now()) {
+      networks = cached.networks;
+    } else {
+      const endpoint = new URL(A.SUPABASE_URL + '/rest/v1/deposit_addresses');
+      endpoint.searchParams.set('select', 'network,address');
+      endpoint.searchParams.set('asset', 'eq.' + key);
+      endpoint.searchParams.set('active', 'eq.true');
+      endpoint.searchParams.set('order', 'network.asc');
+      const response = await fetch(endpoint.toString(), {
+        headers: { apikey: A.SUPABASE_KEY, Authorization: 'Bearer ' + A.SUPABASE_KEY, Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error('Could not load enabled deposit networks (' + response.status + ').');
+      const rows = await response.json();
+      networks = [...new Set((Array.isArray(rows) ? rows : [])
+        .map(row => {
+          const raw = String(row.network || '').trim();
+          return raw.toUpperCase() === 'BITCOIN' ? 'BTC' : raw.toUpperCase();
+        })
+        .filter(network => ['TRC20','ERC20','BEP20','BTC','SOL'].includes(network))
+        .filter(network => (Array.isArray(rows) ? rows : []).some(row => {
+          const raw = String(row.network || '').trim().toUpperCase();
+          const normalized = raw === 'BITCOIN' ? 'BTC' : raw;
+          return normalized === network && validAddress(String(row.address || '').trim(), network);
+        }))];
+      networkCache.set(key, { networks, expiresAt: Date.now() + 30000 });
+    }
+    const previous = selector.value;
+    selector.replaceChildren();
+    if (!networks.length) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = labels() ? '暂无可用网络' : 'No active network';
+      selector.appendChild(option);
+      selector.disabled = true;
+      selector.value = '';
+      return [];
+    }
+    networks.forEach(network => {
+      const option = document.createElement('option');
+      option.value = network;
+      option.textContent = displayNetwork(network);
+      selector.appendChild(option);
+    });
+    selector.disabled = false;
+    selector.value = networks.includes(previous) ? previous : networks[0];
+    return networks;
+  }
   async function currentAddress() {
     const network = A.el('deposit-network')?.value?.trim().toUpperCase() || '';
     const asset = A.el('deposit-asset')?.value?.trim().toUpperCase() || '';
@@ -167,7 +224,11 @@
     if (copy) copy.disabled = true;
     if (submit) { submit.dataset.depositReady = 'false'; submit.disabled = true; }
     let result;
-    try { result = await currentAddress(); }
+    try {
+      await syncNetworkOptions(A.el('deposit-asset')?.value || '');
+      if (sequence !== renderSequence) return;
+      result = await currentAddress();
+    }
     catch (error) {
       if (sequence !== renderSequence) return;
       if (addressNode) addressNode.textContent = labels() ? '地址读取失败' : 'Address lookup failed';
