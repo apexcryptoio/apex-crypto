@@ -168,7 +168,8 @@
     if (!root || page()?.dataset.key !== 'profile') return;
     const uid = A.state.account?.profile?.public_uid || '—';
     const label = root.querySelector('[data-profile-uid]');
-    if (label) label.textContent = 'UID ' + uid + ' · ' + l('Verified','已验证');
+    const emailVerified = Boolean(A.state.session?.user?.email_confirmed_at);
+    if (label) label.textContent = 'UID ' + uid + ' · ' + (emailVerified ? l('Email verified','邮箱已验证') : l('Account ID','账户编号'));
     const path = A.state.account?.profile?.avatar_path;
     const avatar = root.querySelector('#apex-avatar-upload');
     if (path && avatar && !avatar.querySelector('img')) {
