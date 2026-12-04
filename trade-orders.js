@@ -6,33 +6,40 @@
     const orders = account?.orders || [];
     target.innerHTML = orders.length ? orders.map(order => `<div class="order-row"><span>${order.symbol} · ${order.side.toUpperCase()} · <span class="num">${A.format(order.quantity)}</span> @ <span class="num">${A.format(order.limit_price)}</span> · ${order.status}</span>${order.status === 'open' ? `<button class="button danger" data-cancel="${order.id}">Cancel</button>` : ''}</div>`).join('') : '<p class="muted">No orders yet.</p>';
   };
+  let tradeRenderSequence = 0;
   A.updateTradeMarket = async () => {
+    const requestId = ++tradeRenderSequence;
     const symbol=A.state.selected.replace('/',''), market=A.state.markets.find(m=>m.symbol===symbol);
     A.el('trade-symbol').textContent=A.state.selected;
     A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
     if(market&&!A.el('order-price').value) A.el('order-price').value=market.price;
     const asksEl=A.el('asks'), bidsEl=A.el('bids'), externalEl=A.el('external-depth');
     const loadBook=async()=>{
+      const requestedPair = A.state.selected;
       if(!A.state.session?.access_token){asksEl.textContent='Sign in to view APEX customer asks.';bidsEl.textContent='Sign in to view APEX customer bids.';return;}
       try{
         const result=await A.api('/api/markets/'+encodeURIComponent(A.state.selected)+'/orderbook');
+        if (requestedPair !== A.state.selected) return;
         const book=result.orderbook||{};
         const rows=(levels,side)=>Array.isArray(levels)&&levels.length?levels.map(level=>'<button type="button" class="order-row book-level" data-book-price="'+Number(level.price)+'" data-book-side="'+side+'"><span class="num">'+A.format(level.price,8)+'</span><span class="num">'+A.format(level.quantity,8)+'</span></button>').join(''):'<p class="muted">No open customer orders.</p>';
         asksEl.innerHTML=rows(book.asks,'sell');bidsEl.innerHTML=rows(book.bids,'buy');
-      }catch(error){asksEl.textContent='APEX customer asks are temporarily unavailable.';bidsEl.textContent='APEX customer bids are temporarily unavailable.';}
+      }catch(error){if(requestedPair !== A.state.selected)return;asksEl.textContent='APEX customer asks are temporarily unavailable.';bidsEl.textContent='APEX customer bids are temporarily unavailable.';}
     };
     const loadExternalDepth=async()=>{
       if(!externalEl)return;
-      const pair=String(A.state.selected||'').replace('/','');
+      const requestedPair = A.state.selected;
+      const pair=String(requestedPair||'').replace('/','');
       if(!/^[A-Z0-9]{5,20}$/.test(pair)){externalEl.textContent='External depth is unavailable for this symbol.';return;}
       try{
         const response=await fetch('https://api.binance.com/api/v3/depth?symbol='+encodeURIComponent(pair)+'&limit=8',{cache:'no-store',signal:AbortSignal.timeout(7000)});
         if(!response.ok)throw new Error('Public depth HTTP '+response.status);
         const book=await response.json();
+        if (requestedPair !== A.state.selected) return;
+        if (!Array.isArray(book.asks) || !Array.isArray(book.bids)) throw new Error('Invalid public depth payload');
         const side=(levels)=>Array.isArray(levels)&&levels.length?levels.slice(0,8).map(level=>'<div class="order-row"><span class="num">'+A.format(Number(level[0]),8)+'</span><span class="num">'+A.format(Number(level[1]),8)+'</span></div>').join(''):'<p class="muted">No public levels returned.</p>';
         externalEl.innerHTML='<div class="book-grid"><div><h4>Asks · Binance</h4>'+side(book.asks)+'</div><div><h4>Bids · Binance</h4>'+side(book.bids)+'</div></div>';
         externalEl.dataset.source='Binance public market data';
-      }catch(error){externalEl.textContent='Public reference depth is temporarily unavailable. APEX customer orders remain separate.';}
+      }catch(error){if(requestedPair !== A.state.selected)return;externalEl.textContent='Public reference depth is temporarily unavailable. APEX customer orders remain separate.';}
     };
     loadBook();
     loadExternalDepth();
@@ -53,7 +60,8 @@
     };
     try{
       let candles,provider='CryptoCompare';
-      try{candles=await cc();}catch{candles=await binance();provider='Binance public';}
+      try{candles=await cc();if(!candles.length)throw new Error('CryptoCompare returned no candles');}catch{candles=await binance();provider='Binance public';}
+      if (requestId !== tradeRenderSequence || A.state.selected.replace('/','') !== symbol) return;
       if(!candles.length) throw new Error('No verified candles returned');
       const low=Math.min(...candles.map(x=>x.l)),high=Math.max(...candles.map(x=>x.h)),span=high-low||1;
       const body=candles.map((x,i)=>{
@@ -65,6 +73,7 @@
       A.el('trade-chart').innerHTML=`<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Verified ${provider} candlestick chart">${grid}${body}</svg>`;
       A.el('trade-chart').setAttribute('data-provider',provider);
     }catch(error){
+      if (requestId !== tradeRenderSequence || A.state.selected.replace('/','') !== symbol) return;
       A.el('trade-chart').textContent=document.documentElement.lang==='zh-CN'?'真实 K 线数据暂时无法连接；此处不会生成虚假 K 线。':'Verified candle data temporarily unavailable. No synthetic candles are shown.';
       console.warn('Candle providers unavailable',error);
     }
