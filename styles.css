@@ -140,3 +140,57 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .coin-badge,.apex-market-coin{width:19px;height:19px;min-width:19px;min-height:19px;font-size:9px}
 }
 @media(max-width:360px){.bottom-nav button svg{width:17px;height:17px;flex-basis:17px}.bottom-nav button span{font-size:8px}}
+
+/* Bottom navigation alignment: identical icon and label geometry in all five items. */
+.bottom-nav{
+  align-items:stretch;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+}
+.bottom-nav>button{
+  min-width:0;
+  min-height:48px;
+  padding:5px 2px 4px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  line-height:1;
+  text-align:center;
+  box-sizing:border-box;
+}
+.bottom-nav>button>svg{
+  display:block;
+  width:19px;
+  height:19px;
+  min-width:19px;
+  min-height:19px;
+  flex:0 0 19px;
+  margin:0;
+  overflow:visible;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.bottom-nav>button>span{
+  display:block;
+  width:100%;
+  min-height:11px;
+  margin:0;
+  padding:0;
+  font-size:9px;
+  line-height:11px;
+  font-weight:500;
+  white-space:nowrap;
+  text-align:center;
+}
+.bottom-nav>button.selected:before{
+  content:none;
+}
+@media(max-width:360px){
+  .bottom-nav>button{gap:3px;padding-left:1px;padding-right:1px}
+  .bottom-nav>button>svg{width:18px;height:18px;min-width:18px;min-height:18px;flex-basis:18px}
+  .bottom-nav>button>span{font-size:8px;line-height:10px}
+}
