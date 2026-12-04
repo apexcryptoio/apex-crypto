@@ -140,17 +140,16 @@
       });
       if (!response.ok) throw new Error('Could not load enabled deposit networks (' + response.status + ').');
       const rows = await response.json();
-      networks = [...new Set((Array.isArray(rows) ? rows : [])
-        .map(row => {
-          const raw = String(row.network || '').trim();
-          return raw.toUpperCase() === 'BITCOIN' ? 'BTC' : raw.toUpperCase();
-        })
-        .filter(network => ['TRC20','ERC20','BEP20','BTC','SOL'].includes(network))
-        .filter(network => (Array.isArray(rows) ? rows : []).some(row => {
-          const raw = String(row.network || '').trim().toUpperCase();
-          const normalized = raw === 'BITCOIN' ? 'BTC' : raw;
-          return normalized === network && validAddress(String(row.address || '').trim(), network);
-        }))];
+      const validRows = (Array.isArray(rows) ? rows : []).filter(row => {
+        const raw = String(row.network || '').trim().toUpperCase();
+        const normalized = raw === 'BITCOIN' ? 'BTC' : raw;
+        return ['TRC20','ERC20','BEP20','BTC','SOL'].includes(normalized) &&
+          validAddress(String(row.address || '').trim(), normalized);
+      });
+      networks = [...new Set(validRows.map(row => {
+        const raw = String(row.network || '').trim().toUpperCase();
+        return raw === 'BITCOIN' ? 'BTC' : raw;
+      }))];
       networkCache.set(key, { networks, expiresAt: Date.now() + 30000 });
     }
     const previous = selector.value;
