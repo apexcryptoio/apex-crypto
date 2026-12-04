@@ -72,4 +72,29 @@
   A.renderAssetsPage = renderHoldings;
   document.addEventListener('DOMContentLoaded', renderHoldings);
   renderHoldings();
+
+  let quoteTimer = null;
+  async function syncWithdrawalQuote() {
+    const feeNode = A.el('withdraw-fee'), payoutNode = A.el('withdraw-payout');
+    const asset = A.el('withdraw-asset')?.value || 'USDT';
+    const network = A.el('withdraw-network')?.value || 'TRC20';
+    const gross = Number(A.el('withdraw-amount')?.value || 0);
+    if (!feeNode || !payoutNode) return;
+    if (!A.state.session?.access_token) { feeNode.textContent = 'Sign in required'; payoutNode.textContent = '—'; return; }
+    try {
+      const quote = await A.api('/api/withdrawals/quote', {method:'POST',body:JSON.stringify({asset,network})});
+      const fee = Number(quote.feeAmount);
+      feeNode.textContent = Number.isFinite(fee) ? A.format(fee,8)+' '+asset+' · +A.format(quote.feeUsd,2) : 'Unavailable';
+      payoutNode.textContent = gross > fee && Number.isFinite(fee) ? A.format(gross-fee,8)+' '+asset : '—';
+    } catch {
+      feeNode.textContent = 'Quote unavailable'; payoutNode.textContent = '—';
+    }
+  }
+  document.addEventListener('input', event => {
+    if (event.target.id !== 'withdraw-amount') return;
+    clearTimeout(quoteTimer); quoteTimer = setTimeout(syncWithdrawalQuote, 350);
+  });
+  document.addEventListener('change', event => {
+    if (['withdraw-asset','withdraw-network'].includes(event.target.id)) syncWithdrawalQuote();
+  });
 })();
