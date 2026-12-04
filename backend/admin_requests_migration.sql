@@ -92,11 +92,14 @@ begin
   end if;
 
   if p_entity_type = 'deposit' then
+    -- Match the user-lock-before-request-row order used by balance operations.
+    select user_id into v_user from public.deposits where id = p_request_id;
+    if not found then raise exception 'Deposit not found'; end if;
+    perform pg_advisory_xact_lock(hashtextextended('user:' || v_user::text, 0));
     select user_id, asset, amount, status
     into v_user, v_asset, v_amount, v_status
     from public.deposits where id = p_request_id for update;
     if not found then raise exception 'Deposit not found'; end if;
-    perform pg_advisory_xact_lock(hashtextextended('user:' || v_user::text, 0));
     if v_status <> 'pending' or p_action = 'paid' then
       raise exception 'Deposit is not pending or action is invalid';
     end if;
@@ -113,11 +116,14 @@ begin
       where id = p_request_id returning to_jsonb(deposits.*) into v_result;
     end if;
   else
+    -- Match the user-lock-before-request-row order used by balance operations.
+    select user_id into v_user from public.withdrawals where id = p_request_id;
+    if not found then raise exception 'Withdrawal not found'; end if;
+    perform pg_advisory_xact_lock(hashtextextended('user:' || v_user::text, 0));
     select user_id, asset, amount, status, network
     into v_user, v_asset, v_amount, v_status, v_network
     from public.withdrawals where id = p_request_id for update;
     if not found then raise exception 'Withdrawal not found'; end if;
-    perform pg_advisory_xact_lock(hashtextextended('user:' || v_user::text, 0));
 
     if p_action = 'approve' then
       if v_status <> 'pending' then raise exception 'Withdrawal is not pending'; end if;
