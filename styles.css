@@ -275,3 +275,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     white-space: nowrap;
   }
 }
+
+@media (max-width: 560px) {
+  .support-link { font-size: 0; }
+  .support-link:after { content: "🎧"; font-size: 16px; }
+}
