@@ -41,8 +41,8 @@
   if(lang==='zh-CN'||lang==='zh-TW') return cn||en;
   const key=aliases[en];
   if(key) return t(key);
-  const dictionaries=[words[lang]||{},navText[lang]||{}];
-  for(const dict of dictionaries){for(const [k,value] of Object.entries(dict)){if(value===en)return value;}}
+  for(const [key,value] of Object.entries(words.en)){if(value===en)return t(key);}
+  for(const [key,value] of Object.entries(navText.en)){if(value===en)return t(key);}
   return en;
  }
  A.APEX_I18N={apply:applyLang,t,translateText};
