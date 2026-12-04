@@ -63,8 +63,7 @@
       A.setTab?.('assets');
       return `<section class="panel" style="padding:16px"><h2>${l(route[1], route[2])}</h2><p>${l('Use the secure request form in Assets.', '请在“资产”页使用安全申请表单。')}</p><button class="button primary" type="button" data-center-assets>${l('Open Assets','打开资产')}</button></section>`;
     }
-    const childLinks = routes.filter(row => row[0] !== key).slice(0, 8).map(([k,en,cn]) => `<button type="button" class="button quiet" data-center-route="${k}">${l(en,cn)}</button>`).join('');
-    return `<section class="panel" style="padding:16px"><p class="eyebrow">APEX DIGITAL</p><h2>${l(route[1],route[2])}</h2>${body}<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px">${childLinks}</div></section>`;
+    return `<section class="panel" style="padding:16px"><p class="eyebrow">APEX DIGITAL</p><h2>${l(route[1],route[2])}</h2>${body}</section>`;
   }
 
   function profile() {
@@ -77,6 +76,7 @@
     const avatarPath = A.state.account?.profile?.avatar_path || '';
     const avatarUrl = avatarPath ? A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + avatarPath.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now() : '';
     const avatarView = avatarUrl ? '<img src="' + escapes(avatarUrl) + '" alt="Profile photo">' : '<span>' + escapes(String(name).charAt(0).toUpperCase() || 'A') + '</span>';
+    const authActions = session?.access_token ? '' : `<div class="apex-profile-auth-actions"><button type="button" class="button primary" data-center-auth="login">${l('Sign in','登录')}</button><button type="button" class="button quiet" data-center-auth="register">${l('Create account','注册')}</button></div>`;
     const bal = Number(balances.find(row => String(row.asset).toUpperCase() === 'USDT')?.available || 0);
     const quickIcons = {
       deposit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>',
@@ -92,7 +92,8 @@
     const grid = routes.map(([key,en,cn]) => `<button type="button" class="apex-profile-entry" data-center-route="${key}"><span class="apex-menu-card-icon">${quickIcons[key] || fallbackMenuIcon}</span><b class="apex-menu-card-label">${l(en,cn)}</b><span class="apex-menu-card-arrow" aria-hidden="true">›</span></button>`).join('');
     return `<div class="apex-profile-layout">
       <section class="apex-identity-card"><div class="apex-avatar-wrap"><button type="button" class="apex-identity-avatar" id="apex-avatar-upload" aria-label="Change profile photo">${avatarView}<span class="apex-avatar-edit">✎</span></button><input id="apex-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></div><div><p class="eyebrow">${l('PERSONAL CENTER','个人中心')}</p><h2>${escapes(name)}</h2><p>${escapes(email || l('Sign in to view account','登录查看账户'))}</p><small data-profile-uid>UID ${escapes(uid)} · ${l('Account ID','账户编号')}</small></div><button type="button" class="button quiet" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></section>
-      <button type="button" class="apex-vip-card" data-open="vip"><span><b>${l('VIP · Not active','VIP · 尚未启用')}</b><small>${l('Program not activated','会员计划尚未启用')}</small></span><strong>${l('VIP BENEFITS','VIP 权益')} →</strong></button>
+      ${authActions}
+      <button type="button" class="apex-vip-card" data-open="vip"><span><b>${l('VIP 0','VIP 0')}</b><small>${l('Current membership tier','当前会员等级')}</small></span><strong>${l('VIP BENEFITS','VIP 权益')} →</strong></button>
       <section class="apex-account-stats"><article><small>${l('Available USDT','USDT 可用')}</small><strong class="num">$${Number.isFinite(bal) ? bal.toFixed(2) : '0.00'}</strong></article><article><small>${l('Orders','订单')}</small><strong class="num">${A.state.account?.orders?.length || 0}</strong></article><article><small>${l('Deposits','充币')}</small><strong class="num">${A.state.account?.deposits?.length || 0}</strong></article><article><small>${l('Withdrawals','提币')}</small><strong class="num">${A.state.account?.withdrawals?.length || 0}</strong></article></section>
       <section class="apex-menu-section"><h3>${l('All 21 Account Services','全部 21 项账户服务')}</h3><div class="apex-services">${grid}</div></section>
       <section class="apex-menu-section"><label>${l('Language','语言')}<select id="apex-center-language" aria-label="Language"></select></label><p class="fine-print">${l('APEX Digital · v2.6.0','APEX Digital · v2.6.0')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p></section>
@@ -184,6 +185,8 @@
     if (accountButton) { event.preventDefault(); event.stopImmediatePropagation(); show('profile'); return; }
     if (event.target.closest('#profile-auth')) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.('login'); return; }
     if (event.target.closest('#profile-signout')) { event.preventDefault(); event.stopImmediatePropagation(); A.signOut?.(); return; }
+    const authAction = event.target.closest('[data-center-auth]');
+    if (authAction) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.(authAction.dataset.centerAuth); return; }
     const route = event.target.closest('[data-center-route]');
     if (route) { event.preventDefault(); event.stopImmediatePropagation(); const key = route.dataset.centerRoute; if (A.openFeature && ['vip','copy','robot','referral','earn','launchpool','benefits','points','alpha','proof','security','help','terms','about','admin','charity'].includes(key)) A.openFeature(key); else show(key); return; }
     const cancelOrder = event.target.closest('[data-cancel-account-order]');
