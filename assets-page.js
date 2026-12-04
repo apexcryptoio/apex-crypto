@@ -1,0 +1,75 @@
+(() => {
+  const A = window.APEX;
+  if (!A) return;
+  const defaults = ['USDT','BTC','ETH','BNB','USDC'];
+  const copy = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const amount = value => A.format(Number(value || 0), 8);
+  const priceFor = asset => {
+    if (asset === 'USDT' || asset === 'USDC') return 1;
+    const quote = A.state.markets?.find(item => String(item.symbol || '').toUpperCase() === asset + 'USDT');
+    const price = Number(quote?.price);
+    return Number.isFinite(price) && price > 0 ? price : null;
+  };
+  function balances() {
+    const rows = A.state.account?.balances || [];
+    const map = new Map(rows.map(row => [String(row.asset || '').toUpperCase(), row]));
+    const symbols = [...new Set([...defaults, ...map.keys()])];
+    return symbols.map(asset => {
+      const row = map.get(asset) || {};
+      const available = Number(row.available || 0), locked = Number(row.locked || 0);
+      const price = priceFor(asset);
+      return { asset, available, locked, total: available + locked, price, value: price == null ? null : (available + locked) * price };
+    });
+  }
+  function renderHoldings() {
+    const host = A.el('assets-holdings');
+    const distribution = A.el('assets-distribution-list');
+    const message = A.el('assets-account-message');
+    if (!host || !distribution) return;
+    const key = document.querySelector('[data-asset-account].active')?.dataset.assetAccount || 'overview';
+    const names = {overview:['Overview','All account balances and available holdings.'],spot:['Spot','Spot wallet balances held in your account.'],futures:['Futures','Futures account balances are not connected to this account service.'],tradfi:['TradFi / RWA','Reference market information only; no tokenized equity custody or RWA account balance is recorded here.'],earn:['Earn','No Earn product balance is currently recorded in your account.']};
+    A.el('assets-account-title').textContent = names[key][0];
+    A.el('assets-account-description').textContent = names[key][1];
+    const isSpot = key === 'overview' || key === 'spot';
+    if (message) {
+      message.hidden = isSpot;
+      message.textContent = isSpot ? '' : names[key][1];
+    }
+    if (!isSpot) {
+      host.innerHTML = '<p class="muted">No independently recorded balance for this account type.</p>';
+      distribution.innerHTML = '<p class="muted">No distribution data for this account.</p>';
+      return;
+    }
+    const rows = balances();
+    host.innerHTML = rows.map(row => {
+      const value = row.value == null ? 'Quote unavailable' : '$' + A.format(row.value,2);
+      return '<article class="asset-holding-row"><span class="asset-token-mark">' + copy(row.asset.slice(0,1)) + '</span><span class="asset-holding-name"><b>' + copy(row.asset) + '</b><small>' + (row.price == null ? 'Public quote unavailable' : 'Available ' + amount(row.available) + (row.locked ? ' · Locked ' + amount(row.locked) : '')) + '</small></span><span class="asset-holding-value"><b>' + amount(row.total) + '</b><small>' + value + '</small></span></article>';
+    }).join('');
+    const priced = rows.filter(row => row.value != null && row.value > 0);
+    const total = priced.reduce((sum,row) => sum + row.value,0);
+    distribution.innerHTML = total > 0 ? priced.sort((a,b)=>b.value-a.value).map(row => {
+      const pct = row.value / total * 100;
+      return '<div class="asset-distribution-row"><div><b>' + copy(row.asset) + '</b><span>' + pct.toFixed(1) + '%</span></div><div class="asset-distribution-track"><i style="width:' + pct.toFixed(2) + '%"></i></div></div>';
+    }).join('') : '<p class="muted">No funded assets.</p>';
+    const activity = A.state.account?.orders?.length || A.state.account?.deposits?.length || A.state.account?.withdrawals?.length;
+    const pnl = A.el('assets-today-pnl');
+    if (pnl) pnl.textContent = activity ? '—' : '$0.00';
+  }
+  document.addEventListener('click', event => {
+    const tab = event.target.closest('[data-asset-account]');
+    if (tab) {
+      document.querySelectorAll('[data-asset-account]').forEach(item => item.classList.toggle('active', item === tab));
+      renderHoldings();
+      return;
+    }
+    const action = event.target.closest('[data-asset-action]');
+    if (!action) return;
+    const route = action.dataset.assetAction;
+    if (['deposit','withdraw','transfer','ledger'].includes(route)) A.openPage?.(route);
+  });
+  const previous = A.renderAccountCenter;
+  A.renderAccountCenter = (...args) => { previous?.(...args); renderHoldings(); };
+  A.renderAssetsPage = renderHoldings;
+  document.addEventListener('DOMContentLoaded', renderHoldings);
+  renderHoldings();
+})();
