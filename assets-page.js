@@ -4,6 +4,7 @@
   const defaults = ['USDT','BTC','ETH','BNB','USDC'];
   const copy = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const amount = value => A.format(Number(value || 0), 8);
+  const tx = key => A.APEX_I18N?.t?.(key) || key;
   const priceFor = asset => {
     if (asset === 'USDT' || asset === 'USDC') return 1;
     const quote = A.state.markets?.find(item => String(item.symbol || '').toUpperCase() === asset + 'USDT');
@@ -27,7 +28,7 @@
     const message = A.el('assets-account-message');
     if (!host || !distribution) return;
     const key = document.querySelector('[data-asset-account].active')?.dataset.assetAccount || 'overview';
-    const names = {overview:['Overview','All account balances and available holdings.'],spot:['Spot','Spot wallet balances held in your account.'],futures:['Futures','Futures account balances are not connected to this account service.'],tradfi:['TradFi / RWA','Reference market information only; no tokenized equity custody or RWA account balance is recorded here.'],earn:['Earn','No Earn product balance is currently recorded in your account.']};
+    const names = {overview:[tx('overview'),tx('allBalances')],spot:[tx('spotTab'),tx('spotDescription')],futures:[tx('futuresTab'),tx('futuresDescription')],tradfi:[tx('tradfiTab'),tx('tradfiDescription')],earn:[tx('earnTab'),tx('earnDescription')]};
     A.el('assets-account-title').textContent = names[key][0];
     A.el('assets-account-description').textContent = names[key][1];
     const isSpot = key === 'overview' || key === 'spot';
@@ -42,8 +43,8 @@
     }
     const rows = balances();
     host.innerHTML = rows.map(row => {
-      const value = row.value == null ? 'Quote unavailable' : '$' + A.format(row.value,2);
-      return '<article class="asset-holding-row"><span class="asset-token-mark">' + copy(row.asset.slice(0,1)) + '</span><span class="asset-holding-name"><b>' + copy(row.asset) + '</b><small>' + (row.price == null ? 'Public quote unavailable' : 'Available ' + amount(row.available) + (row.locked ? ' · Locked ' + amount(row.locked) : '')) + '</small></span><span class="asset-holding-value"><b>' + amount(row.total) + '</b><small>' + value + '</small></span></article>';
+      const value = row.value == null ? tx('quoteUnavailable') : '$' + A.format(row.value,2);
+      return '<article class="asset-holding-row"><span class="asset-token-mark">' + copy(row.asset.slice(0,1)) + '</span><span class="asset-holding-name"><b>' + copy(row.asset) + '</b><small>' + (row.price == null ? tx('quoteUnavailable') : tx('availableBalance') + ' ' + amount(row.available) + (row.locked ? ' · ' + tx('locked') + ' ' + amount(row.locked) : '')) + '</small></span><span class="asset-holding-value"><b>' + amount(row.total) + '</b><small>' + value + '</small></span></article>';
     }).join('');
     const priced = rows.filter(row => row.value != null && row.value > 0);
     const total = priced.reduce((sum,row) => sum + row.value,0);
