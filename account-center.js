@@ -218,22 +218,31 @@
   back?.addEventListener('click', event => {
     if (!page()?.classList.contains('open')) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    if (A.pageStack?.length) {
-      const previous = A.pageStack.pop();
-      A.el('full-title').textContent = previous.title;
-      content().innerHTML = previous.html;
-      page().dataset.key = previous.key;
-      page().classList.add('open');
-      page().setAttribute('aria-hidden','false');
-      document.body.classList.add('apex-full-page-open');
-      syncLanguage();
-      A.onFullPage?.(previous.key);
-    } else {
+    const closePage = () => {
       page().classList.remove('open');
       page().setAttribute('aria-hidden','true');
       page().dataset.key = '';
       document.body.classList.remove('apex-full-page-open');
-      if (location.hash.startsWith('#page/')) history.replaceState(null, '', '#home');
+      const activeTab = document.querySelector('.view.active')?.dataset.view || 'home';
+      if (location.hash.startsWith('#page/')) history.replaceState({ apexTab: activeTab }, '', '#' + activeTab);
+    };
+    if (A.pageStack?.length) {
+      const previous = A.pageStack.pop();
+      if (previous.key) {
+        A.el('full-title').textContent = previous.title;
+        content().innerHTML = previous.html;
+        page().dataset.key = previous.key;
+        page().classList.add('open');
+        page().setAttribute('aria-hidden','false');
+        document.body.classList.add('apex-full-page-open');
+        syncLanguage();
+        A.onFullPage?.(previous.key);
+      } else {
+        content().innerHTML = previous.html || '';
+        closePage();
+      }
+    } else {
+      closePage();
     }
   }, true);
   A.openPage = (key, html) => { if (key === 'profile') return show('profile'); if (html) { show(key); content().innerHTML = html; } else show(key); };
