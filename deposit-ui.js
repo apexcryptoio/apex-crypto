@@ -116,7 +116,6 @@
   const addressCache = new Map();
   let lastResolvedAddress = '';
   let renderSequence = 0;
-  function databaseNetwork(network) { return network === 'BTC' ? 'Bitcoin' : network; }
   async function currentAddress() {
     const network = A.el('deposit-network')?.value?.trim().toUpperCase() || '';
     const asset = A.el('deposit-asset')?.value?.trim().toUpperCase() || '';
@@ -127,8 +126,7 @@
     const endpoint = new URL(A.SUPABASE_URL + '/rest/v1/deposit_addresses');
     endpoint.searchParams.set('select', 'asset,network,address');
     endpoint.searchParams.set('asset', 'eq.' + asset);
-    endpoint.searchParams.set('network', 'eq.' + databaseNetwork(network));
-    endpoint.searchParams.set('active', 'eq.true');
+    endpoint.searchParams.set('network', 'eq.' + network);
     endpoint.searchParams.set('limit', '1');
     const response = await fetch(endpoint.toString(), {
       method: 'GET',
@@ -143,8 +141,7 @@
     const rows = await response.json();
     const row = Array.isArray(rows) ? rows.find(item =>
       String(item.asset || '').trim().toUpperCase() === asset &&
-      String(item.network || '').trim().toUpperCase() === databaseNetwork(network).toUpperCase() &&
-      item.active !== false
+      String(item.network || '').trim().toUpperCase() === network
     ) : null;
     const address = String(row?.address || '').trim();
     addressCache.set(key, { address, expiresAt: Date.now() + 30000 });
