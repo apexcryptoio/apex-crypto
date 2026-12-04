@@ -12,6 +12,8 @@
   const zh = () => document.documentElement.lang.startsWith('zh');
   const l = (en, cn) => zh() ? cn : en;
   const routesByKey = new Map(routes.map(row => [row[0], row]));
+  routesByKey.set('tradfi', ['tradfi','TradFi / RWA','TradFi / RWA']);
+  routesByKey.set('launchpool', ['launchpool','Launchpool','Launchpool']);
   const page = () => A.el('full-page');
   const content = () => A.el('full-content');
 
@@ -29,6 +31,8 @@
     if (key === 'transfer') body = `<p>${l('Move assets between supported APEX account types. Account movements must be recorded in the platform ledger. Spot, Futures and Earn account transfer rails are not connected yet.','在受支持的 APEX 账户类型之间划转资产。账户变动必须记录在平台账本中；现货、合约和理财账户划转通道尚未接通。')}</p>`;
     if (key === 'referral') body = `<p>${l('Referral overview. Referral attribution and commission credits are shown only after they are recorded by the account service.','邀请计划概览。只有账户服务实际记录后，才会显示邀请归属和佣金入账。')}</p><p class="fine-print">${l('No referral code or commission is currently recorded for this account.','当前账户暂无已记录的邀请码或佣金。')}</p>`;
     if (key === 'proof') body = `<p>${l('Reserve data must be independently verifiable. This page does not claim an audit or a 100% reserve ratio.', '储备数据必须能够独立核验。本页面不宣称已审计或储备率为 100%。')}</p>`;
+    if (key === 'tradfi') body = `<p>${l('TradFi market references and tokenized-equity information. Reference symbols do not represent issued, custodied or redeemable shares.','TradFi 市场参考与代币化股票信息。参考代码不代表已发行、托管或可赎回的股票。')}</p><ul><li>NVDAon · NVDA reference</li><li>TSLAon · TSLA reference</li><li>AMZNon · AMZN reference</li><li>SPYon · SPY reference</li><li>QQQon · QQQ reference</li></ul><p class="fine-print">${l('No TradFi account balance or security ownership is recorded here.','此处不记录 TradFi 账户余额或证券所有权。')}</p>`;
+    if (key === 'launchpool') body = `<p>${l('Launchpool product information. Participation terms, token issuer, custody, eligibility and reward calculations must be published and verified before launch.','Launchpool 产品信息。上线前必须公布并核实参与条款、代币发行方、托管、资格条件及奖励计算方式。')}</p><p class="fine-print">${l('No subscription or reward balance is currently recorded for this account.','当前账户没有已记录的申购或奖励余额。')}</p>`;
     if (key === 'rwa') body = `<p>${l('RWA symbols are informational references, not proof of issuance, ownership, redemption, or tradability.', 'RWA 代码仅作信息参考，不代表发行、所有权、赎回或可交易性。')}</p>`;
     if (key === 'help') body = `<p>${l('Dedicated support', '专属客服')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p>`;
     if (key === 'about') body = '<p><strong>APEX Digital</strong></p><p>Digital asset market information and account tools.</p><p>Customer support · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p><p class="fine-print">Company registration, licensing, custody and operating address details are not represented as verified on this page.</p>';
