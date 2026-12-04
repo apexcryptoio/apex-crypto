@@ -77,6 +77,9 @@
       [data-view="markets"] .market-fav{border:0;background:transparent;color:#63748e;padding:4px;font-size:18px;cursor:pointer}
       [data-view="markets"] .market-fav.active{color:#f5bb48}
       [data-view="markets"] .market-static-note{padding:14px 9px;color:#74839a;font-size:12px;line-height:1.5}
+      [data-view="markets"] #market-list td.market-empty-state{display:table-cell!important;width:auto!important;padding:30px 16px!important;text-align:center!important;white-space:normal!important;color:#aab8cc!important;line-height:1.6;border:1px dashed #29415f!important;border-radius:12px;background:#0c1728;font-size:13px}
+      [data-view="markets"] .market-empty-state span{display:block;margin-bottom:8px;color:#58b8ee;font-size:22px}
+      [data-view="markets"] .market-empty-state strong{display:block;max-width:340px;margin:0 auto;font-weight:550;color:#b8c5d8}
       [data-view="markets"] .market-mobile-volume{display:none;color:#71819b;font-size:12px}
       @media(max-width:650px){[data-view="markets"]{padding:12px 14px 100px}[data-view="markets"] .page-heading{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:15px}[data-view="markets"] .page-heading>div{margin:0}[data-view="markets"] .page-heading h1{font-size:22px}[data-view="markets"] .market-search-wrap{width:100%;max-width:none;min-width:0;margin:0}[data-view="markets"] #market-search{height:42px;font-size:14px}[data-view="markets"] .market-category-tabs{gap:24px;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}[data-view="markets"] .market-category-tabs .tab{font-size:15px}[data-view="markets"] .market-filter-row button{font-size:12px;min-height:42px}[data-view="markets"] .panel:has(#market-list){padding:8px 10px;border-radius:16px}[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 100px 84px;padding:9px 5px 11px;font-size:11px;gap:5px}[data-view="markets"] #market-list tr{height:62px}[data-view="markets"] #market-list td{padding:10px 5px;font-size:13px}[data-view="markets"] .apex-market-coin{width:19px;height:19px;font-size:9px}[data-view="markets"] .market-asset{gap:8px}[data-view="markets"] .market-asset-copy strong{font-size:13px}[data-view="markets"] .market-asset-copy small{font-size:11px}[data-view="markets"] .market-change{min-width:69px;padding:7px 5px;border-radius:9px;font-size:12px}}
       @media(max-width:380px){[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 84px 76px}[data-view="markets"] .market-change{min-width:62px;font-size:11px}[data-view="markets"] .market-asset-copy strong{font-size:12px}}
@@ -233,7 +236,14 @@
     const count = viewCount(type === 'spot' ? rows.length : rows.length);
     const allButton = document.querySelector('[data-market-filter="all"]');
     if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
-    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'perpetual')).join('') : '<tr><td colspan="4" class="empty">No matching markets. Add pairs to Favorites with ☆.</td></tr>';
+    const emptyMessage = type === 'favorites'
+      ? 'Your Favorites list is empty. Open Spot and tap ☆ beside a coin to add it here.'
+      : type === 'rwa'
+        ? 'Reference quotes are temporarily unavailable. Please try again shortly.'
+        : type === 'perpetual'
+          ? 'The perpetual watchlist is being refreshed. No live derivatives feed is connected.'
+          : 'No matching spot markets. Check the symbol or clear your search.';
+    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'perpetual')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
