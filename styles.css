@@ -225,3 +225,53 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 
 #account-button.avatar-btn[data-has-avatar="true"]::after{content:none}
+
+/* Mobile market table: fixed, readable columns on compact screens. */
+@media (max-width: 650px) {
+  [data-view="markets"] .table-scroll { overflow-x: hidden; }
+  [data-view="markets"] .table-scroll table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+  [data-view="markets"] #market-list td:first-child {
+    width: 55%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  [data-view="markets"] #market-list td:nth-child(2) {
+    width: 24%;
+    padding-left: 2px;
+    padding-right: 2px;
+    text-align: right;
+    white-space: nowrap;
+    font-size: clamp(10px, 3.1vw, 12px);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-view="markets"] #market-list td:nth-child(3) {
+    width: 21%;
+    padding-left: 2px;
+    padding-right: 2px;
+    text-align: right;
+    white-space: nowrap;
+    font-size: clamp(9px, 2.9vw, 11px);
+  }
+  [data-view="markets"] #market-list td:nth-child(4) { display: none; }
+  [data-view="markets"] .market-asset { min-width: 0; gap: 6px; }
+  [data-view="markets"] .market-asset-copy { min-width: 0; overflow: hidden; }
+  [data-view="markets"] .market-asset-copy strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-view="markets"] .market-change {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 2px;
+    font-size: clamp(9px, 2.8vw, 11px);
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+}
