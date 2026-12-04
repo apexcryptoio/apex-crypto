@@ -13,7 +13,7 @@
     agreement: '<section class="panel"><h2>Terms and risk disclosure</h2><p>Digital assets are volatile and may result in total loss. Market data may be delayed or unavailable. This interface is not a bank, broker, custodian, or financial adviser. Do not submit funds unless the operator, custody arrangements, fees, and applicable legal obligations have been independently verified.</p></section>'
   };
   const accountCenterOpenPage = A.openPage;
-  const accountCenterRoutes = new Set(['profile','deposit','withdraw','orders','history','security','kyc','proof','rwa','charity','certificates','referral','vip','copy','robot','earn','convert','transfer','ledger','help','terms','about']);
+  const accountCenterRoutes = new Set(['profile','tradfi','launchpool','deposit','withdraw','orders','history','security','kyc','proof','rwa','charity','certificates','referral','vip','copy','robot','earn','convert','transfer','ledger','help','terms','about']);
   A.pageStack = [];
   A.openPage = (key, content) => {
     if (accountCenterRoutes.has(key) && typeof accountCenterOpenPage === 'function') return accountCenterOpenPage(key, content);
