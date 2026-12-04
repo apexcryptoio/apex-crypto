@@ -222,3 +222,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   cursor:pointer;
 }
 .book-level:hover,.book-level:focus-visible{background:#14223a;outline:1px solid #345274}
+
+
+#account-button.avatar-btn[data-has-avatar="true"]::after{content:none}
