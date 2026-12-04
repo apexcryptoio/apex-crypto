@@ -12,8 +12,11 @@
     admin: '<section class="panel"><h2>Admin console</h2><p id="admin-status" class="muted">Server admin role is required. User management and manual balance adjustments are not exposed by the current API.</p><div id="admin-requests"></div></section>',
     agreement: '<section class="panel"><h2>Terms and risk disclosure</h2><p>Digital assets are volatile and may result in total loss. Market data may be delayed or unavailable. This interface is not a bank, broker, custodian, or financial adviser. Do not submit funds unless the operator, custody arrangements, fees, and applicable legal obligations have been independently verified.</p></section>'
   };
+  const accountCenterOpenPage = A.openPage;
+  const accountCenterRoutes = new Set(['profile','deposit','withdraw','orders','history','security','kyc','proof','rwa','charity','certificates','referral','vip','copy','robot','earn','convert','transfer','ledger','help','terms','about']);
   A.pageStack = [];
   A.openPage = (key, content) => {
+    if (accountCenterRoutes.has(key) && typeof accountCenterOpenPage === 'function') return accountCenterOpenPage(key, content);
     const panel = A.el('full-page'); A.pageStack.push({ key: panel.dataset.key || '', title: A.el('full-title').textContent, html: A.el('full-content').innerHTML });
     A.el('full-title').textContent = titles[key] || key; A.el('full-content').innerHTML = content || safePages[key] || '<section class="panel"><p>Page unavailable.</p></section>';
     if (key === 'profile') { const signed = Boolean(A.state.session?.access_token); const label = A.el('profile-label'); if (label) label.textContent = signed ? (A.state.account?.profile?.email || A.state.session?.user?.email || 'Account signed in') : 'Sign in to view your account.'; const signIn = A.el('profile-auth'); const signOut = A.el('profile-signout'); if (signIn) signIn.hidden = signed; if (signOut) signOut.hidden = !signed; }
