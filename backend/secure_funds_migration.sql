@@ -66,6 +66,7 @@ begin
 end; $$;
 
 create or replace function public.request_withdrawal_secure(
+  p_user_id uuid,
   p_asset text,
   p_network text,
   p_amount numeric,
@@ -79,13 +80,16 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
+  v_uid uuid := p_user_id;
   v_asset text := upper(trim(coalesce(p_asset, '')));
   v_network text := upper(trim(coalesce(p_network, '')));
   v_destination text := trim(coalesce(p_destination, ''));
   v_row public.withdrawals%rowtype;
 begin
-  if v_uid is null then raise exception 'Authentication required'; end if;
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Server service role required';
+  end if;
+  if v_uid is null then raise exception 'User ID is required'; end if;
   if p_amount is null or p_amount <= 0 or p_fee_amount is null or p_fee_amount <= 0
      or p_payout_amount is null or p_payout_amount <= 0
      or abs((p_amount - p_fee_amount) - p_payout_amount) > 0.000000000000000001 then
@@ -130,7 +134,8 @@ end;
 $$;
 
 revoke all on function public.make_charity_donation(uuid, numeric) from public, anon;
-revoke all on function public.request_withdrawal_secure(text, text, numeric, numeric, numeric, text) from public, anon;
+revoke all on function public.request_withdrawal_secure(text, text, numeric, numeric, numeric, text) from public, anon, authenticated;
+revoke all on function public.request_withdrawal_secure(uuid, text, text, numeric, numeric, numeric, text) from public, anon, authenticated;
 grant execute on function public.make_charity_donation(uuid, numeric) to authenticated;
-grant execute on function public.request_withdrawal_secure(text, text, numeric, numeric, numeric, text) to authenticated;
+grant execute on function public.request_withdrawal_secure(uuid, text, text, numeric, numeric, numeric, text) to service_role;
 grant select on public.charity_projects, public.charity_donations to authenticated;
