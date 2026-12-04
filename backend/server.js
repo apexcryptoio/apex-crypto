@@ -11,8 +11,6 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const supabaseUrl = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const serviceClient = serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } }) : null;
 const origins = (process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 app.disable('x-powered-by');
 app.use(helmet());
@@ -202,8 +200,9 @@ app.post('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
   const gross = Number(req.body.amount), fee = Number(quote.feeAmount);
   if (!Number.isFinite(gross) || gross <= fee) return sendError(res, 400, `Withdrawal amount must exceed the ${quote.feeUsd} USD network fee (${quote.feeAmount} ${asset})`);
   const payout = (gross - fee).toFixed(18).replace(/0+$/, '').replace(/\.$/, '');
-  if (!serviceClient) return sendError(res, 503, 'Secure withdrawal service is not configured on the server');
-  const { data, error } = await serviceClient.rpc('request_withdrawal_secure', { p_user_id: req.user.id, p_asset: asset, p_network: quote.network, p_amount: req.body.amount, p_fee_amount: quote.feeAmount, p_payout_amount: payout, p_destination: destination });
+  // Use the authenticated user's JWT so auth.uid() is bound to this account.
+  // The RPC accepts six parameters and derives the user ID from auth.uid().
+  const { data, error } = await req.db.rpc('request_withdrawal_secure', { p_asset: asset, p_network: quote.network, p_amount: req.body.amount, p_fee_amount: quote.feeAmount, p_payout_amount: payout, p_destination: destination });
   if (error) return rpcError(res, error);
   return res.status(201).json({ withdrawal: data, fee: { asset, amount: quote.feeAmount, usd: quote.feeUsd, priceUsd: quote.assetPriceUsd }, payoutAmount: payout, message: 'Withdrawal is frozen for independent review. This API does not broadcast an on-chain transaction.' });
 }));
