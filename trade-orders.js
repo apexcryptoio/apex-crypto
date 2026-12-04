@@ -78,14 +78,56 @@
       console.warn('Candle providers unavailable',error);
     }
   };
+  let orderSubmitting = false;
+  const cancellingOrders = new Set();
   A.placeLimitOrder = async () => {
     if (!A.state.session?.access_token) { A.showAuth('login'); return; }
-    const quantity = A.el('order-quantity').value.trim(), price = A.el('order-price').value.trim();
-    if (!quantity || !price || Number(quantity) <= 0 || Number(price) <= 0) { A.notify('Enter positive price and quantity'); return; }
-    try { await A.api('/api/orders', { method: 'POST', body: JSON.stringify({ symbol: A.state.selected, side: A.el('order-side').value, quantity, limitPrice: price }) }); A.notify('Limit order submitted'); A.el('order-quantity').value = ''; await A.loadAccount(); }
-    catch (error) { A.notify(error.message); }
+    if (orderSubmitting) return;
+    const quantityInput = A.el('order-quantity'), priceInput = A.el('order-price');
+    const sideInput = A.el('order-side'), submitButton = A.el('place-order');
+    if (!quantityInput || !priceInput || !sideInput || !submitButton) return;
+    const quantity = quantityInput.value.trim(), price = priceInput.value.trim(), side = sideInput.value;
+    if (!quantity || !price || !Number.isFinite(Number(quantity)) || !Number.isFinite(Number(price)) || Number(quantity) <= 0 || Number(price) <= 0 || !['buy','sell'].includes(side)) {
+      A.notify('Enter a valid side, positive price and quantity'); return;
+    }
+    orderSubmitting = true;
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.textContent = 'Submitting…';
+    try {
+      const result = await A.api('/api/orders', { method: 'POST', body: JSON.stringify({ symbol: A.state.selected, side, quantity, limitPrice: price }) });
+      const order = result?.order;
+      if (order?.status === 'filled') A.notify('Order fully filled against an APEX customer order.');
+      else if (Number(order?.filled_quantity) > 0) A.notify('Order partially filled; remaining quantity is open.');
+      else A.notify('Limit order accepted and is open.');
+      quantityInput.value = '';
+      await A.loadAccount();
+      await A.updateTradeMarket();
+    } catch (error) { A.notify(error.message || 'Order submission failed'); }
+    finally {
+      orderSubmitting = false;
+      submitButton.disabled = false;
+      submitButton.removeAttribute('aria-busy');
+      submitButton.textContent = originalText;
+    }
   };
-  A.cancelOrder = async id => { try { await A.api(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' }); A.notify('Order cancelled'); await A.loadAccount(); await A.updateTradeMarket(); } catch (error) { A.notify(error.message); } };
+  A.cancelOrder = async id => {
+    const orderId = String(id || '');
+    if (!orderId || cancellingOrders.has(orderId)) return;
+    cancellingOrders.add(orderId);
+    const button = Array.from(document.querySelectorAll('[data-cancel]')).find(item => item.dataset.cancel === orderId);
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+    try {
+      const result = await A.api(`/api/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+      A.notify(result?.order?.status === 'cancelled' ? 'Order cancelled; remaining reserved balance released.' : 'Cancellation request completed.');
+      await A.loadAccount();
+      await A.updateTradeMarket();
+    } catch (error) {
+      A.notify(error.message || 'Order cancellation failed');
+      if (button?.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); }
+    } finally { cancellingOrders.delete(orderId); }
+  };
   document.addEventListener('DOMContentLoaded', () => {
     A.el('place-order')?.addEventListener('click', A.placeLimitOrder); A.el('candle-interval')?.addEventListener('change', A.updateTradeMarket); A.el('refresh-account')?.addEventListener('click', () => A.loadAccount().catch(e => A.notify(e.message)));
     document.querySelector('.book-grid')?.addEventListener('click', event => {
