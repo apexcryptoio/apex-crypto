@@ -17,8 +17,8 @@
       try{
         const result=await A.api('/api/markets/'+encodeURIComponent(A.state.selected)+'/orderbook');
         const book=result.orderbook||{};
-        const rows=levels=>Array.isArray(levels)&&levels.length?levels.map(level=>'<div class="order-row"><span class="num">'+A.format(level.price,8)+'</span><span class="num">'+A.format(level.quantity,8)+'</span></div>').join(''):'<p class="muted">No open customer orders.</p>';
-        asksEl.innerHTML=rows(book.asks);bidsEl.innerHTML=rows(book.bids);
+        const rows=(levels,side)=>Array.isArray(levels)&&levels.length?levels.map(level=>'<button type="button" class="order-row book-level" data-book-price="'+Number(level.price)+'" data-book-side="'+side+'"><span class="num">'+A.format(level.price,8)+'</span><span class="num">'+A.format(level.quantity,8)+'</span></button>').join(''):'<p class="muted">No open customer orders.</p>';
+        asksEl.innerHTML=rows(book.asks,'sell');bidsEl.innerHTML=rows(book.bids,'buy');
       }catch(error){asksEl.textContent='Customer asks are temporarily unavailable.';bidsEl.textContent='Customer bids are temporarily unavailable.';}
     };
     loadBook();
@@ -65,6 +65,15 @@
   A.cancelOrder = async id => { try { await A.api(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' }); A.notify('Order cancelled'); await A.loadAccount(); await A.updateTradeMarket(); } catch (error) { A.notify(error.message); } };
   document.addEventListener('DOMContentLoaded', () => {
     A.el('place-order')?.addEventListener('click', A.placeLimitOrder); A.el('candle-interval')?.addEventListener('change', A.updateTradeMarket); A.el('refresh-account')?.addEventListener('click', () => A.loadAccount().catch(e => A.notify(e.message)));
+    document.querySelector('.book-grid')?.addEventListener('click', event => {
+      const level = event.target.closest('[data-book-price]');
+      if (!level) return;
+      const price = Number(level.dataset.bookPrice);
+      if (!Number.isFinite(price) || price <= 0) return;
+      A.el('order-price').value = String(price);
+      A.el('order-side').value = level.dataset.bookSide === 'buy' ? 'buy' : 'sell';
+      A.notify('Order price and side filled from the order book.');
+    });
     A.el('orders-list')?.addEventListener('click', e => { const button = e.target.closest('[data-cancel]'); if (button) A.cancelOrder(button.dataset.cancel); });
   });
 })();
