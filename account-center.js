@@ -45,6 +45,14 @@
       const rows = A.state.account?.orders || [];
       body = rows.length ? rows.map(order => `<article class="order-row"><span><strong>${escapes(order.side.toUpperCase())} · ${escapes(order.symbol)}</strong><br><small>${escapes(order.status)} · ${escapes(A.format(order.filled_quantity || 0))}/${escapes(A.format(order.quantity || 0))} filled</small><br><small>Limit ${escapes(A.format(order.limit_price || 0))}</small></span>${order.status === 'open' ? `<button class="button quiet" type="button" data-cancel-account-order="${escapes(order.id)}">Cancel</button>` : ''}</article>`).join('') : `<p class="muted">${l('No orders recorded yet.','暂无订单记录。')}</p>`;
     }
+    if (key === 'ledger') {
+      const records = [
+        ...(A.state.account?.deposits || []).map(x => ({...x, kind:'Deposit'})),
+        ...(A.state.account?.withdrawals || []).map(x => ({...x, kind:'Withdrawal'})),
+        ...(A.state.account?.orders || []).map(x => ({...x, kind:'Order'}))
+      ].sort((x,y)=>new Date(y.created_at || 0)-new Date(x.created_at || 0));
+      body = records.length ? records.map(x => `<article class="order-row"><span><b>${escapes(x.kind)} · ${escapes(x.asset || x.symbol || '')}</b><br><small>${escapes(x.status || x.side || 'Recorded')} · ${escapes(A.format(x.amount ?? x.quantity ?? 0))}</small></span><small class="fine-print">${x.created_at ? escapes(new Date(x.created_at).toLocaleString()) : ''}</small></article>`).join('') : `<p class="muted">${l('No ledger entries are recorded for this account yet.','此账户目前没有已记录的账本条目。')}</p>`;
+    }
     if (key === 'history') {
       const records = [
         ...(A.state.account?.deposits || []).map(item => ({...item, kind:'Deposit'})),
