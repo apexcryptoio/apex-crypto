@@ -61,7 +61,17 @@
     }
     if (key === 'deposit' || key === 'withdraw') {
       A.setTab?.('assets');
-      return `<section class="panel" style="padding:16px"><h2>${l(route[1], route[2])}</h2><p>${l('Use the secure request form in Assets.', '请在“资产”页使用安全申请表单。')}</p><button class="button primary" type="button" data-center-assets>${l('Open Assets','打开资产')}</button></section>`;
+      const panelId = key === 'deposit' ? 'asset-deposit-panel' : 'asset-withdraw-panel';
+      const panel = A.el(panelId);
+      if (panel) {
+        body = `<div class="asset-tool-page" data-asset-tool-slot></div>`;
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = body;
+        const slot = wrapper.firstElementChild;
+        slot.appendChild(panel);
+        return wrapper.innerHTML;
+      }
+      body = `<p>${l('This account form is temporarily unavailable.', '账户表单暂时不可用。')}</p>`;
     }
     return `<section class="panel" style="padding:16px"><p class="eyebrow">APEX DIGITAL</p><h2>${l(route[1],route[2])}</h2>${body}</section>`;
   }
@@ -110,6 +120,16 @@
     const admin = root.querySelector('#supabase-deposit-admin');
     if (admin) admin.insertAdjacentElement('afterend', holder);
     else root.appendChild(holder);
+  }
+
+  function restoreAssetTool() {
+    const root = content();
+    const host = A.el('asset-tools-store');
+    if (!root || !host) return;
+    for (const id of ['asset-deposit-panel','asset-withdraw-panel']) {
+      const panel = root.querySelector('#' + id);
+      if (panel) host.appendChild(panel);
+    }
   }
 
   function show(key) {
@@ -182,7 +202,7 @@
     const avatarButton = event.target.closest('#apex-avatar-upload');
     if (avatarButton) { event.preventDefault(); A.el('apex-avatar-file')?.click(); return; }
     const feature = event.target.closest('[data-open]');
-    if (feature) { event.preventDefault(); event.stopImmediatePropagation(); const key = feature.dataset.open; if (A.openFeature) A.openFeature(key); else show(key); return; }
+    if (feature) { event.preventDefault(); event.stopImmediatePropagation(); show(feature.dataset.open); return; }
     const accountButton = event.target.closest('#account-button');
     if (accountButton) { event.preventDefault(); event.stopImmediatePropagation(); show('profile'); return; }
     if (event.target.closest('#profile-auth')) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.('login'); return; }
@@ -190,7 +210,7 @@
     const authAction = event.target.closest('[data-center-auth]');
     if (authAction) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.(authAction.dataset.centerAuth); return; }
     const route = event.target.closest('[data-center-route]');
-    if (route) { event.preventDefault(); event.stopImmediatePropagation(); const key = route.dataset.centerRoute; if (A.openFeature && ['vip','copy','robot','referral','earn','launchpool','benefits','points','alpha','proof','security','help','terms','about','admin','charity'].includes(key)) A.openFeature(key); else show(key); return; }
+    if (route) { event.preventDefault(); event.stopImmediatePropagation(); show(route.dataset.centerRoute); return; }
     const cancelOrder = event.target.closest('[data-cancel-account-order]');
     if (cancelOrder) { event.preventDefault(); A.cancelOrder?.(cancelOrder.dataset.cancelAccountOrder); return; }
     if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
@@ -224,6 +244,7 @@
     if (!page()?.classList.contains('open')) return;
     event.preventDefault(); event.stopImmediatePropagation();
     const closePage = () => {
+      restoreAssetTool();
       page().classList.remove('open');
       page().setAttribute('aria-hidden','true');
       page().dataset.key = '';
