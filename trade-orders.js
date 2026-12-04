@@ -102,8 +102,8 @@
       else if (Number(order?.filled_quantity) > 0) A.notify('Order partially filled; remaining quantity is open.');
       else A.notify('Limit order accepted and is open.');
       quantityInput.value = '';
-      await A.loadAccount();
-      await A.updateTradeMarket();
+      try { await A.loadAccount(); await A.updateTradeMarket(); }
+      catch (refreshError) { A.notify('Order was accepted, but account refresh failed. Please refresh your orders.'); }
     } catch (error) { A.notify(error.message || 'Order submission failed'); }
     finally {
       orderSubmitting = false;
@@ -121,8 +121,11 @@
     try {
       const result = await A.api(`/api/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
       A.notify(result?.order?.status === 'cancelled' ? 'Order cancelled; remaining reserved balance released.' : 'Cancellation request completed.');
-      await A.loadAccount();
-      await A.updateTradeMarket();
+      try { await A.loadAccount(); await A.updateTradeMarket(); }
+      catch (refreshError) {
+        A.notify('Cancellation was accepted, but the screen could not refresh. Please refresh your orders.');
+        if (button?.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); }
+      }
     } catch (error) {
       A.notify(error.message || 'Order cancellation failed');
       if (button?.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); }
