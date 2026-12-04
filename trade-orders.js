@@ -11,17 +11,31 @@
     A.el('trade-symbol').textContent=A.state.selected;
     A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
     if(market&&!A.el('order-price').value) A.el('order-price').value=market.price;
-    const asksEl=A.el('asks'), bidsEl=A.el('bids');
+    const asksEl=A.el('asks'), bidsEl=A.el('bids'), externalEl=A.el('external-depth');
     const loadBook=async()=>{
-      if(!A.state.session?.access_token){asksEl.textContent='Sign in to view customer asks.';bidsEl.textContent='Sign in to view customer bids.';return;}
+      if(!A.state.session?.access_token){asksEl.textContent='Sign in to view APEX customer asks.';bidsEl.textContent='Sign in to view APEX customer bids.';return;}
       try{
         const result=await A.api('/api/markets/'+encodeURIComponent(A.state.selected)+'/orderbook');
         const book=result.orderbook||{};
         const rows=(levels,side)=>Array.isArray(levels)&&levels.length?levels.map(level=>'<button type="button" class="order-row book-level" data-book-price="'+Number(level.price)+'" data-book-side="'+side+'"><span class="num">'+A.format(level.price,8)+'</span><span class="num">'+A.format(level.quantity,8)+'</span></button>').join(''):'<p class="muted">No open customer orders.</p>';
         asksEl.innerHTML=rows(book.asks,'sell');bidsEl.innerHTML=rows(book.bids,'buy');
-      }catch(error){asksEl.textContent='Customer asks are temporarily unavailable.';bidsEl.textContent='Customer bids are temporarily unavailable.';}
+      }catch(error){asksEl.textContent='APEX customer asks are temporarily unavailable.';bidsEl.textContent='APEX customer bids are temporarily unavailable.';}
+    };
+    const loadExternalDepth=async()=>{
+      if(!externalEl)return;
+      const pair=String(A.state.selected||'').replace('/','');
+      if(!/^[A-Z0-9]{5,20}$/.test(pair)){externalEl.textContent='External depth is unavailable for this symbol.';return;}
+      try{
+        const response=await fetch('https://api.binance.com/api/v3/depth?symbol='+encodeURIComponent(pair)+'&limit=8',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+        if(!response.ok)throw new Error('Public depth HTTP '+response.status);
+        const book=await response.json();
+        const side=(levels)=>Array.isArray(levels)&&levels.length?levels.slice(0,8).map(level=>'<div class="order-row"><span class="num">'+A.format(Number(level[0]),8)+'</span><span class="num">'+A.format(Number(level[1]),8)+'</span></div>').join(''):'<p class="muted">No public levels returned.</p>';
+        externalEl.innerHTML='<div class="book-grid"><div><h4>Asks · Binance</h4>'+side(book.asks)+'</div><div><h4>Bids · Binance</h4>'+side(book.bids)+'</div></div>';
+        externalEl.dataset.source='Binance public market data';
+      }catch(error){externalEl.textContent='Public reference depth is temporarily unavailable. APEX customer orders remain separate.';}
     };
     loadBook();
+    loadExternalDepth();
     const base=symbol.replace(/USDT$/,''), interval=A.el('candle-interval').value;
     const cc=async()=>{
       const [period,aggregate]=interval==='1m'?['histominute',1]:interval==='5m'?['histominute',5]:interval==='1h'?['histohour',1]:interval==='4h'?['histohour',4]:['histoday',1];
