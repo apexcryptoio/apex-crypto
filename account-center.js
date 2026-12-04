@@ -185,7 +185,7 @@
     if (event.target.closest('#profile-auth')) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.('login'); return; }
     if (event.target.closest('#profile-signout')) { event.preventDefault(); event.stopImmediatePropagation(); A.signOut?.(); return; }
     const route = event.target.closest('[data-center-route]');
-    if (route) { event.preventDefault(); event.stopImmediatePropagation(); const key = route.dataset.centerRoute; if (A.openFeature && ['vip','copy','robot','referral','earn','launchpool','benefits','points','alpha','proof','security','help','terms','about','admin'].includes(key)) A.openFeature(key); else show(key); return; }
+    if (route) { event.preventDefault(); event.stopImmediatePropagation(); const key = route.dataset.centerRoute; if (A.openFeature && ['vip','copy','robot','referral','earn','launchpool','benefits','points','alpha','proof','security','help','terms','about','admin','charity'].includes(key)) A.openFeature(key); else show(key); return; }
     const cancelOrder = event.target.closest('[data-cancel-account-order]');
     if (cancelOrder) { event.preventDefault(); A.cancelOrder?.(cancelOrder.dataset.cancelAccountOrder); return; }
     if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
