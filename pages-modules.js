@@ -65,8 +65,7 @@
       if (featureButton) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (typeof A.openFeature === 'function') A.openFeature(featureButton.dataset.open);
-        else A.openPage(featureButton.dataset.open);
+        A.openPage?.(featureButton.dataset.open);
       }
     }, true);
     document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { A.setTab(button.dataset.tab); history.replaceState(null, '', `#${button.dataset.tab}`); }));
@@ -78,7 +77,7 @@
       else if (panel === 'markets') { A.setTab('markets'); history.replaceState(null, '', '#markets'); }
       else if (panel === 'rewards') A.openFeature?.('benefits');
     }));
-    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => { if (typeof A.openFeature === 'function') A.openFeature(button.dataset.open); else A.openPage(button.dataset.open); }));
+    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => { A.openPage?.(button.dataset.open); }));
     A.el('page-back')?.addEventListener('click', A.backPage);
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.addEventListener('click', () => A.setAuthMode(button.dataset.authMode)));
     A.el('profile-auth')?.addEventListener('click', () => A.showAuth('login')); A.el('profile-signout')?.addEventListener('click', A.signOut);
