@@ -266,7 +266,7 @@
       event.preventDefault();
       if (lastResolvedAddress) copyText(lastResolvedAddress, labels() ? '地址已复制' : 'Address copied');
     });
-    document.addEventListener('apex:deposit-address-updated', () => { addressCache.clear(); renderQr(); });
+    document.addEventListener('apex:deposit-address-updated', () => { addressCache.clear(); networkCache.clear(); renderQr(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true }); else install();
 })();
