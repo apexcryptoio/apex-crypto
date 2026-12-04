@@ -28,7 +28,16 @@
     document.documentElement.lang = current;
     document.querySelectorAll('[data-i18n]').forEach(node => {
       const value = locales[current][node.dataset.i18n] || locales.en[node.dataset.i18n];
-      if (value) node.textContent = value;
+      if (!value) return;
+      // Keep form controls inside translated labels; replacing label.textContent
+      // would remove the actual select/input and silently break the form.
+      if (node.querySelector('input,select,textarea,button')) {
+        const textNode = Array.from(node.childNodes).find(child => child.nodeType === Node.TEXT_NODE);
+        if (textNode) textNode.textContent = value + ' ';
+        else node.insertBefore(document.createTextNode(value + ' '), node.firstChild);
+      } else {
+        node.textContent = value;
+      }
     });
     const selector = document.getElementById('language-switch');
     if (selector) {
