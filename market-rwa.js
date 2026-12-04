@@ -286,6 +286,41 @@
       document.querySelectorAll('[data-market-filter]').forEach(b => b.classList.toggle('active', b === button));
       render();
     }));
+    function openMarketDetail(symbol) {
+      const spot = markets.find(item => item.symbol === symbol);
+      const rwa = rwaMarkets.find(item => item.symbol === symbol);
+      const item = spot || rwa || { symbol };
+      const isRwa = Boolean(rwa);
+      const isPerpetual = type === 'perpetual';
+      const canTrade = type === 'spot' && TRADEABLE.has(symbol);
+      const label = pairName(symbol);
+      const priceValue = Number(item.price);
+      const price = priceValue > 0
+        ? (isRwa ? '$' + fmt(priceValue, 2) + ' ' + (item.currency || 'USD') : fmt(priceValue, priceValue < 1 ? 8 : 2) + ' USDT')
+        : 'Not available';
+      const changeValue = Number(item.changePercent ?? item.change);
+      const change = Number.isFinite(changeValue) ? (changeValue > 0 ? '+' : '') + changeValue.toFixed(2) + '%' : '—';
+      const source = isRwa ? 'Public equity reference · indicative and may be delayed'
+        : isPerpetual ? 'Perpetual watchlist · no derivatives execution or live futures feed connected'
+        : canTrade ? 'Public spot quote · order entry available'
+        : 'Public spot quote · this pair is currently quote-only';
+      const action = canTrade
+        ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open spot trading</button>'
+        : '<button type="button" class="button quiet full" disabled>Trading unavailable for this market</button>';
+      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'RWA reference' : isPerpetual ? 'Perpetual watchlist' : 'Spot') + '</strong></article></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isPerpetual ? 'This is a watchlist entry only. No futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Review the selected pair and order details before submitting. Orders are handled only by the currently connected APEX order service.' : 'This pair has market information only. APEX order execution is not enabled for this symbol.') + '</p>' + action + '</section>');
+    }
+    function handleMarketRow(row) {
+      const symbol = row?.dataset.symbol;
+      if (!symbol) return;
+      if (type === 'spot' && TRADEABLE.has(symbol)) {
+        A.state.selected = pairName(symbol);
+        A.setTab?.('trade');
+        history.replaceState(null, '', '#trade');
+        A.updateTradeMarket?.();
+        return;
+      }
+      openMarketDetail(symbol);
+    }
     A.el('market-list')?.addEventListener('click', event => {
       const favorite = event.target.closest('[data-favorite-toggle]');
       if (favorite) {
@@ -293,21 +328,26 @@
         const symbol = favorite.dataset.favoriteToggle;
         if (favorites.has(symbol)) favorites.delete(symbol); else favorites.add(symbol);
         localStorage.setItem('apex.market.favorites', JSON.stringify([...favorites]));
-        render(); return;
+        render();
+        return;
       }
-      const row = event.target.closest('[data-symbol]');
-      if (!row || type === 'rwa' || type === 'perpetual') return;
-      if (!TRADEABLE.has(row.dataset.symbol)) { A.notify('This pair is quote-only. Spot trading is currently enabled for BTC/USDT, ETH/USDT, SOL/USDT and TON/USDT.'); return; }
-      A.state.selected = pairName(row.dataset.symbol);
+      handleMarketRow(event.target.closest('[data-symbol]'));
+    });
+    A.el('hot-markets')?.addEventListener('click', event => {
+      handleMarketRow(event.target.closest('[data-symbol]'));
+    });
+    document.addEventListener('click', event => {
+      const action = event.target.closest('[data-market-open-trade]');
+      if (!action) return;
+      event.preventDefault();
+      const symbol = action.dataset.marketOpenTrade;
+      if (!TRADEABLE.has(symbol)) return;
+      A.backPage?.();
+      A.state.selected = pairName(symbol);
       A.setTab?.('trade');
       history.replaceState(null, '', '#trade');
       A.updateTradeMarket?.();
-    });
-    A.el('hot-markets')?.addEventListener('click', event => {
-      const row = event.target.closest('[data-symbol]'); if (!row) return;
-      if (!TRADEABLE.has(row.dataset.symbol)) { A.notify('This pair is quote-only. Spot trading is currently enabled for BTC/USDT, ETH/USDT, SOL/USDT and TON/USDT.'); return; }
-      A.state.selected = pairName(row.dataset.symbol); A.setTab?.('trade'); history.replaceState(null,'','#trade'); A.updateTradeMarket?.();
-    });
+    }, true);
     loadMarkets();
     loadRwaMarkets();
     window.setInterval(loadMarkets, 30000);
