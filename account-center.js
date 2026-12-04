@@ -95,6 +95,7 @@
       ${authActions}
       <button type="button" class="apex-vip-card" data-open="vip"><span><b>${l('VIP 0','VIP 0')}</b><small>${l('Current membership tier','当前会员等级')}</small></span><strong>${l('VIP BENEFITS','VIP 权益')} →</strong></button>
       <section class="apex-account-stats"><article><small>${l('Available USDT','USDT 可用')}</small><strong class="num">$${Number.isFinite(bal) ? bal.toFixed(2) : '0.00'}</strong></article><article><small>${l('Orders','订单')}</small><strong class="num">${A.state.account?.orders?.length || 0}</strong></article><article><small>${l('Deposits','充币')}</small><strong class="num">${A.state.account?.deposits?.length || 0}</strong></article><article><small>${l('Withdrawals','提币')}</small><strong class="num">${A.state.account?.withdrawals?.length || 0}</strong></article></section>
+      <section class="panel" data-admin-panel hidden><div class="panel-heading"><h3>ADMIN REVIEW</h3><button class="button quiet" data-admin-refresh type="button">${l('Refresh','刷新')}</button></div><p class="fine-print" data-admin-status>${l('Administrator role is required.','需要管理员权限。')}</p><div data-admin-requests></div></section>
       <section class="apex-menu-section"><h3>${l('All 21 Account Services','全部 21 项账户服务')}</h3><div class="apex-services">${grid}</div></section>
       <section class="apex-menu-section"><label>${l('Language','语言')}<select id="apex-center-language" aria-label="Language"></select></label><p class="fine-print">${l('APEX Digital · v2.6.0','APEX Digital · v2.6.0')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p></section>
     </div>`;
@@ -122,7 +123,7 @@
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
     A.onFullPage?.(key);
-    if (key === 'profile') ensureProfileAfterAdmin();
+    if (key === 'profile') { ensureProfileAfterAdmin(); A.renderAdmin?.(A.state.account); }
   }
 
   const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['es','Español'],['ru','Русский'],['ar','العربية']];
