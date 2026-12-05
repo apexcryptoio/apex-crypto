@@ -125,7 +125,7 @@ function authModeUI(mode) {
   authMessage('');
 }
 APEX.setAuthMode = authModeUI;
-APEX.pendingSignupEmail = null;
+APEX.pendingSignupEmail = (() => { try { return sessionStorage.getItem('apex.pending.signup.email') || null; } catch { return null; } })();
 APEX.sendAuthCode = async () => {
   const mode = APEX.authMode;
   if (!['register','reset'].includes(mode)) return;
@@ -150,6 +150,7 @@ APEX.sendAuthCode = async () => {
           return;
         }
         APEX.pendingSignupEmail = email;
+        try { sessionStorage.setItem('apex.pending.signup.email', email); } catch {}
       }
     } else {
       const { error } = await authClient().auth.resetPasswordForEmail(email);
@@ -192,6 +193,7 @@ APEX.submitAuth = async () => {
       if (!session?.access_token) throw new Error('Email verification did not return a secure session. Please request a new code.');
       await authClient().auth.setSession(session);
       APEX.pendingSignupEmail = null;
+      try { sessionStorage.removeItem('apex.pending.signup.email'); } catch {}
     } else if (resetting) {
       const supabase = authClient();
       const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
