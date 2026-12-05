@@ -2,6 +2,8 @@ const APEX = window.APEX || (window.APEX = {});
 APEX.API = window.APEX_API_URL || 'https://apex-crypto-api-z1il.onrender.com';
 APEX.SUPABASE_URL = 'https://kjymnlwddesbaoiywcaa.supabase.co';
 APEX.SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
+APEX.supabaseClient = window.supabase?.createClient?.(APEX.SUPABASE_URL, APEX.SUPABASE_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
+window.apexSupabase = APEX.supabaseClient;
 APEX.SESSION_KEY = 'apex.auth.session.v1';
 APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
