@@ -8,6 +8,8 @@ import { createClient } from '@supabase/supabase-js';
 const requiredEnv = ['SUPABASE_URL', 'SUPABASE_ANON_KEY'];
 for (const name of requiredEnv) if (!process.env[name]) throw new Error(`Missing required environment variable: ${name}`);
 const app = express();
+// Render terminates inbound TLS at one trusted reverse-proxy hop.
+app.set('trust proxy', 1);
 const port = Number(process.env.PORT || 3000);
 const supabaseUrl = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
@@ -61,8 +63,8 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'password']).length) return sendError(res, 400, 'Email and password are required');
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = req.body.password;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 6 || password.length > 128) {
-    return sendError(res, 400, 'Provide a valid email and a password of 6–128 characters');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+    return sendError(res, 400, 'Provide a valid email and a password of 8–128 characters');
   }
   // Create the password account and let Supabase Auth send its configured 6-digit signup OTP.
   const { data, error } = await authClient.auth.signUp({
