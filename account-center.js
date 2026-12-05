@@ -149,10 +149,10 @@
   function show(key) {
     const root = content();
     if (!root) return;
+    // Restore moved forms before taking the page-stack snapshot, so snapshots never clone form IDs.
+    restoreAssetTool();
     if (page()?.classList.contains('open')) A.pageStack?.push?.({ key: page().dataset.key || 'profile', title: A.el('full-title')?.textContent || 'Personal center', html: root.innerHTML });
     else A.pageStack = [];
-    // Return moved deposit/withdraw forms to their hidden store before replacing the current page.
-    restoreAssetTool();
     const route = routesByKey.get(key);
     A.el('full-title').textContent = key === 'profile' ? l('Personal center','个人中心') : l(route?.[1] || key, route?.[2] || key);
     root.innerHTML = key === 'profile' ? profile() : submenu(key);
