@@ -1,0 +1,142 @@
+(() => {
+  'use strict';
+  const ADMIN_ROUTE = '#admin';
+  const ADMIN_SESSION_KEY = 'apex.admin.session.v1';
+  const API = 'https://apex-crypto-api-z1il.onrender.com';
+  const SUPABASE_URL = 'https://kjymnlwddesbaoiywcaa.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
+  const isAdminRoute = () => location.hash.toLowerCase() === ADMIN_ROUTE;
+  let session = null;
+  let busy = false;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const money = value => Number(value || 0).toLocaleString(undefined, {maximumFractionDigits: 8});
+  const readSession = () => { try { session = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch { session = null; } };
+  const saveSession = value => { session = value || null; try { session ? sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch {} };
+  const rootMarkup = `
+    <main class="apex-admin" id="apex-admin-root">
+      <header class="admin-top"><div class="admin-brand"><span class="admin-mark">A</span><div><strong>APEX</strong><small>ADMINISTRATOR CONSOLE</small></div></div><span class="admin-secure">SECURE ACCESS</span></header>
+      <section id="admin-login" class="admin-login" hidden>
+        <div class="admin-login-card"><div class="admin-lock">◆</div><p class="admin-eyebrow">RESTRICTED AREA</p><h1>APEX 管理员控制台</h1><p class="admin-muted">仅限授权管理员使用</p>
+          <form id="admin-login-form"><label for="admin-email">管理员邮箱</label><input id="admin-email" type="email" autocomplete="username" value="apex2021690@gmail.com" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="admin-primary" id="admin-login-button" type="submit">安全登录</button><p id="admin-login-message" class="admin-message" aria-live="polite"></p></form>
+        </div>
+      </section>
+      <section id="admin-dashboard" hidden>
+        <div class="admin-heading"><div><p class="admin-eyebrow">OVERVIEW</p><h1>管理总览</h1><p id="admin-welcome" class="admin-muted"></p></div><div class="admin-head-actions"><button class="admin-secondary" id="admin-refresh">刷新数据</button><button class="admin-secondary" id="admin-logout">退出</button></div></div>
+        <div class="admin-stats" id="admin-stats"></div>
+        <section class="admin-section"><div class="admin-section-head"><div><p class="admin-eyebrow">FUND OPERATIONS</p><h2>充提审核</h2></div><span class="admin-note">审核前请独立核验链上记录</span></div><div id="admin-requests" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
+        <section class="admin-section"><div class="admin-section-head"><div><p class="admin-eyebrow">ACCOUNT DIRECTORY</p><h2>注册用户与余额</h2></div><input id="admin-user-filter" class="admin-filter" placeholder="搜索邮箱 / 用户编号"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>注册时间</th><th>资产余额（按币种）</th></tr></thead><tbody id="admin-users"><tr><td colspan="3">正在加载…</td></tr></tbody></table></div></section>
+        <section class="admin-section"><div class="admin-section-head"><div><p class="admin-eyebrow">WALLET CONFIGURATION</p><h2>SafePal 收款地址</h2></div></div><div id="admin-addresses" class="admin-address-list"></div><form id="admin-address-new" class="admin-address-new"><input name="asset" placeholder="资产，例如 USDT" required maxlength="12"><input name="network" placeholder="网络，例如 TRC20" required maxlength="20"><input name="address" placeholder="收款地址" required maxlength="200"><label class="admin-active"><input name="active" type="checkbox" checked> 启用</label><button class="admin-primary" type="submit">新增地址</button></form></section>
+        <p class="admin-footnote">余额以各币种原始单位显示。批准充币会记入客户余额；批准提现仅进入待打款状态，不会自动广播链上交易。只有完成链上转账并核实交易哈希后，才可标记为已支付。</p>
+      </section>
+      <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+    </main>`;
+  function toast(message) { const node=document.getElementById('admin-toast'); if(!node)return; node.textContent=message; node.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove('show'),3200); }
+  function showLogin(message='') { document.getElementById('admin-login').hidden=false; document.getElementById('admin-dashboard').hidden=true; document.getElementById('admin-login-message').textContent=message; }
+  function showDashboard() { document.getElementById('admin-login').hidden=true; document.getElementById('admin-dashboard').hidden=false; document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator'; }
+  async function refreshToken() {
+    if(!session?.refresh_token) return false;
+    const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),cache:'no-store'});
+    if(!response.ok){saveSession(null);return false;}
+    const data=await response.json(); saveSession({...data,user:session.user}); return true;
+  }
+  async function api(path, options={}) {
+    if(session?.expires_at && Date.now()>(Number(session.expires_at)-45)*1000) await refreshToken();
+    const send=()=>fetch(API+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{}),Authorization:'Bearer '+(session?.access_token||'')},cache:'no-store'});
+    let response=await send();
+    if(response.status===401 && await refreshToken()) response=await send();
+    const data=await response.json().catch(()=>({error:'Unexpected server response'}));
+    if(!response.ok) throw new Error(data.error||'Request failed ('+response.status+')');
+    return data;
+  }
+  async function login(event) {
+    event.preventDefault(); if(busy)return; busy=true;
+    const button=document.getElementById('admin-login-button'); button.disabled=true; button.textContent='正在验证…';
+    const email=document.getElementById('admin-email').value.trim().toLowerCase();
+    const password=document.getElementById('admin-password').value;
+    try {
+      if(email!=='apex2021690@gmail.com') throw new Error('此邮箱不是指定的管理员账户');
+      const response=await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),cache:'no-store'});
+      const data=await response.json().catch(()=>({error:'登录服务暂不可用'}));
+      if(!response.ok || !data.session) throw new Error(data.error||'邮箱或密码错误');
+      session={...data.session,user:data.user}; 
+      const check=await fetch(API+'/api/admin/overview',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+      const result=await check.json().catch(()=>({error:'管理员权限验证失败'}));
+      if(!check.ok) throw new Error(result.error||'管理员权限验证失败');
+      saveSession(session); showDashboard(); await loadAll();
+    } catch(error) { saveSession(null); showLogin(error.message); }
+    finally { busy=false; button.disabled=false; button.textContent='安全登录'; document.getElementById('admin-password').value=''; }
+  }
+  async function loadOverview() {
+    const data=await api('/api/admin/overview');
+    const stats=document.getElementById('admin-stats');
+    const assets=(data.balancesByAsset||[]).map(row=>'<div class="admin-asset-line"><b>'+esc(row.asset)+'</b><span>可用 '+money(row.available)+'</span><span>冻结 '+money(row.locked)+'</span></div>').join('')||'<span class="admin-muted">暂无余额记录</span>';
+    stats.innerHTML='<article class="admin-stat"><span>注册用户</span><strong>'+Number(data.summary?.registeredUsers||0)+'</strong><small>账户总数</small></article><article class="admin-stat admin-stat-wide"><span>全站余额汇总</span><div class="admin-asset-totals">'+assets+'</div><small>按币种分别统计，不跨币种换算</small></article>';
+    const filter=document.getElementById('admin-user-filter').value.trim().toLowerCase();
+    const users=(data.users||[]).filter(user=>[user.email,user.public_uid,user.id].some(value=>String(value||'').toLowerCase().includes(filter)));
+    document.getElementById('admin-users').innerHTML=users.map(user=>{
+      const balances=(user.balances||[]).map(b=>'<div><b>'+esc(b.asset)+'</b> '+money(b.available)+' <small>(冻结 '+money(b.locked)+')</small></div>').join('')||'<span class="admin-muted">暂无余额</span>';
+      return '<tr><td><b>'+esc(user.email||'未设置邮箱')+'</b><small>'+esc(user.public_uid||user.id)+'</small></td><td>'+esc(user.created_at?new Date(user.created_at).toLocaleDateString():'—')+'</td><td>'+balances+'</td></tr>';
+    }).join('')||'<tr><td colspan="3">没有匹配的用户</td></tr>';
+  }
+  async function loadRequests() {
+    const data=await api('/api/admin/requests/pending');
+    const list=document.getElementById('admin-requests');
+    const requests=data.requests||[];
+    list.innerHTML=requests.length?requests.map(item=>{
+      const withdrawal=item.request_type==='withdrawal';
+      const details=withdrawal?'<div>收款地址：<code>'+esc(item.destination)+'</code></div><div>预计到账：<b>'+esc(item.payout_amount)+' '+esc(item.asset)+'</b> · 手续费 '+esc(item.fee_amount)+' '+esc(item.asset)+'</div>':'<div>交易哈希：<code>'+esc(item.tx_hash)+'</code></div>';
+      let actions='';
+      if(withdrawal) actions=item.status==='approved'?'<input class="admin-txhash" data-tx-for="'+esc(item.id)+'" placeholder="已完成转账的交易哈希"><button class="admin-primary" data-review="'+esc(item.id)+'" data-type="withdrawal" data-action="paid">确认已打款</button><button class="admin-danger" data-review="'+esc(item.id)+'" data-type="withdrawal" data-action="reject">拒绝并退回</button>':'<button class="admin-primary" data-review="'+esc(item.id)+'" data-type="withdrawal" data-action="approve">批准提现</button><button class="admin-danger" data-review="'+esc(item.id)+'" data-type="withdrawal" data-action="reject">拒绝并退回</button>';
+      else actions='<button class="admin-primary" data-review="'+esc(item.id)+'" data-type="deposit" data-action="approve">通过并入账</button><button class="admin-danger" data-review="'+esc(item.id)+'" data-type="deposit" data-action="reject">拒绝</button>';
+      return '<article class="admin-request"><div class="admin-request-main"><div class="admin-request-title"><b>'+ (withdrawal?'提现':'充币') +' · '+esc(item.asset)+' '+money(item.amount)+'</b><span class="admin-status">'+esc(item.status)+'</span></div><p>'+esc(item.email||item.user_id)+' · '+esc(item.network)+'</p>'+details+'<small>'+esc(item.created_at?new Date(item.created_at).toLocaleString():'')+'</small></div><div class="admin-request-actions">'+actions+'</div></article>';
+    }).join(''):'<div class="admin-empty">当前没有待处理的充提申请</div>';
+  }
+  async function loadAddresses() {
+    const data=await api('/api/admin/deposit-addresses');
+    document.getElementById('admin-addresses').innerHTML=(data.addresses||[]).map(row=>'<form class="admin-address-row" data-address-id="'+esc(row.id)+'"><div class="admin-address-fields"><label>资产<input name="asset" value="'+esc(row.asset)+'" required></label><label>网络<input name="network" value="'+esc(row.network)+'" required></label><label class="admin-address-value">收款地址<input name="address" value="'+esc(row.address)+'" required></label></div><div class="admin-address-actions"><label class="admin-active"><input name="active" type="checkbox" '+(row.active?'checked':'')+'> 启用</label><button class="admin-secondary" type="submit">保存</button><span class="admin-muted">'+(row.active?'生效中':'已停用')+'</span></div></form>').join('')||'<div class="admin-empty">尚未配置收款地址</div>';
+  }
+  async function loadAll() {
+    const nodes=['admin-requests','admin-users','admin-addresses']; nodes.forEach(id=>{const n=document.getElementById(id);if(n)n.style.opacity='.55';});
+    try { await Promise.all([loadOverview(),loadRequests(),loadAddresses()]); }
+    catch(error){toast(error.message);if(/administrator|admin role|401|403/i.test(error.message)){saveSession(null);showLogin('管理员会话已失效，请重新登录');}}
+    finally{nodes.forEach(id=>{const n=document.getElementById(id);if(n)n.style.opacity='1';});}
+  }
+  async function review(button) {
+    if(busy)return;
+    const type=button.dataset.type, action=button.dataset.action, id=button.dataset.review;
+    let txHash='';
+    if(action==='paid'){txHash=document.querySelector('[data-tx-for="'+CSS.escape(id)+'"]')?.value.trim()||'';if(txHash.length<8){toast('请输入已核实的链上交易哈希');return;}}
+    const message=type==='deposit'&&action==='approve'?'确认已在区块浏览器核实币种、网络、金额和收款地址？通过后将立即增加客户余额。':type==='withdrawal'&&action==='approve'?'批准该提现申请？此操作不会自动发送链上转账。':action==='paid'?'确认该笔提现已经完成链上转账，且交易哈希准确？':'确认拒绝此申请？提现拒绝会释放冻结余额。';
+    if(!confirm(message))return;
+    busy=true;button.disabled=true;
+    try{await api('/api/admin/approve',{method:'POST',body:JSON.stringify({entityType:type,id,action,txHash})});toast('审核操作已完成');await loadAll();}
+    catch(error){toast(error.message);button.disabled=false;}
+    finally{busy=false;}
+  }
+  async function saveAddress(form,event) {
+    event.preventDefault(); if(busy)return; busy=true;
+    const values=Object.fromEntries(new FormData(form).entries());
+    const body={...values,active:form.elements.active.checked}; if(form.dataset.addressId)body.id=form.dataset.addressId;
+    try{await api('/api/admin/deposit-addresses',{method:'PUT',body:JSON.stringify(body)});toast('收款地址已保存');await loadAddresses();}
+    catch(error){toast(error.message);}
+    finally{busy=false;}
+  }
+  function mount() {
+    if(!isAdminRoute())return;
+    document.documentElement.dataset.apexAdmin='true';
+    document.title='APEX 管理员控制台';
+    const css=document.createElement('link');css.rel='stylesheet';css.href='./admin-console.css';document.head.appendChild(css);
+    document.body.innerHTML=rootMarkup;
+    document.getElementById('admin-login-form').addEventListener('submit',login);
+    document.getElementById('admin-refresh').addEventListener('click',()=>loadAll());
+    document.getElementById('admin-logout').addEventListener('click',()=>{saveSession(null);showLogin();});
+    document.getElementById('admin-user-filter').addEventListener('input',()=>loadOverview().catch(e=>toast(e.message)));
+    document.getElementById('admin-address-new').addEventListener('submit',e=>saveAddress(e.currentTarget,e));
+    document.getElementById('admin-addresses').addEventListener('submit',e=>{if(e.target.matches('[data-address-id]'))saveAddress(e.target,e);});
+    document.getElementById('admin-requests').addEventListener('click',e=>{const button=e.target.closest('[data-review]');if(button)review(button);});
+    readSession();
+    if(session?.access_token){showDashboard();loadAll().catch(()=>{saveSession(null);showLogin('管理员会话已失效，请重新登录');});}else showLogin();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+  window.addEventListener('hashchange',()=>{if(isAdminRoute()!==Boolean(document.documentElement.dataset.apexAdmin))location.reload();});
+})();
