@@ -50,6 +50,19 @@ APEX.idempotencyKey = async (scope, payload) => {
   }
 };
 APEX.clearIdempotencyKey = scope => { try { localStorage.removeItem('apex.idempotency.' + scope); } catch {} };
+// Upgrade any legacy raw idempotency fingerprints already stored by older builds.
+(async () => {
+  for (const scope of ['withdrawal', 'deposit']) {
+    const storageKey = 'apex.idempotency.' + scope;
+    try {
+      const prior = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (!prior?.key || typeof prior.fingerprint !== 'string' || /^[0-9a-f]{64}$/i.test(prior.fingerprint)) continue;
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(prior.fingerprint));
+      const fingerprint = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: prior.key }));
+    } catch {}
+  }
+})();
 APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
 APEX.notify = message => { const toast = APEX.el('toast'); if (!toast) return; toast.textContent = message; toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2600); };
