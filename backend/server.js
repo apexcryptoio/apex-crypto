@@ -28,6 +28,16 @@ const sendError = (res, status, error) => res.status(status).json({ error });
 const required = (body, keys) => keys.filter(key => body?.[key] === undefined || body[key] === null || body[key] === '');
 const validAmount = value => typeof value === 'string' && /^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/.test(value) && Number.isFinite(Number(value)) && Number(value) > 0;
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+async function requireAdmin(req, res, next) {
+  const email = String(req.user?.email || '').trim().toLowerCase();
+  if (email !== 'apex2021690@gmail.com') return sendError(res, 403, 'Administrator account required');
+  const { data, error } = await req.db.from('profiles').select('id,email,role').eq('id', req.user.id).maybeSingle();
+  if (error) return rpcError(res, error);
+  if (!data || String(data.email || '').toLowerCase() !== email || data.role !== 'admin') return sendError(res, 403, 'Administrator role is not assigned to this account');
+  if (!privilegedClient) return sendError(res, 503, 'Secure administrator data access is not configured');
+  req.adminProfile = data;
+  return next();
+}
 async function requireAuth(req, res, next) {
   const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
   if (!match) return sendError(res, 401, 'Authorization: Bearer token is required');
@@ -254,12 +264,61 @@ app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   const { data, error } = await req.db.rpc('submit_deposit_idempotent', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash, p_idempotency_key: idempotencyKey });
   if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted for independent verification; no balance is credited on submission.' });
 }));
-app.get('/api/admin/requests/pending', requireAuth, asyncRoute(async (req, res) => {
+app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const [profiles, balances] = await Promise.all([
+    privilegedClient.from('profiles').select('id,email,display_name,role,public_uid,created_at').order('created_at', { ascending: false }).limit(2000),
+    privilegedClient.from('balances').select('user_id,asset,available,locked,updated_at').order('asset').limit(10000)
+  ]);
+  if (profiles.error) return rpcError(res, profiles.error);
+  if (balances.error) return rpcError(res, balances.error);
+  const byUser = new Map();
+  const byAsset = new Map();
+  for (const row of balances.data || []) {
+    if (!byUser.has(row.user_id)) byUser.set(row.user_id, []);
+    byUser.get(row.user_id).push(row);
+    const current = byAsset.get(row.asset) || { asset: row.asset, available: 0, locked: 0 };
+    current.available += Number(row.available || 0);
+    current.locked += Number(row.locked || 0);
+    byAsset.set(row.asset, current);
+  }
+  const users = (profiles.data || []).map(user => ({ ...user, balances: byUser.get(user.id) || [] }));
+  return res.json({
+    summary: { registeredUsers: users.length, balanceAccounts: (balances.data || []).length },
+    balancesByAsset: [...byAsset.values()].sort((a, b) => a.asset.localeCompare(b.asset)),
+    users
+  });
+}));
+app.get('/api/admin/deposit-addresses', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
+  const { data, error } = await privilegedClient.from('deposit_addresses')
+    .select('id,asset,network,address,active,updated_at').order('asset').order('network');
+  if (error) return rpcError(res, error);
+  return res.json({ addresses: data || [] });
+}));
+app.put('/api/admin/deposit-addresses', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const asset = String(req.body?.asset || '').trim().toUpperCase();
+  const network = String(req.body?.network || '').trim().toUpperCase();
+  const address = String(req.body?.address || '').trim();
+  if (!/^[A-Z0-9]{2,12}$/.test(asset) || !/^[A-Z0-9_-]{2,20}$/.test(network) || address.length < 8 || address.length > 200) {
+    return sendError(res, 400, 'Enter a valid asset, network and address');
+  }
+  const active = req.body?.active === true;
+  let query;
+  if (req.body?.id) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(req.body.id))) return sendError(res, 400, 'Invalid address record ID');
+    query = privilegedClient.from('deposit_addresses').update({ asset, network, address, active, updated_at: new Date().toISOString() }).eq('id', req.body.id);
+  } else {
+    query = privilegedClient.from('deposit_addresses').insert({ asset, network, address, active });
+  }
+  const { data, error } = await query.select('id,asset,network,address,active,updated_at').single();
+  if (error) return rpcError(res, error);
+  return res.json({ address: data });
+}));
+app.get('/api/admin/requests/pending', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const { data, error } = await req.db.rpc('admin_list_pending_requests');
   if (error) return rpcError(res, error);
   return res.json({ requests: data || [] });
 }));
-app.post('/api/admin/approve', requireAuth, asyncRoute(async (req, res) => {
+app.post('/api/admin/approve', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   if (required(req.body, ['entityType', 'id', 'action']).length || !['deposit', 'withdrawal'].includes(req.body.entityType) || !['approve', 'reject', 'paid'].includes(req.body.action)) return sendError(res, 400, 'Invalid review request');
   if (req.body.action === 'paid' && (req.body.entityType !== 'withdrawal' || typeof req.body.txHash !== 'string' || req.body.txHash.trim().length < 8)) return sendError(res, 400, 'A verified transaction hash is required to mark paid');
   const { data, error } = await req.db.rpc('admin_review_request', { p_entity_type: req.body.entityType, p_request_id: req.body.id, p_action: req.body.action, p_tx_hash: req.body.txHash || null });
