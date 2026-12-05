@@ -91,8 +91,7 @@
     const name = account.display_name || email.split('@')[0] || l('Guest','访客');
     const uid = A.state.account?.profile?.public_uid || '—';
     const avatarPath = A.state.account?.profile?.avatar_path || '';
-    const avatarUrl = avatarPath ? A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + avatarPath.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now() : '';
-    const avatarView = avatarUrl ? '<img src="' + escapes(avatarUrl) + '" alt="Profile photo">' : '<span>' + escapes(String(name).charAt(0).toUpperCase() || 'A') + '</span>';
+    const avatarView = '<span>' + escapes(String(name).charAt(0).toUpperCase() || 'A') + '</span>';
     const authActions = session?.access_token ? '' : `<div class="apex-profile-auth-actions"><button type="button" class="button primary" data-center-auth="login">${l('Sign in','登录')}</button><button type="button" class="button quiet" data-center-auth="register">${l('Create account','注册')}</button></div>`;
     const bal = Number(balances.find(row => String(row.asset).toUpperCase() === 'USDT')?.available || 0);
     const quickIcons = {
@@ -117,6 +116,18 @@
     </div>`;
   }
 
+  async function loadProfileAvatar(root) {
+    const path = A.state.account?.profile?.avatar_path;
+    const button = root?.querySelector('#apex-avatar-upload');
+    if (!path || !button || !A.getAvatarUrl) return;
+    const url = await A.getAvatarUrl(path);
+    if (!url || !button.isConnected || A.state.account?.profile?.avatar_path !== path) return;
+    const img = document.createElement('img'); img.src = url; img.alt = 'Profile photo';
+    const edit = button.querySelector('.apex-avatar-edit');
+    button.replaceChildren(img);
+    if (edit) button.appendChild(edit);
+  }
+
   function ensureProfileAfterAdmin() {
     const root = content();
     if (!root || page()?.dataset.key !== 'profile' || root.querySelector('.apex-profile-layout')) return;
@@ -126,6 +137,7 @@
     const admin = root.querySelector('#supabase-deposit-admin');
     if (admin) admin.insertAdjacentElement('afterend', holder);
     else root.appendChild(holder);
+    loadProfileAvatar(root);
   }
 
   function mountAssetTool(key) {
@@ -159,7 +171,7 @@
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
     A.onFullPage?.(key);
-    if (key === 'profile') { ensureProfileAfterAdmin(); A.renderAdmin?.(A.state.account); }
+    if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
   }
 
   const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['es','Español'],['ru','Русский'],['ar','العربية']];
@@ -195,7 +207,8 @@
       A.state.account.profile.avatar_path = path;
       A.renderAuth?.();
       const holder = content()?.querySelector('#apex-avatar-upload');
-      if (holder) holder.innerHTML = '<img src="' + escapes(A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + path.split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now()) + '" alt="Profile photo"><span class="apex-avatar-edit">✎</span>';
+      const signedUrl = await A.getAvatarUrl?.(path);
+      if (holder && signedUrl) { holder.innerHTML = '<img src="' + escapes(signedUrl) + '" alt="Profile photo"><span class="apex-avatar-edit">✎</span>'; }
       A.notify?.(l('Profile photo updated.','头像已更新。'));
     } catch (error) { A.notify?.(error.message || l('Avatar upload failed.','头像上传失败。')); }
     finally { if (input) { input.disabled = false; input.value = ''; } }
@@ -207,12 +220,7 @@
     const label = root.querySelector('[data-profile-uid]');
     const emailVerified = Boolean(A.state.session?.user?.email_confirmed_at);
     if (label) label.textContent = 'UID ' + uid + ' · ' + (emailVerified ? l('Email verified','邮箱已验证') : l('Account ID','账户编号'));
-    const path = A.state.account?.profile?.avatar_path;
-    const avatar = root.querySelector('#apex-avatar-upload');
-    if (path && avatar && !avatar.querySelector('img')) {
-      const url = A.SUPABASE_URL + '/storage/v1/object/public/avatars/' + String(path).split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now();
-      avatar.innerHTML = '<img src="' + escapes(url) + '" alt="Profile photo"><span class="apex-avatar-edit">✎</span>';
-    }
+    loadProfileAvatar(root);
   }
   document.addEventListener('click', event => {
     const avatarButton = event.target.closest('#apex-avatar-upload');
