@@ -127,7 +127,7 @@ function authModeUI(mode) {
   const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
   const tabs = APEX.el('auth-tabs'); if (tabs) tabs.hidden = reset;
   const agreement = APEX.el('auth-agreement'); if (agreement) agreement.hidden = !register;
-  const code = APEX.el('auth-code'); if (code) { code.required = !login; code.value = ''; }
+  const code = APEX.el('auth-code'); if (code) { code.required = false; code.value = ''; }
   document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.classList.toggle('active', tab.dataset.authMode === mode));
   if (authCodeTimer) { clearInterval(authCodeTimer); authCodeTimer = null; }
   authCodeSeconds = 0;
@@ -189,11 +189,11 @@ APEX.submitAuth = async () => {
   const registering = mode === 'register', resetting = mode === 'reset';
   if (!APEX.validEmail(email)) { authMessage('Enter a valid email address.'); return; }
   if (registering || resetting) {
-    if (registering && (!/^\\d{6}$/.test(code) || APEX.pendingSignupEmail !== email)) {
+    if (registering && (!/^\d{6}$/.test(code) || APEX.pendingSignupEmail !== email)) {
       await APEX.sendAuthCode();
       return;
     }
-    if (!/^\\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
+    if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
     if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
   } else if (!password || password.length > 128) {
     authMessage('Enter your password (maximum 128 characters).'); return;
