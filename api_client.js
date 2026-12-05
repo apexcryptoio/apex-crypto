@@ -2,7 +2,8 @@ const APEX = window.APEX || (window.APEX = {});
 APEX.API = window.APEX_API_URL || 'https://apex-crypto-api-z1il.onrender.com';
 APEX.SUPABASE_URL = 'https://kjymnlwddesbaoiywcaa.supabase.co';
 APEX.SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
-APEX.supabaseClient = window.supabase?.createClient?.(APEX.SUPABASE_URL, APEX.SUPABASE_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
+// The APEX session manager owns refresh/persistence; avoid a second rotating refresh-token loop.
+APEX.supabaseClient = window.supabase?.createClient?.(APEX.SUPABASE_URL, APEX.SUPABASE_KEY, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
 window.apexSupabase = APEX.supabaseClient;
 APEX.SESSION_KEY = 'apex.auth.session.v1';
 APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
@@ -14,10 +15,29 @@ APEX.authRequest = async (path, options = {}) => {
   const response = await fetch(`${APEX.SUPABASE_URL}${path}`, { ...options, headers: { apikey: APEX.SUPABASE_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) }, cache: 'no-store' });
   const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.msg || data.message || data.error_description || `Auth request failed (${response.status})`); return data;
 };
+APEX.backendAuth = async (action, payload) => {
+  const response = await fetch(`${APEX.API}/api/auth/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload), cache: 'no-store'
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Authentication service failed (${response.status})`);
+  return data;
+};
+let refreshInFlight = null;
 APEX.refreshSession = async () => {
+  if (refreshInFlight) return refreshInFlight;
   const refreshToken = APEX.state.session?.refresh_token; if (!refreshToken) return false;
-  try { APEX.setSession(await APEX.authRequest('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }) })); return true; }
-  catch { APEX.setSession(null); APEX.showAuth?.('login'); return false; }
+  refreshInFlight = (async () => {
+    try {
+      const next = await APEX.authRequest('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }) });
+      APEX.setSession(next);
+      return true;
+    } catch {
+      APEX.setSession(null); APEX.showAuth?.('login'); return false;
+    }
+  })();
+  try { return await refreshInFlight; } finally { refreshInFlight = null; }
 };
 APEX.api = async (path, options = {}, retried = false) => {
   const session = APEX.state.session;
@@ -98,6 +118,7 @@ function authModeUI(mode) {
   authMessage('');
 }
 APEX.setAuthMode = authModeUI;
+APEX.pendingSignupEmail = null;
 APEX.sendAuthCode = async () => {
   const mode = APEX.authMode;
   if (!['register','reset'].includes(mode)) return;
@@ -106,15 +127,25 @@ APEX.sendAuthCode = async () => {
   const button = APEX.el('auth-send-code'); if (button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = 'Sending…'; }
   try {
-    const supabase = authClient();
     if (mode === 'register') {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: true, data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
-      });
-      if (error) throw error;
+      if (APEX.pendingSignupEmail === email) {
+        await APEX.backendAuth('resend', { email });
+      } else {
+        const password = APEX.el('auth-password').value;
+        if (typeof password !== 'string' || password.length < 6 || password.length > 128) throw new Error('Password must be 6–128 characters.');
+        const result = await APEX.backendAuth('register', { email, password });
+        if (result.session?.access_token) {
+          APEX.setSession(result.session);
+          await authClient().auth.setSession(result.session);
+          APEX.el('auth-dialog').close();
+          await APEX.loadAccount();
+          APEX.notify('Account created and signed in');
+          return;
+        }
+        APEX.pendingSignupEmail = email;
+      }
     } else {
-      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      const { error } = await authClient().auth.resetPasswordForEmail(email);
       if (error) throw error;
     }
     authMessage('If this email is eligible, a 6-digit verification code has been sent. Check your inbox.');
@@ -141,41 +172,44 @@ APEX.submitAuth = async () => {
   if (!APEX.validEmail(email)) { authMessage('Enter a valid email address.'); return; }
   if (registering || resetting) {
     if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
-    if (typeof password !== 'string' || password.length < 6) { authMessage('Password must be at least 6 characters.'); return; }
-  } else if (!password) {
-    authMessage('Enter your password.'); return;
+    if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
+  } else if (!password || password.length > 128) {
+    authMessage('Enter your password (maximum 128 characters).'); return;
   }
   const button = APEX.el('auth-submit'); button.disabled = true;
   try {
-    const supabase = authClient();
-    if (registering || resetting) {
-      const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
-        email, token: code, type: resetting ? 'recovery' : 'email'
-      });
+    let session;
+    if (registering) {
+      const result = await APEX.backendAuth('verify', { email, token: code });
+      session = result.session;
+      if (!session?.access_token) throw new Error('Email verification did not return a secure session. Please request a new code.');
+      await authClient().auth.setSession(session);
+      APEX.pendingSignupEmail = null;
+    } else if (resetting) {
+      const supabase = authClient();
+      const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
       if (verifyError) throw verifyError;
       if (!verified?.session) throw new Error('Verification succeeded but no secure session was returned. Please request a new code.');
-      APEX.setSession(verified.session);
-      const { data: updated, error: updateError } = await supabase.auth.updateUser({ password });
+      session = verified.session;
+      APEX.setSession(session);
+      const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
-      if (resetting) {
-        await supabase.auth.signOut();
-        APEX.setSession(null);
-        authModeUI('login');
-        authMessage('Password reset successfully. Sign in with your new password.');
-        return;
-      }
-      const { data: current } = await supabase.auth.getSession();
-      APEX.setSession(current?.session || verified.session);
+      await supabase.auth.signOut();
+      APEX.setSession(null);
+      authModeUI('login');
+      authMessage('Password reset successfully. Sign in with your new password.');
+      return;
     } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      if (!data?.session) throw new Error('Supabase did not return a secure session.');
-      APEX.setSession(data.session);
+      const result = await APEX.backendAuth('login', { email, password });
+      session = result.session;
+      if (!session?.access_token) throw new Error('Sign in did not return a secure session.');
+      await authClient().auth.setSession(session);
     }
+    APEX.setSession(session);
     APEX.el('auth-dialog').close();
     try {
       await APEX.loadAccount();
-      APEX.notify(registering ? 'Account created and signed in' : 'Signed in successfully');
+      APEX.notify(registering ? 'Account created and email verified' : 'Signed in successfully');
     } catch (accountError) {
       APEX.notify('Signed in. Account data service is temporarily unavailable.');
       console.error('Account data service unavailable:', accountError);
