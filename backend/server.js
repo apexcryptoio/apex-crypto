@@ -49,17 +49,45 @@ async function verifyPassword(req, password) {
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'password']).length) return sendError(res, 400, 'Email and password are required');
-  if (typeof req.body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email) || typeof req.body.password !== 'string' || req.body.password.length < 6) return sendError(res, 400, 'Provide a valid email and a password of at least 6 characters');
-  const { data, error } = await authClient.auth.signUp({ email: req.body.email.trim().toLowerCase(), password: req.body.password, options: { data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } } });
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = req.body.password;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 6 || password.length > 128) {
+    return sendError(res, 400, 'Provide a valid email and a password of 6–128 characters');
+  }
+  // Create the password account and let Supabase Auth send its configured 6-digit signup OTP.
+  const { data, error } = await authClient.auth.signUp({
+    email, password,
+    options: { data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
+  });
   if (error) return sendError(res, 400, error.message);
   return res.status(201).json({ user: data.user, session: data.session, confirmationRequired: !data.session });
 }));
+app.post('/api/auth/verify', asyncRoute(async (req, res) => {
+  if (required(req.body, ['email', 'token']).length) return sendError(res, 400, 'Email and verification code are required');
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const token = String(req.body.token || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(token)) return sendError(res, 400, 'Enter a valid email and 6-digit verification code');
+  const { data, error } = await authClient.auth.verifyOtp({ email, token, type: 'signup' });
+  if (error || !data?.session) return sendError(res, 400, error?.message || 'The verification code is invalid or expired');
+  return res.json({ user: data.user, session: data.session });
+}));
+app.post('/api/auth/resend', asyncRoute(async (req, res) => {
+  if (required(req.body, ['email']).length) return sendError(res, 400, 'Email is required');
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendError(res, 400, 'Provide a valid email address');
+  const { error } = await authClient.auth.resend({ type: 'signup', email });
+  if (error) return sendError(res, 400, error.message);
+  return res.json({ sent: true });
+}));
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'password']).length) return sendError(res, 400, 'Email and password are required');
-  if (typeof req.body.password !== 'string' || req.body.password.length < 1) return sendError(res, 400, 'Enter a valid password');
-  const { data, error } = await authClient.auth.signInWithPassword({ email: String(req.body.email).trim().toLowerCase(), password: req.body.password });
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof req.body.password !== 'string' || req.body.password.length < 1 || req.body.password.length > 128) {
+    return sendError(res, 400, 'Enter a valid email and password');
+  }
+  const { data, error } = await authClient.auth.signInWithPassword({ email, password: req.body.password });
   if (error || !data.session) return sendError(res, 401, 'Invalid email or password');
-  return res.json({ user: data.user, session: data.session, access_token: data.session.access_token });
+  return res.json({ user: data.user, session: data.session });
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
   const [profile, balances, orders, deposits, withdrawals, donations, ledger] = await Promise.all([
