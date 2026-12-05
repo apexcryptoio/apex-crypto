@@ -324,3 +324,63 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .apex-fee-table th:first-child,.apex-fee-table td:first-child{text-align:left}
 @media(prefers-reduced-motion:reduce){.full-page{transition:none}}
 .bottom-nav button span[data-i18n="rwa"]{font-size:10px;white-space:nowrap;letter-spacing:-.02em}
+
+
+/* TradingView Advanced Chart */
+.chart {
+  display: block;
+  height: 430px;
+  padding: 0;
+  background: #0a1422;
+  overflow: hidden;
+}
+.chart-toolbar-pro {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.chart-toolbar-pro label {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+}
+.chart-toolbar-pro select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.chart-toolbar-note {
+  color: #8da0ba;
+  font-size: 11px;
+  white-space: normal;
+}
+.chart-disclaimer { margin-top: 8px; line-height: 1.5; }
+.tradingview-widget-container,
+.tradingview-widget-container__widget {
+  width: 100%;
+  height: 100%;
+}
+.tradingview-widget-copyright {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #8294ad;
+  font-size: 10px;
+}
+.tradingview-widget-copyright a { color: #8da0ba; text-decoration: none; }
+.chart-loading {
+  padding: 18px;
+  color: #8da0ba;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .chart { height: 390px; }
+  .chart-toolbar-pro label { flex-basis: 100%; }
+  .chart-toolbar-note { width: 100%; }
+}
