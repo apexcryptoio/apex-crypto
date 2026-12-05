@@ -6,9 +6,80 @@
     const orders = account?.orders || [];
     target.innerHTML = orders.length ? orders.map(order => `<div class="order-row"><span>${order.symbol} · ${order.side.toUpperCase()} · <span class="num">${A.format(order.quantity)}</span> @ <span class="num">${A.format(order.limit_price)}</span> · ${order.status}</span>${order.status === 'open' ? `<button class="button danger" data-cancel="${order.id}">Cancel</button>` : ''}</div>`).join('') : '<p class="muted">No orders yet.</p>';
   };
-  let tradeRenderSequence = 0;
+  let tvChartSignature = '';
+  let tvChartSequence = 0;
+  A.mountTradingViewChart = (symbol, interval = '60') => {
+    const target = A.el('trade-chart');
+    if (!target) return;
+    const rawSymbol = String(symbol || 'BINANCE:BTCUSDT').trim().toUpperCase();
+    const safeSymbol = /^[A-Z0-9][A-Z0-9._:-]{0,39}$/.test(rawSymbol) ? rawSymbol : 'BINANCE:BTCUSDT';
+    const safeInterval = ['1','5','15','60','240','D'].includes(String(interval)) ? String(interval) : '60';
+    const signature = safeSymbol + '|' + safeInterval;
+    if (signature === tvChartSignature && target.querySelector('.tradingview-widget-container')) return;
+    tvChartSignature = signature;
+    const sequence = ++tvChartSequence;
+    target.replaceChildren();
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'tradingview-widget-container';
+    wrapper.style.width = '100%';
+    wrapper.style.height = '100%';
+
+    const widget = document.createElement('div');
+    widget.className = 'tradingview-widget-container__widget';
+    widget.style.width = '100%';
+    widget.style.height = 'calc(100% - 24px)';
+    widget.textContent = 'Loading live TradingView chart…';
+
+    const credit = document.createElement('div');
+    credit.className = 'tradingview-widget-copyright';
+    const creditLink = document.createElement('a');
+    creditLink.href = 'https://www.tradingview.com/';
+    creditLink.target = '_blank';
+    creditLink.rel = 'noopener nofollow';
+    creditLink.textContent = 'TradingView';
+    const creditText = document.createElement('span');
+    creditText.textContent = ' Advanced Chart';
+    credit.append(creditLink, creditText);
+
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
+    script.async = true;
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.textContent = JSON.stringify({
+      autosize: true,
+      symbol: safeSymbol,
+      interval: safeInterval,
+      timezone: 'Etc/UTC',
+      theme: 'dark',
+      style: '1',
+      locale: 'en',
+      allow_symbol_change: true,
+      calendar: false,
+      details: false,
+      hide_side_toolbar: false,
+      hide_top_toolbar: false,
+      hide_legend: false,
+      hide_volume: false,
+      hotlist: false,
+      save_image: false,
+      withdateranges: true,
+      studies: ['STD;SMA'],
+      backgroundColor: '#0a1422',
+      gridColor: 'rgba(130,160,195,0.12)',
+      support_host: 'https://www.tradingview.com'
+    });
+    script.onerror = () => {
+      if (sequence !== tvChartSequence) return;
+      tvChartSignature = '';
+      widget.textContent = 'TradingView chart could not load. Check your connection and try again.';
+    };
+
+    wrapper.append(widget, credit, script);
+    target.appendChild(wrapper);
+  };
+
   A.updateTradeMarket = async () => {
-    const requestId = ++tradeRenderSequence;
     const symbol=A.state.selected.replace('/',''), market=A.state.markets.find(m=>m.symbol===symbol);
     A.el('trade-symbol').textContent=A.state.selected;
     A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
@@ -43,40 +114,21 @@
     };
     loadBook();
     loadExternalDepth();
-    const base=symbol.replace(/USDT$/,''), interval=A.el('candle-interval').value;
-    const cc=async()=>{
-      const [period,aggregate]=interval==='1m'?['histominute',1]:interval==='5m'?['histominute',5]:interval==='1h'?['histohour',1]:interval==='4h'?['histohour',4]:['histoday',1];
-      const r=await fetch(`https://min-api.cryptocompare.com/data/v2/${period}?fsym=${encodeURIComponent(base)}&tsym=USDT&limit=60&aggregate=${aggregate}`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
-      if(!r.ok) throw new Error('CryptoCompare candles HTTP '+r.status);
-      const j=await r.json(); if(j.Response==='Error'||!Array.isArray(j.Data?.Data)) throw new Error(j.Message||'No candles');
-      return j.Data.Data.map(x=>({o:+x.open,h:+x.high,l:+x.low,c:+x.close})).filter(x=>x.o>0&&x.h>0&&x.l>0&&x.c>0);
-    };
-    const binance=async()=>{
-      const map={'1m':'1m','5m':'5m','1h':'1h','4h':'4h','1d':'1d'};
-      const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${map[interval]||'1h'}&limit=60`,{cache:'no-store',signal:AbortSignal.timeout(7000)});
-      if(!r.ok) throw new Error('Binance candles HTTP '+r.status);
-      const j=await r.json(); if(!Array.isArray(j)) throw new Error('No Binance candles');
-      return j.map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).filter(x=>x.o>0&&x.h>0&&x.l>0&&x.c>0);
-    };
-    try{
-      let candles,provider='CryptoCompare';
-      try{candles=await cc();if(!candles.length)throw new Error('CryptoCompare returned no candles');}catch{candles=await binance();provider='Binance public';}
-      if (requestId !== tradeRenderSequence || A.state.selected.replace('/','') !== symbol) return;
-      if(!candles.length) throw new Error('No verified candles returned');
-      const low=Math.min(...candles.map(x=>x.l)),high=Math.max(...candles.map(x=>x.h)),span=high-low||1;
-      const body=candles.map((x,i)=>{
-        const px=12+i*(576/Math.max(1,candles.length-1)), y=v=>140-((v-low)/span)*124;
-        const up=x.c>=x.o, color=up?'#18c995':'#f0647b', top=Math.min(y(x.o),y(x.c)),height=Math.max(2,Math.abs(y(x.o)-y(x.c)));
-        return `<line x1="${px}" y1="${y(x.h)}" x2="${px}" y2="${y(x.l)}" stroke="${color}" stroke-width="1.4"/><rect x="${px-2.8}" y="${top}" width="5.6" height="${height}" rx="1" fill="${color}"/>`;
-      }).join('');
-      const grid=[34,66,98,130].map(y=>`<line x1="0" y1="${y}" x2="600" y2="${y}" stroke="rgba(130,160,195,.15)" stroke-width="1" stroke-dasharray="3 5"/>`).join('');
-      A.el('trade-chart').innerHTML=`<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Verified ${provider} candlestick chart">${grid}${body}</svg>`;
-      A.el('trade-chart').setAttribute('data-provider',provider);
-    }catch(error){
-      if (requestId !== tradeRenderSequence || A.state.selected.replace('/','') !== symbol) return;
-      A.el('trade-chart').textContent=document.documentElement.lang==='zh-CN'?'真实 K 线数据暂时无法连接；此处不会生成虚假 K 线。':'Verified candle data temporarily unavailable. No synthetic candles are shown.';
-      console.warn('Candle providers unavailable',error);
+
+    const selectedPair = A.state.selected;
+    if (A._chartOrderPair !== selectedPair) {
+      A._chartOrderPair = selectedPair;
+      A.chartSymbol = 'BINANCE:' + symbol;
+      const symbolSelect = A.el('trade-chart-symbol');
+      if (symbolSelect && !Array.from(symbolSelect.options).some(option => option.value === A.chartSymbol)) {
+        const option = document.createElement('option');
+        option.value = A.chartSymbol;
+        option.textContent = selectedPair + ' · Binance';
+        symbolSelect.add(option, 0);
+      }
+      if (symbolSelect) symbolSelect.value = A.chartSymbol;
     }
+    A.mountTradingViewChart(A.chartSymbol || ('BINANCE:' + symbol), '60');
   };
   let orderSubmitting = false;
   const cancellingOrders = new Set();
@@ -132,7 +184,12 @@
     } finally { cancellingOrders.delete(orderId); }
   };
   document.addEventListener('DOMContentLoaded', () => {
-    A.el('place-order')?.addEventListener('click', A.placeLimitOrder); A.el('candle-interval')?.addEventListener('change', A.updateTradeMarket); A.el('refresh-account')?.addEventListener('click', () => A.loadAccount().catch(e => A.notify(e.message)));
+    A.el('place-order')?.addEventListener('click', A.placeLimitOrder);
+    A.el('trade-chart-symbol')?.addEventListener('change', event => {
+      A.chartSymbol = event.currentTarget.value;
+      A.mountTradingViewChart(A.chartSymbol, '60');
+    });
+    A.el('refresh-account')?.addEventListener('click', () => A.loadAccount().catch(e => A.notify(e.message)));
     document.querySelector('.book-grid')?.addEventListener('click', event => {
       const level = event.target.closest('[data-book-price]');
       if (!level) return;
