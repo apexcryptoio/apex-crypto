@@ -123,7 +123,7 @@ function authModeUI(mode) {
   if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 0 : 6; pass.required = true; pass.hidden = false; pass.removeAttribute('maxlength'); }
   const hint = APEX.el('password-hint');
   if (hint) { hint.hidden = reset; hint.textContent = login ? 'Enter your account password.' : 'Choose a password with at least 6 characters.'; }
-  const codeRow = APEX.el('auth-code-row'); if (codeRow) codeRow.hidden = login;
+  const codeRow = APEX.el('auth-code-row'); if (codeRow) codeRow.hidden = !(register || reset);
   const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
   const tabs = APEX.el('auth-tabs'); if (tabs) tabs.hidden = reset;
   const agreement = APEX.el('auth-agreement'); if (agreement) agreement.hidden = !register;
@@ -163,7 +163,7 @@ APEX.sendAuthCode = async () => {
         try { sessionStorage.setItem('apex.pending.signup.email', email); } catch {}
       }
     } else {
-      const { error } = await authClient().auth.resetPasswordForEmail(email);
+      const { error } = await authClient().auth.resetPasswordForEmail(email, { redirectTo: 'https://apex-crypto.apex-global.workers.dev/' });
       if (error) throw error;
     }
     authMessage('If this email is eligible, a 6-digit verification code has been sent. Check your inbox.');
