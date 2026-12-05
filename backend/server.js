@@ -57,7 +57,7 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   // Create the password account and let Supabase Auth send its configured 6-digit signup OTP.
   const { data, error } = await authClient.auth.signUp({
     email, password,
-    options: { data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
+    options: { emailRedirectTo: 'https://apex-crypto.apex-global.workers.dev/', data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
   });
   if (error) return sendError(res, 400, error.message);
   return res.status(201).json({ user: data.user, session: data.session, confirmationRequired: !data.session });
