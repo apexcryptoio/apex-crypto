@@ -8,6 +8,7 @@
   const isAdminRoute = () => location.hash.toLowerCase() === ADMIN_ROUTE;
   let session = null;
   let busy = false;
+  let refreshPromise = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = value => Number(value || 0).toLocaleString(undefined, {maximumFractionDigits: 8});
   const readSession = () => { try { session = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch { session = null; } };
@@ -34,10 +35,14 @@
   function showLogin(message='') { document.getElementById('admin-login').hidden=false; document.getElementById('admin-dashboard').hidden=true; document.getElementById('admin-login-message').textContent=message; }
   function showDashboard() { document.getElementById('admin-login').hidden=true; document.getElementById('admin-dashboard').hidden=false; document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator'; }
   async function refreshToken() {
+    if(refreshPromise) return refreshPromise;
     if(!session?.refresh_token) return false;
-    const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),cache:'no-store'});
-    if(!response.ok){saveSession(null);return false;}
-    const data=await response.json(); saveSession({...data,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600),user:session.user}); return true;
+    refreshPromise=(async()=>{
+      const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),cache:'no-store'});
+      if(!response.ok){saveSession(null);return false;}
+      const data=await response.json(); saveSession({...data,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600),user:session.user}); return true;
+    })();
+    try{return await refreshPromise;}finally{refreshPromise=null;}
   }
   async function api(path, options={}) {
     if(session?.expires_at && Date.now()>(Number(session.expires_at)-45)*1000) await refreshToken();
@@ -125,6 +130,7 @@
     if(!isAdminRoute())return;
     document.documentElement.dataset.apexAdmin='true';
     document.title='APEX 管理员控制台';
+    const robots=document.createElement('meta');robots.name='robots';robots.content='noindex,nofollow';document.head.appendChild(robots);
     const css=document.createElement('link');css.rel='stylesheet';css.href='./admin-console.css';document.head.appendChild(css);
     document.body.innerHTML=rootMarkup;
     document.getElementById('admin-login-form').addEventListener('submit',login);
