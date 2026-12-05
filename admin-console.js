@@ -123,7 +123,7 @@
     if(busy||!pendingMfa)return;
     const code=document.getElementById('admin-mfa-code').value.trim();
     const message=document.getElementById('admin-mfa-message');
-    if(!/^\\d{6}$/.test(code)){message.textContent='请输入完整的 6 位动态码。';return;}
+    if(!/^\d{6}$/.test(code)){message.textContent='请输入完整的 6 位动态码。';return;}
     busy=true;
     const button=document.getElementById('admin-mfa-verify');
     button.disabled=true;button.textContent='正在验证…';
@@ -243,7 +243,7 @@
     document.body.innerHTML=rootMarkup;
     document.getElementById('admin-login-form').addEventListener('submit',login);
     document.getElementById('admin-mfa-verify').addEventListener('click',verifyAdminMfa);
-    document.getElementById('admin-mfa-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\\D/g,'').slice(0,6);});
+    document.getElementById('admin-mfa-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\D/g,'').slice(0,6);});
     document.getElementById('admin-refresh').addEventListener('click',()=>loadAll());
     document.getElementById('admin-logout').addEventListener('click',()=>{saveSession(null);showLogin();});
     document.getElementById('admin-user-filter').addEventListener('input',()=>loadOverview().catch(e=>toast(e.message)));
