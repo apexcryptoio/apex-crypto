@@ -223,7 +223,7 @@ APEX.sendAuthCode = async () => {
       const { error } = await authClient().auth.resetPasswordForEmail(email, { redirectTo: 'https://apex-crypto.apex-global.workers.dev/' });
       if (error) throw error;
     }
-    authMessage('If this email is eligible, a 6-digit verification code has been sent. Check your inbox.');
+    authMessage('If this email is eligible, a verification code has been sent. Check your inbox.');
     authCodeSeconds = 60;
     const tick = () => {
       if (!button) return;
@@ -250,7 +250,7 @@ APEX.submitAuth = async () => {
       await APEX.sendAuthCode();
       return;
     }
-    if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
+    if (!/^\d{6,8}$/.test(code)) { authMessage('Enter the 6–8 digit email verification code.'); return; }
     if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
   } else if (!password || password.length > 128) {
     authMessage('Enter your password (maximum 128 characters).'); return;
@@ -317,7 +317,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.addEventListener('click', () => APEX.setAuthMode(tab.dataset.authMode)));
   APEX.el('auth-send-code')?.addEventListener('click', APEX.sendAuthCode);
   APEX.el('auth-forgot')?.addEventListener('click', () => APEX.setAuthMode('reset'));
-  APEX.el('auth-code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
+  APEX.el('auth-code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 8); });
   APEX.el('account-button')?.addEventListener('click', () => APEX.state.session?.access_token ? APEX.openPage?.('profile') : APEX.showAuth('login'));
   try { if (APEX.state.session?.refresh_token) { if (APEX.state.session.expires_at && Date.now() >= (Number(APEX.state.session.expires_at) - 60) * 1000) await APEX.refreshSession(); if (APEX.state.session?.access_token) await APEX.loadAccount(); } }
   catch (error) { APEX.notify(`Account unavailable: ${error.message}`); }
