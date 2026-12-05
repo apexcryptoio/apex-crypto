@@ -1,0 +1,9 @@
+project_id = "kjymnlwddesbaoiywcaa"
+
+[auth]
+site_url = "https://apex-crypto.apex-global.workers.dev"
+additional_redirect_urls = [
+  "https://apex-crypto.apex-global.workers.dev",
+  "https://apex-crypto.apex-global.workers.dev/",
+  "https://apex-crypto.apex-global.workers.dev/**"
+]
