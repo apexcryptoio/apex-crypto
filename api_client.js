@@ -6,14 +6,32 @@ APEX.SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
 APEX.supabaseClient = window.supabase?.createClient?.(APEX.SUPABASE_URL, APEX.SUPABASE_KEY, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
 window.apexSupabase = APEX.supabaseClient;
 APEX.SESSION_KEY = 'apex.auth.session.v1';
-// Auth sessions are tab-scoped. Only non-secret idempotency metadata is persisted separately
-// so an uncertain funds request can safely be retried after a reload or tab close.
-APEX.idempotencyKey = (scope, payload) => {
+// Auth sessions are tab-scoped. Persist only a one-way SHA-256 fingerprint and
+// the idempotency key; never store withdrawal destinations or raw request payloads.
+APEX.idempotencyKey = async (scope, payload) => {
   const storageKey = 'apex.idempotency.' + scope;
-  const fingerprint = JSON.stringify(payload);
+  const serialized = JSON.stringify(payload);
+  let fingerprint;
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
+    fingerprint = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // If secure hashing is unavailable, do not persist any request details.
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+    return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+  }
   try {
     const prior = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (prior?.fingerprint === fingerprint && prior?.key) return prior.key;
+    if (prior?.key && prior?.fingerprint === fingerprint) return prior.key;
+    // Migrate an older record in-place, replacing its raw payload with the hash.
+    if (prior?.key && prior?.fingerprint === serialized) {
+      localStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: prior.key }));
+      return prior.key;
+    }
     const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -23,7 +41,12 @@ APEX.idempotencyKey = (scope, payload) => {
     localStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
     return key;
   } catch {
-    return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+    return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
   }
 };
 APEX.clearIdempotencyKey = scope => { try { localStorage.removeItem('apex.idempotency.' + scope); } catch {} };
