@@ -37,7 +37,7 @@
     if(!session?.refresh_token) return false;
     const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token}),cache:'no-store'});
     if(!response.ok){saveSession(null);return false;}
-    const data=await response.json(); saveSession({...data,user:session.user}); return true;
+    const data=await response.json(); saveSession({...data,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600),user:session.user}); return true;
   }
   async function api(path, options={}) {
     if(session?.expires_at && Date.now()>(Number(session.expires_at)-45)*1000) await refreshToken();
