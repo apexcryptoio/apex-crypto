@@ -31,9 +31,11 @@ APEX.refreshSession = async () => {
   refreshInFlight = (async () => {
     try {
       const next = await APEX.authRequest('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }) });
+      try { await authClient().auth.setSession(next); } catch {}
       APEX.setSession(next);
       return true;
     } catch {
+      try { await authClient().auth.signOut({ scope: 'local' }); } catch {}
       APEX.setSession(null); APEX.showAuth?.('login'); return false;
     }
   })();
@@ -85,7 +87,12 @@ APEX.loadAccount = async () => {
   const list = APEX.el('balances-list'); if (list) list.innerHTML = (data.balances?.length ? data.balances.map(row => `<div class="order-row"><span>${row.asset}</span><strong class="num">${APEX.format(row.available)}</strong></div>`).join('') : '<p class="muted">No funded balances. Initial USDT balance: 0.00.</p>');
   APEX.renderOrders?.(data); APEX.renderRequests?.(data); APEX.renderAdmin?.(data); APEX.renderAuth(); return data;
 };
-APEX.signOut = async () => { const token = APEX.state.session?.access_token; try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {} APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out'); };
+APEX.signOut = async () => {
+  const token = APEX.state.session?.access_token;
+  try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {}
+  try { await authClient().auth.signOut({ scope: 'local' }); } catch {}
+  APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out');
+};
 let authCodeTimer = null;
 let authCodeSeconds = 0;
 function authMessage(text) { const node = APEX.el('auth-message'); if (node) node.textContent = text; }
