@@ -151,6 +151,8 @@
     if (!root) return;
     if (page()?.classList.contains('open')) A.pageStack?.push?.({ key: page().dataset.key || 'profile', title: A.el('full-title')?.textContent || 'Personal center', html: root.innerHTML });
     else A.pageStack = [];
+    // Return moved deposit/withdraw forms to their hidden store before replacing the current page.
+    restoreAssetTool();
     const route = routesByKey.get(key);
     A.el('full-title').textContent = key === 'profile' ? l('Personal center','个人中心') : l(route?.[1] || key, route?.[2] || key);
     root.innerHTML = key === 'profile' ? profile() : submenu(key);
@@ -273,6 +275,7 @@
         A.el('full-title').textContent = previous.title;
         content().innerHTML = previous.html;
         page().dataset.key = previous.key;
+        mountAssetTool(previous.key);
         page().classList.add('open');
         page().setAttribute('aria-hidden','false');
         document.body.classList.add('apex-full-page-open');
