@@ -6,12 +6,13 @@ APEX.SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
 APEX.supabaseClient = window.supabase?.createClient?.(APEX.SUPABASE_URL, APEX.SUPABASE_KEY, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
 window.apexSupabase = APEX.supabaseClient;
 APEX.SESSION_KEY = 'apex.auth.session.v1';
-// Session data is tab-scoped; it is cleared when the browser tab/session ends.
+// Auth sessions are tab-scoped. Only non-secret idempotency metadata is persisted separately
+// so an uncertain funds request can safely be retried after a reload or tab close.
 APEX.idempotencyKey = (scope, payload) => {
   const storageKey = 'apex.idempotency.' + scope;
   const fingerprint = JSON.stringify(payload);
   try {
-    const prior = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+    const prior = JSON.parse(localStorage.getItem(storageKey) || 'null');
     if (prior?.fingerprint === fingerprint && prior?.key) return prior.key;
     const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
@@ -19,13 +20,13 @@ APEX.idempotencyKey = (scope, payload) => {
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
     const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
     const key = crypto.randomUUID ? crypto.randomUUID() : hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
-    sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
+    localStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
     return key;
   } catch {
     return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
   }
 };
-APEX.clearIdempotencyKey = scope => { try { sessionStorage.removeItem('apex.idempotency.' + scope); } catch {} };
+APEX.clearIdempotencyKey = scope => { try { localStorage.removeItem('apex.idempotency.' + scope); } catch {} };
 APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
 APEX.notify = message => { const toast = APEX.el('toast'); if (!toast) return; toast.textContent = message; toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2600); };
