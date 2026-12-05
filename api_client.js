@@ -67,6 +67,10 @@ APEX.signOut = async () => { const token = APEX.state.session?.access_token; try
 let authCodeTimer = null;
 let authCodeSeconds = 0;
 function authMessage(text) { const node = APEX.el('auth-message'); if (node) node.textContent = text; }
+function authClient() {
+  if (!window.apexSupabase?.auth) throw new Error('Secure authentication is temporarily unavailable. Please refresh and try again.');
+  return window.apexSupabase;
+}
 function authModeUI(mode) {
   APEX.authMode = mode;
   const register = mode === 'register', reset = mode === 'reset', login = mode === 'login';
@@ -77,8 +81,9 @@ function authModeUI(mode) {
   const passLabel = APEX.el('password-label');
   if (passLabel) passLabel.textContent = reset ? 'New password' : 'Password';
   const pass = APEX.el('auth-password');
-  if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 1 : 6; pass.required = true; pass.hidden = false; }
-  const hint = APEX.el('password-hint'); if (hint) { hint.hidden = reset; hint.textContent = login ? 'Enter the password you already use for this account.' : 'Choose a password with at least 6 characters.'; }
+  if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 0 : 6; pass.required = true; pass.hidden = false; pass.removeAttribute('maxlength'); }
+  const hint = APEX.el('password-hint');
+  if (hint) { hint.hidden = reset; hint.textContent = login ? 'Enter your account password.' : 'Choose a password with at least 6 characters.'; }
   const codeRow = APEX.el('auth-code-row'); if (codeRow) codeRow.hidden = login;
   const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
   const tabs = APEX.el('auth-tabs'); if (tabs) tabs.hidden = reset;
@@ -99,15 +104,18 @@ APEX.sendAuthCode = async () => {
   const button = APEX.el('auth-send-code'); if (button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = 'Sending…'; }
   try {
+    const supabase = authClient();
     if (mode === 'register') {
-      await APEX.authRequest('/auth/v1/otp', { method: 'POST', body: JSON.stringify({
-        email, create_user: true,
-        data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' }
-      }) });
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true, data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
+      });
+      if (error) throw error;
     } else {
-      await APEX.authRequest('/auth/v1/recover', { method: 'POST', body: JSON.stringify({ email }) });
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      if (error) throw error;
     }
-    authMessage('If this email can receive a code, check your inbox. You can request another code in 60 seconds.');
+    authMessage('If this email is eligible, a 6-digit verification code has been sent. Check your inbox.');
     authCodeSeconds = 60;
     const tick = () => {
       if (!button) return;
@@ -131,38 +139,36 @@ APEX.submitAuth = async () => {
   if (!APEX.validEmail(email)) { authMessage('Enter a valid email address.'); return; }
   if (registering || resetting) {
     if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
-    if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
-  } else if (!password || password.length > 128) {
-    authMessage('Enter your password (maximum 128 characters).'); return;
+    if (typeof password !== 'string' || password.length < 6) { authMessage('Password must be at least 6 characters.'); return; }
+  } else if (!password) {
+    authMessage('Enter your password.'); return;
   }
   const button = APEX.el('auth-submit'); button.disabled = true;
   try {
+    const supabase = authClient();
     if (registering || resetting) {
-      const verified = await APEX.authRequest('/auth/v1/verify', {
-        method: 'POST', body: JSON.stringify({ email, token: code, type: resetting ? 'recovery' : 'email' })
+      const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
+        email, token: code, type: resetting ? 'recovery' : 'email'
       });
-      const session = verified.session || verified;
-      if (!session.access_token || !session.refresh_token) throw new Error('Email verification did not create a secure session. Please request a new code.');
-      await APEX.authRequest('/auth/v1/user', {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ password })
-      });
+      if (verifyError) throw verifyError;
+      if (!verified?.session) throw new Error('Verification succeeded but no secure session was returned. Please request a new code.');
+      APEX.setSession(verified.session);
+      const { data: updated, error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
       if (resetting) {
-        await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+        await supabase.auth.signOut();
         APEX.setSession(null);
         authModeUI('login');
         authMessage('Password reset successfully. Sign in with your new password.');
         return;
       }
-      APEX.setSession(session);
+      const { data: current } = await supabase.auth.getSession();
+      APEX.setSession(current?.session || verified.session);
     } else {
-      const data = await APEX.authRequest('/auth/v1/token?grant_type=password', {
-        method: 'POST', body: JSON.stringify({ email, password })
-      });
-      const session = data.session || data;
-      if (!session.access_token || !session.refresh_token) throw new Error('Supabase did not return a persistent session.');
-      APEX.setSession(session);
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data?.session) throw new Error('Supabase did not return a secure session.');
+      APEX.setSession(data.session);
     }
     APEX.el('auth-dialog').close();
     try {
