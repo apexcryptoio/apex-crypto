@@ -78,7 +78,7 @@ function authModeUI(mode) {
   if (passLabel) passLabel.textContent = reset ? 'New password' : 'Password';
   const pass = APEX.el('auth-password');
   if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 1 : 6; pass.required = true; pass.hidden = false; }
-  const hint = APEX.el('password-hint'); if (hint) hint.hidden = reset;
+  const hint = APEX.el('password-hint'); if (hint) { hint.hidden = reset; hint.textContent = login ? 'Enter the password you already use for this account.' : 'Choose a password with at least 6 characters.'; }
   const codeRow = APEX.el('auth-code-row'); if (codeRow) codeRow.hidden = login;
   const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
   const tabs = APEX.el('auth-tabs'); if (tabs) tabs.hidden = reset;
@@ -184,7 +184,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.addEventListener('click', () => APEX.setAuthMode(tab.dataset.authMode)));
   APEX.el('auth-send-code')?.addEventListener('click', APEX.sendAuthCode);
   APEX.el('auth-forgot')?.addEventListener('click', () => APEX.setAuthMode('reset'));
-  APEX.el('auth-code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\\D/g, '').slice(0, 6); });
+  APEX.el('auth-code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
   APEX.el('account-button')?.addEventListener('click', () => APEX.state.session?.access_token ? APEX.openPage?.('profile') : APEX.showAuth('login'));
   try { if (APEX.state.session?.refresh_token) { if (APEX.state.session.expires_at && Date.now() >= (Number(APEX.state.session.expires_at) - 60) * 1000) await APEX.refreshSession(); if (APEX.state.session?.access_token) await APEX.loadAccount(); } }
   catch (error) { APEX.notify(`Account unavailable: ${error.message}`); }
