@@ -13,7 +13,7 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const privilegedClient = serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } }) : null;
-const origins = (process.env.CORS_ORIGINS || 'https://apex-crypto.apex-global.workers.dev').split(',').map(x => x.trim()).filter(Boolean);
+const origins = [...new Set(['https://apex-crypto.apex-global.workers.dev', ...(process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean)])];
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({ origin(origin, cb) { if (!origin || origins.includes(origin)) return cb(null, true); cb(new Error('Origin is not allowed by CORS')); }, allowedHeaders: ['Authorization', 'Content-Type'], methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], optionsSuccessStatus: 204 }));
