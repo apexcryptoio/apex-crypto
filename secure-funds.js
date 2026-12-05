@@ -41,7 +41,7 @@
       const fee = Number(quote.feeAmount), gross = Number(amount);
       if (gross <= fee) { A.notify(`Amount must exceed estimated network fee ${quote.feeAmount} ${asset} (USD ${quote.feeUsd})`); return; }
       const requestPayload = { asset, network, amount, destination };
-      const idempotencyKey = A.idempotencyKey('withdrawal', requestPayload);
+      const idempotencyKey = await A.idempotencyKey('withdrawal', requestPayload);
       const result = await A.api('/api/withdrawals', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify({ ...requestPayload, password }) });
       A.clearIdempotencyKey('withdrawal');
       A.notify(`Withdrawal submitted. Estimated fee ${result.fee.amount} ${asset} (USD ${result.fee.usd}); net payout ${result.payoutAmount} ${asset}.`);
