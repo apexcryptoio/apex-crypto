@@ -77,7 +77,7 @@ function authModeUI(mode) {
   const passLabel = APEX.el('password-label');
   if (passLabel) passLabel.textContent = reset ? 'New password' : 'Password';
   const pass = APEX.el('auth-password');
-  if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 1 : 6; pass.required = !reset; pass.hidden = reset; }
+  if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 1 : 6; pass.required = true; pass.hidden = false; }
   const hint = APEX.el('password-hint'); if (hint) hint.hidden = reset;
   const codeRow = APEX.el('auth-code-row'); if (codeRow) codeRow.hidden = login;
   const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
@@ -180,7 +180,11 @@ APEX.submitAuth = async () => {
 };
 window.addEventListener('DOMContentLoaded', async () => {
   try { APEX.state.session = JSON.parse(localStorage.getItem(APEX.SESSION_KEY) || 'null'); } catch { APEX.state.session = null; }
-  APEX.renderAuth(); APEX.el('auth-form')?.addEventListener('submit', event => { event.preventDefault(); APEX.submitAuth(); });
+  APEX.renderAuth(); APEX.setAuthMode('login'); APEX.el('auth-form')?.addEventListener('submit', event => { event.preventDefault(); APEX.submitAuth(); });
+  document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.addEventListener('click', () => APEX.setAuthMode(tab.dataset.authMode)));
+  APEX.el('auth-send-code')?.addEventListener('click', APEX.sendAuthCode);
+  APEX.el('auth-forgot')?.addEventListener('click', () => APEX.setAuthMode('reset'));
+  APEX.el('auth-code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\\D/g, '').slice(0, 6); });
   APEX.el('account-button')?.addEventListener('click', () => APEX.state.session?.access_token ? APEX.openPage?.('profile') : APEX.showAuth('login'));
   try { if (APEX.state.session?.refresh_token) { if (APEX.state.session.expires_at && Date.now() >= (Number(APEX.state.session.expires_at) - 60) * 1000) await APEX.refreshSession(); if (APEX.state.session?.access_token) await APEX.loadAccount(); } }
   catch (error) { APEX.notify(`Account unavailable: ${error.message}`); }
