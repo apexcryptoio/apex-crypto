@@ -16,13 +16,23 @@ APEX.authRequest = async (path, options = {}) => {
   const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.msg || data.message || data.error_description || `Auth request failed (${response.status})`); return data;
 };
 APEX.backendAuth = async (action, payload) => {
-  const response = await fetch(`${APEX.API}/api/auth/${action}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(payload), cache: 'no-store'
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Authentication service failed (${response.status})`);
-  return data;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`${APEX.API}/api/auth/${action}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload), cache: 'no-store', signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Authentication service failed (${response.status})`);
+    return data;
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('The APEX authentication server timed out. Please try again.');
+    if (error instanceof TypeError) throw new Error('Cannot reach the APEX authentication server. Check the connection or try again shortly.');
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 };
 let refreshInFlight = null;
 APEX.refreshSession = async () => {
@@ -179,12 +189,20 @@ APEX.submitAuth = async () => {
   const registering = mode === 'register', resetting = mode === 'reset';
   if (!APEX.validEmail(email)) { authMessage('Enter a valid email address.'); return; }
   if (registering || resetting) {
-    if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
+    if (registering && (!/^\\d{6}$/.test(code) || APEX.pendingSignupEmail !== email)) {
+      await APEX.sendAuthCode();
+      return;
+    }
+    if (!/^\\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
     if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
   } else if (!password || password.length > 128) {
     authMessage('Enter your password (maximum 128 characters).'); return;
   }
-  const button = APEX.el('auth-submit'); button.disabled = true;
+  const button = APEX.el('auth-submit');
+  const originalButtonText = button.textContent;
+  button.disabled = true;
+  button.textContent = registering ? 'Verifying…' : resetting ? 'Resetting…' : 'Signing in…';
+  authMessage(registering ? 'Verifying your email code…' : resetting ? 'Updating your password…' : 'Signing in securely…');
   try {
     let session;
     if (registering) {
@@ -227,6 +245,7 @@ APEX.submitAuth = async () => {
     authMessage(error.message || 'Authentication failed. Please try again.');
   } finally {
     button.disabled = false;
+    button.textContent = originalButtonText;
   }
 };
 window.addEventListener('DOMContentLoaded', async () => {
