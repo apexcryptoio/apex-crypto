@@ -81,7 +81,7 @@
 
   A.updateTradeMarket = async () => {
     const symbol=A.state.selected.replace('/',''), market=A.state.markets.find(m=>m.symbol===symbol);
-    A.el('trade-symbol').textContent=A.state.selected;
+    A.el('trade-symbol').textContent='APEX order pair · '+A.state.selected;
     A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
     if(market&&!A.el('order-price').value) A.el('order-price').value=market.price;
     const asksEl=A.el('asks'), bidsEl=A.el('bids'), externalEl=A.el('external-depth');
