@@ -42,7 +42,7 @@ async function api(path, options = {}, retried = false) {
 async function submitAuth() {
   const email = el('auth-email').value.trim().toLowerCase(), password = el('auth-password').value;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { el('auth-message').textContent = 'Enter a valid email address.'; return; }
-  if (password.length < 10) { el('auth-message').textContent = 'Password must be at least 10 characters.'; return; }
+  if (!password || password.length > 128 || (state.mode === 'register' && password.length < 6)) { el('auth-message').textContent = state.mode === 'register' ? 'Password must be 6–128 characters.' : 'Enter your password (maximum 128 characters).'; return; }
   const button = el('auth-submit'); button.disabled = true;
   try {
     if (state.mode === 'register') {
