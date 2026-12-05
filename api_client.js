@@ -64,33 +64,106 @@ APEX.loadAccount = async () => {
   APEX.renderOrders?.(data); APEX.renderRequests?.(data); APEX.renderAdmin?.(data); APEX.renderAuth(); return data;
 };
 APEX.signOut = async () => { const token = APEX.state.session?.access_token; try { if (token) await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } catch {} APEX.setSession(null); APEX.state.account = null; APEX.showAuth('login'); APEX.notify('Signed out'); };
+let authCodeTimer = null;
+let authCodeSeconds = 0;
+function authMessage(text) { const node = APEX.el('auth-message'); if (node) node.textContent = text; }
+function authModeUI(mode) {
+  APEX.authMode = mode;
+  const register = mode === 'register', reset = mode === 'reset', login = mode === 'login';
+  const title = APEX.el('auth-title');
+  if (title) title.textContent = reset ? 'Reset password' : register ? 'Create account' : 'Sign in';
+  const submit = APEX.el('auth-submit');
+  if (submit) submit.textContent = reset ? 'Reset password' : register ? 'Create account' : 'Sign in';
+  const passLabel = APEX.el('password-label');
+  if (passLabel) passLabel.textContent = reset ? 'New password' : 'Password';
+  const pass = APEX.el('auth-password');
+  if (pass) { pass.autocomplete = login ? 'current-password' : 'new-password'; pass.minLength = login ? 1 : 6; pass.required = !reset; pass.hidden = reset; }
+  const hint = APEX.el('password-hint'); if (hint) hint.hidden = reset;
+  const codeRow = APEX.el('auth-code-row'); if (codeRow) codeRow.hidden = login;
+  const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
+  const tabs = APEX.el('auth-tabs'); if (tabs) tabs.hidden = reset;
+  const agreement = APEX.el('auth-agreement'); if (agreement) agreement.hidden = !register;
+  const code = APEX.el('auth-code'); if (code) { code.required = !login; code.value = ''; }
+  document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.classList.toggle('active', tab.dataset.authMode === mode));
+  if (authCodeTimer) { clearInterval(authCodeTimer); authCodeTimer = null; }
+  authCodeSeconds = 0;
+  const send = APEX.el('auth-send-code'); if (send) { send.disabled = false; send.textContent = 'Send Code'; }
+  authMessage('');
+}
+APEX.setAuthMode = authModeUI;
+APEX.sendAuthCode = async () => {
+  const mode = APEX.authMode;
+  if (!['register','reset'].includes(mode)) return;
+  const email = APEX.el('auth-email').value.trim().toLowerCase();
+  if (!APEX.validEmail(email)) { authMessage('Enter a valid email address first.'); APEX.el('auth-email').focus(); return; }
+  const button = APEX.el('auth-send-code'); if (button?.disabled) return;
+  if (button) { button.disabled = true; button.textContent = 'Sending…'; }
+  try {
+    if (mode === 'register') {
+      await APEX.authRequest('/auth/v1/otp', { method: 'POST', body: JSON.stringify({
+        email, create_user: true,
+        data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' }
+      }) });
+    } else {
+      await APEX.authRequest('/auth/v1/recover', { method: 'POST', body: JSON.stringify({ email }) });
+    }
+    authMessage('If this email can receive a code, check your inbox. You can request another code in 60 seconds.');
+    authCodeSeconds = 60;
+    const tick = () => {
+      if (!button) return;
+      button.textContent = authCodeSeconds > 0 ? `Resend in ${authCodeSeconds}s` : 'Send Code';
+      button.disabled = authCodeSeconds > 0;
+      if (authCodeSeconds <= 0 && authCodeTimer) { clearInterval(authCodeTimer); authCodeTimer = null; }
+      authCodeSeconds--;
+    };
+    tick(); authCodeTimer = setInterval(tick, 1000);
+  } catch (error) {
+    if (button) { button.disabled = false; button.textContent = 'Send Code'; }
+    authMessage(error.message || 'Unable to send the verification code.');
+  }
+};
 APEX.submitAuth = async () => {
-  const email = APEX.el('auth-email').value.trim().toLowerCase(), password = APEX.el('auth-password').value, message = APEX.el('auth-message');
-  const registering = APEX.authMode === 'register';
-  if (!APEX.validEmail(email)) { message.textContent = 'Enter a valid email address.'; return; }
-  if (!password || password.length > 128 || (registering && password.length < 10)) {
-    message.textContent = registering
-      ? 'Registration password must be 10–128 characters.'
-      : 'Enter your existing password (maximum 128 characters).';
-    return;
+  const email = APEX.el('auth-email').value.trim().toLowerCase();
+  const password = APEX.el('auth-password').value;
+  const code = APEX.el('auth-code')?.value.trim() || '';
+  const mode = APEX.authMode || 'login';
+  const registering = mode === 'register', resetting = mode === 'reset';
+  if (!APEX.validEmail(email)) { authMessage('Enter a valid email address.'); return; }
+  if (registering || resetting) {
+    if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
+    if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
+  } else if (!password || password.length > 128) {
+    authMessage('Enter your password (maximum 128 characters).'); return;
   }
   const button = APEX.el('auth-submit'); button.disabled = true;
   try {
-    // Authenticate directly with Supabase so a sleeping/misconfigured Render API
-    // cannot block account creation or sign-in.
-    const path = registering ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
-    const body = registering
-      ? { email, password, data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
-      : { email, password };
-    const data = await APEX.authRequest(path, { method: 'POST', body: JSON.stringify(body) });
-    const session = data.session || data;
-    if (registering && (!session.access_token || !session.refresh_token)) {
-      message.textContent = 'Account created. Verify your email, then sign in.';
-      APEX.setAuthMode('login');
-      return;
+    if (registering || resetting) {
+      const verified = await APEX.authRequest('/auth/v1/verify', {
+        method: 'POST', body: JSON.stringify({ email, token: code, type: resetting ? 'recovery' : 'email' })
+      });
+      const session = verified.session || verified;
+      if (!session.access_token || !session.refresh_token) throw new Error('Email verification did not create a secure session. Please request a new code.');
+      await APEX.authRequest('/auth/v1/user', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ password })
+      });
+      if (resetting) {
+        await APEX.authRequest('/auth/v1/logout', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+        APEX.setSession(null);
+        authModeUI('login');
+        authMessage('Password reset successfully. Sign in with your new password.');
+        return;
+      }
+      APEX.setSession(session);
+    } else {
+      const data = await APEX.authRequest('/auth/v1/token?grant_type=password', {
+        method: 'POST', body: JSON.stringify({ email, password })
+      });
+      const session = data.session || data;
+      if (!session.access_token || !session.refresh_token) throw new Error('Supabase did not return a persistent session.');
+      APEX.setSession(session);
     }
-    if (!session.access_token || !session.refresh_token) throw new Error('Supabase did not return a persistent session.');
-    APEX.setSession(session);
     APEX.el('auth-dialog').close();
     try {
       await APEX.loadAccount();
@@ -100,7 +173,7 @@ APEX.submitAuth = async () => {
       console.error('Account data service unavailable:', accountError);
     }
   } catch (error) {
-    message.textContent = error.message || 'Authentication failed. Please try again.';
+    authMessage(error.message || 'Authentication failed. Please try again.');
   } finally {
     button.disabled = false;
   }
