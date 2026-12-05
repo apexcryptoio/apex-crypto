@@ -120,9 +120,17 @@ APEX.api = async (path, options = {}, retried = false) => {
 };
 APEX.showAuth = mode => { const dialog = APEX.el('auth-dialog'); if (dialog && !dialog.open) dialog.showModal(); if (mode) APEX.setAuthMode?.(mode); };
 APEX.format = (value, max = 8) => { const n = Number(value); return Number.isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: max }) : '0.00'; };
+APEX.getAvatarUrl = async path => {
+  if (!path || !APEX.state.session?.access_token) return '';
+  try {
+    const { data, error } = await authClient().storage.from('avatars').createSignedUrl(path, 3600);
+    if (error) return '';
+    return data?.signedUrl || '';
+  } catch { return ''; }
+};
 APEX.renderAuth = () => {
   const session = APEX.state.session, signed = Boolean(session?.access_token);
-  const button = APEX.el('account-button'); if (button) { const path = APEX.state.account?.profile?.avatar_path; const hasAvatar = Boolean(path && APEX.SUPABASE_URL); button.dataset.hasAvatar = hasAvatar ? 'true' : 'false'; if (hasAvatar) { const img = document.createElement('img'); img.src = APEX.SUPABASE_URL + '/storage/v1/object/public/avatars/' + String(path).split('/').map(encodeURIComponent).join('/') + '?v=' + Date.now(); img.alt = ''; button.replaceChildren(img); } else button.textContent = signed ? String(session.user?.email || 'A').charAt(0).toUpperCase() : 'A'; button.setAttribute('aria-label', document.documentElement.lang === 'zh-CN' ? '个人中心' : 'Account'); button.title = document.documentElement.lang === 'zh-CN' ? '个人中心' : 'Account'; }
+  const button = APEX.el('account-button'); if (button) { const path = APEX.state.account?.profile?.avatar_path; const hasAvatar = Boolean(path && APEX.SUPABASE_URL); button.dataset.hasAvatar = hasAvatar ? 'true' : 'false'; if (hasAvatar) { const img = document.createElement('img'); img.alt = ''; button.dataset.avatarPath = path; button.replaceChildren(img); APEX.getAvatarUrl(path).then(url => { if (button.dataset.avatarPath === path && url) img.src = url; else if (button.dataset.avatarPath === path && !url) { button.textContent = signed ? String(session.user?.email || 'A').charAt(0).toUpperCase() : 'A'; } }); } else { delete button.dataset.avatarPath; button.textContent = signed ? String(session.user?.email || 'A').charAt(0).toUpperCase() : 'A'; } button.setAttribute('aria-label', document.documentElement.lang === 'zh-CN' ? '个人中心' : 'Account'); button.title = document.documentElement.lang === 'zh-CN' ? '个人中心' : 'Account'; }
   const label = APEX.el('account-label'); if (label) label.textContent = signed ? (session.user?.email || (document.documentElement.lang === 'zh-CN' ? '账户已验证' : 'Account verified by server')) : (document.documentElement.lang === 'zh-CN' ? '登录后查看账户信息' : 'Sign in to view your account');
   const orderButton = APEX.el('place-order'); if (orderButton) orderButton.textContent = document.documentElement.lang === 'zh-CN' ? (signed ? '提交限价委托' : '登录后下单') : (signed ? 'Place limit order' : 'Sign in to place order');
 };
@@ -206,7 +214,7 @@ APEX.sendAuthCode = async () => {
         await APEX.backendAuth('resend', { email });
       } else {
         const password = APEX.el('auth-password').value;
-        if (typeof password !== 'string' || password.length < 8 || password.length > 128) throw new Error('Password must be 8–128 characters.');
+        if (typeof password !== 'string' || password.length < 6 || password.length > 128) throw new Error('Password must be 6–128 characters.');
         const result = await APEX.backendAuth('register', { email, password });
         if (result.session?.access_token) {
           APEX.setSession(result.session);
