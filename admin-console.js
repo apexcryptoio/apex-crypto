@@ -9,6 +9,8 @@
   let session = null;
   let busy = false;
   let refreshPromise = null;
+  let pendingMfa = null;
+  let adminAuthClient = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = value => Number(value || 0).toLocaleString(undefined, {maximumFractionDigits: 8});
   const readSession = () => { try { session = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch { session = null; } };
@@ -19,6 +21,17 @@
       <section id="admin-login" class="admin-login" hidden>
         <div class="admin-login-card"><div class="admin-lock">◆</div><p class="admin-eyebrow">RESTRICTED AREA</p><h1>APEX 管理员控制台</h1><p class="admin-muted">仅限授权管理员使用</p>
           <form id="admin-login-form"><label for="admin-email">管理员邮箱</label><input id="admin-email" type="email" autocomplete="username" value="apex2021690@gmail.com" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="admin-primary" id="admin-login-button" type="submit">安全登录</button><p id="admin-login-message" class="admin-message" aria-live="polite"></p></form>
+          <section id="admin-mfa-panel" hidden>
+            <p class="admin-eyebrow">MULTI-FACTOR SECURITY</p>
+            <h2>管理员双重验证</h2>
+            <p id="admin-mfa-instructions" class="admin-muted">请使用验证器应用完成验证。</p>
+            <img id="admin-mfa-qr" alt="Authenticator enrollment QR code" hidden style="display:block;max-width:220px;width:100%;margin:16px auto;background:#fff;padding:10px;border-radius:10px">
+            <p id="admin-mfa-secret" class="admin-muted" hidden></p>
+            <label for="admin-mfa-code">6 位验证器动态码</label>
+            <input id="admin-mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000">
+            <button class="admin-primary" id="admin-mfa-verify" type="button">验证并继续</button>
+            <p id="admin-mfa-message" class="admin-message" aria-live="polite"></p>
+          </section>
         </div>
       </section>
       <section id="admin-dashboard" hidden>
@@ -32,8 +45,102 @@
       <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
     </main>`;
   function toast(message) { const node=document.getElementById('admin-toast'); if(!node)return; node.textContent=message; node.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove('show'),3200); }
-  function showLogin(message='') { document.getElementById('admin-login').hidden=false; document.getElementById('admin-dashboard').hidden=true; document.getElementById('admin-login-message').textContent=message; }
-  function showDashboard() { document.getElementById('admin-login').hidden=true; document.getElementById('admin-dashboard').hidden=false; document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator'; }
+  function showLogin(message='') {
+    document.getElementById('admin-login').hidden=false;
+    document.getElementById('admin-dashboard').hidden=true;
+    document.getElementById('admin-login-form').hidden=false;
+    document.getElementById('admin-mfa-panel').hidden=true;
+    document.getElementById('admin-login-message').textContent=message;
+    pendingMfa=null;
+  }
+  function showMfaPanel(instructions, qrCode='', secret='') {
+    document.getElementById('admin-login-form').hidden=true;
+    document.getElementById('admin-mfa-panel').hidden=false;
+    document.getElementById('admin-mfa-instructions').textContent=instructions;
+    const qr=document.getElementById('admin-mfa-qr');
+    qr.hidden=!qrCode;
+    if(qrCode) qr.src=qrCode;
+    const secretNode=document.getElementById('admin-mfa-secret');
+    secretNode.hidden=!secret;
+    secretNode.textContent=secret ? '无法扫描时可手动输入密钥：'+secret : '';
+    document.getElementById('admin-mfa-code').value='';
+    document.getElementById('admin-mfa-message').textContent='';
+  }
+  function showDashboard() {
+    document.getElementById('admin-login').hidden=true;
+    document.getElementById('admin-dashboard').hidden=false;
+    document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator';
+  }
+  function getAdminAuthClient() {
+    if(!window.supabase?.createClient) throw new Error('安全验证组件尚未加载，请刷新页面重试');
+    if(!adminAuthClient) adminAuthClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    return adminAuthClient;
+  }
+  async function finishAdminLogin(nextSession) {
+    session=nextSession;
+    const check=await fetch(API+'/api/admin/overview',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+    const result=await check.json().catch(()=>({error:'管理员权限验证失败'}));
+    if(!check.ok) throw new Error(result.error||'管理员权限验证失败');
+    saveSession(session);
+    pendingMfa=null;
+    showDashboard();
+    await loadAll();
+  }
+  async function beginAdminMfa(initialSession) {
+    const supabase=getAdminAuthClient();
+    const {error:setError}=await supabase.auth.setSession({access_token:initialSession.access_token,refresh_token:initialSession.refresh_token});
+    if(setError) throw setError;
+    const {data:aal,error:aalError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(aalError) throw aalError;
+    if(aal?.currentLevel==='aal2') {
+      const {data:current}=await supabase.auth.getSession();
+      return finishAdminLogin(current.session||initialSession);
+    }
+    const {data:factors,error:listError}=await supabase.auth.mfa.listFactors();
+    if(listError) throw listError;
+    const verified=(factors?.totp||[]).find(f=>f.status==='verified');
+    let factorId,qrCode='',secret='',instructions;
+    if(verified) {
+      factorId=verified.id;
+      instructions='请输入验证器应用中 APEX 管理员账户当前显示的 6 位动态码。';
+    } else {
+      for(const factor of (factors?.totp||[]).filter(f=>f.status==='unverified')) {
+        await supabase.auth.mfa.unenroll({factorId:factor.id});
+      }
+      const {data:enrolled,error:enrollError}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'APEX Administrator'});
+      if(enrollError) throw enrollError;
+      factorId=enrolled.id;
+      qrCode=enrolled.totp?.qr_code||'';
+      secret=enrolled.totp?.secret||'';
+      instructions='首次启用：请用 Google Authenticator、Authy 或其他 TOTP 验证器扫描二维码，然后输入应用生成的 6 位动态码。请妥善保管密钥，并另行设置备用验证器。';
+    }
+    const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId});
+    if(challengeError) throw challengeError;
+    pendingMfa={supabase,factorId,challengeId:challenge.id,initialSession};
+    showMfaPanel(instructions,qrCode,secret);
+  }
+  async function verifyAdminMfa() {
+    if(busy||!pendingMfa)return;
+    const code=document.getElementById('admin-mfa-code').value.trim();
+    const message=document.getElementById('admin-mfa-message');
+    if(!/^\\d{6}$/.test(code)){message.textContent='请输入完整的 6 位动态码。';return;}
+    busy=true;
+    const button=document.getElementById('admin-mfa-verify');
+    button.disabled=true;button.textContent='正在验证…';
+    try {
+      const {error}=await pendingMfa.supabase.auth.mfa.verify({factorId:pendingMfa.factorId,challengeId:pendingMfa.challengeId,code});
+      if(error)throw error;
+      const {data:current,error:sessionError}=await pendingMfa.supabase.auth.getSession();
+      if(sessionError||!current?.session)throw sessionError||new Error('验证后未能取得安全会话');
+      const {data:aal,error:aalError}=await pendingMfa.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(aalError||aal?.currentLevel!=='aal2')throw aalError||new Error('双重验证尚未生效，请重试');
+      await finishAdminLogin(current.session);
+    } catch(error) {
+      message.textContent=error.message||'动态码验证失败，请重试。';
+    } finally {
+      busy=false;button.disabled=false;button.textContent='验证并继续';
+    }
+  }
   async function refreshToken() {
     if(refreshPromise) return refreshPromise;
     if(!session?.refresh_token) return false;
@@ -63,13 +170,14 @@
       const response=await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),cache:'no-store'});
       const data=await response.json().catch(()=>({error:'登录服务暂不可用'}));
       if(!response.ok || !data.session) throw new Error(data.error||'邮箱或密码错误');
-      session={...data.session,user:data.user}; 
-      const check=await fetch(API+'/api/admin/overview',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
-      const result=await check.json().catch(()=>({error:'管理员权限验证失败'}));
-      if(!check.ok) throw new Error(result.error||'管理员权限验证失败');
-      saveSession(session); showDashboard(); await loadAll();
-    } catch(error) { saveSession(null); showLogin(error.message); }
-    finally { busy=false; button.disabled=false; button.textContent='安全登录'; document.getElementById('admin-password').value=''; }
+      session={...data.session,user:data.user};
+      await beginAdminMfa(session);
+    } catch(error) {
+      saveSession(null);
+      showLogin(error.message||'管理员登录失败');
+    } finally {
+      busy=false;button.disabled=false;button.textContent='安全登录';document.getElementById('admin-password').value='';
+    }
   }
   async function loadOverview() {
     const data=await api('/api/admin/overview');
@@ -134,6 +242,8 @@
     const css=document.createElement('link');css.rel='stylesheet';css.href='./admin-console.css';document.head.appendChild(css);
     document.body.innerHTML=rootMarkup;
     document.getElementById('admin-login-form').addEventListener('submit',login);
+    document.getElementById('admin-mfa-verify').addEventListener('click',verifyAdminMfa);
+    document.getElementById('admin-mfa-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\\D/g,'').slice(0,6);});
     document.getElementById('admin-refresh').addEventListener('click',()=>loadAll());
     document.getElementById('admin-logout').addEventListener('click',()=>{saveSession(null);showLogin();});
     document.getElementById('admin-user-filter').addEventListener('input',()=>loadOverview().catch(e=>toast(e.message)));

@@ -36,6 +36,12 @@ async function requireAdmin(req, res, next) {
   const { data, error } = await req.db.from('profiles').select('id,email,role').eq('id', req.user.id).maybeSingle();
   if (error) return rpcError(res, error);
   if (!data || String(data.email || '').toLowerCase() !== email || data.role !== 'admin') return sendError(res, 403, 'Administrator role is not assigned to this account');
+  try {
+    const { data: assurance, error: assuranceError } = await req.db.auth.mfa.getAuthenticatorAssuranceLevel(req.authToken);
+    if (assuranceError || assurance?.currentLevel !== 'aal2') return sendError(res, 403, 'Administrator MFA verification is required');
+  } catch {
+    return sendError(res, 403, 'Administrator MFA verification is required');
+  }
   if (!privilegedClient) return sendError(res, 503, 'Secure administrator data access is not configured');
   req.adminProfile = data;
   return next();
@@ -45,7 +51,7 @@ async function requireAuth(req, res, next) {
   if (!match) return sendError(res, 401, 'Authorization: Bearer token is required');
   const { data, error } = await authClient.auth.getUser(match[1].trim());
   if (error || !data?.user) return sendError(res, 401, 'Invalid or expired session token');
-  req.user = data.user; req.db = client(match[1].trim()); return next();
+  req.user = data.user; req.authToken = match[1].trim(); req.db = client(req.authToken); return next();
 }
 function rpcError(res, error) {
   const message = error?.message || 'Database operation failed';
