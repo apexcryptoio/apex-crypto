@@ -16,7 +16,7 @@ const privilegedClient = serviceRoleKey ? createClient(supabaseUrl, serviceRoleK
 const origins = [...new Set(['https://apex-crypto.apex-global.workers.dev', ...(process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean)])];
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin(origin, cb) { if (!origin || origins.includes(origin)) return cb(null, true); cb(new Error('Origin is not allowed by CORS')); }, allowedHeaders: ['Authorization', 'Content-Type'], methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], optionsSuccessStatus: 204 }));
+app.use(cors({ origin(origin, cb) { if (!origin || origins.includes(origin)) return cb(null, true); cb(new Error('Origin is not allowed by CORS')); }, allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'], methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], optionsSuccessStatus: 204 }));
 app.use(express.json({ limit: '32kb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60_000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false }));
@@ -220,6 +220,8 @@ app.get('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
   if (error) return rpcError(res, error); return res.json({ withdrawals: data });
 }));
 app.post('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
+  const idempotencyKey = req.get('Idempotency-Key');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey || '')) return sendError(res, 400, 'A valid Idempotency-Key header is required');
   if (required(req.body, ['asset', 'network', 'amount', 'destination', 'password']).length || !validAmount(req.body.amount) || typeof req.body.destination !== 'string' || req.body.destination.trim().length < 8 || req.body.destination.length > 200) return sendError(res, 400, 'Asset, network, amount, destination, and password are required');
   const asset = String(req.body.asset).toUpperCase();
   if (!/^[A-Z0-9]{2,12}$/.test(asset)) return sendError(res, 400, 'Invalid asset');
@@ -232,22 +234,24 @@ app.post('/api/withdrawals', requireAuth, asyncRoute(async (req, res) => {
   const payout = (gross - fee).toFixed(18).replace(/0+$/, '').replace(/\.$/, '');
   // Withdrawal reservation is a privileged server-only RPC. Never expose the service-role key to the browser.
   if (!privilegedClient) return sendError(res, 503, 'Secure withdrawal processing is not configured on the API server');
-  const { data, error } = await privilegedClient.rpc('request_withdrawal_secure', {
+  const { data, error } = await privilegedClient.rpc('request_withdrawal_secure_idempotent', {
     p_user_id: req.user.id, p_asset: asset, p_network: quote.network,
     p_amount: req.body.amount, p_fee_amount: quote.feeAmount,
-    p_payout_amount: payout, p_destination: destination
+    p_payout_amount: payout, p_destination: destination, p_idempotency_key: idempotencyKey
   });
   if (error) return rpcError(res, error);
   return res.status(201).json({ withdrawal: data, fee: { asset, amount: quote.feeAmount, usd: quote.feeUsd, priceUsd: quote.assetPriceUsd }, payoutAmount: payout, message: 'Withdrawal is frozen for independent review. This API does not broadcast an on-chain transaction.' });
 }));
 app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
+  const idempotencyKey = req.get('Idempotency-Key');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey || '')) return sendError(res, 400, 'A valid Idempotency-Key header is required');
   const txHashValue = req.body.tx_hash ?? req.body.txHash;
   if (required({ ...req.body, txHash: txHashValue }, ['asset', 'network', 'amount', 'txHash']).length || !validAmount(req.body.amount)) return sendError(res, 400, 'Asset, network, amount, and transaction hash are required');
   const asset = String(req.body.asset).toUpperCase(), network = normalizeNetwork(req.body.network), txHash = String(txHashValue).trim().toLowerCase();
   const supportedNetworks = { USDT: ['TRC20', 'ERC20', 'BEP20'], USDC: ['ERC20', 'BEP20'], ETH: ['ERC20'], BTC: ['BTC'] };
   const validHash = ['ERC20', 'BEP20'].includes(network) ? /^0x[a-f0-9]{64}$/.test(txHash) : /^[a-f0-9]{64}$/.test(txHash);
   if (!supportedNetworks[asset]?.includes(network) || !validHash) return sendError(res, 400, 'Asset, network, or transaction hash format is invalid');
-  const { data, error } = await req.db.rpc('submit_deposit', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash });
+  const { data, error } = await req.db.rpc('submit_deposit_idempotent', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash, p_idempotency_key: idempotencyKey });
   if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted for independent verification; no balance is credited on submission.' });
 }));
 app.get('/api/admin/requests/pending', requireAuth, asyncRoute(async (req, res) => {

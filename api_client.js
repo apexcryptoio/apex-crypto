@@ -6,10 +6,30 @@ APEX.SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
 APEX.supabaseClient = window.supabase?.createClient?.(APEX.SUPABASE_URL, APEX.SUPABASE_KEY, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
 window.apexSupabase = APEX.supabaseClient;
 APEX.SESSION_KEY = 'apex.auth.session.v1';
+// Session data is tab-scoped; it is cleared when the browser tab/session ends.
+APEX.idempotencyKey = (scope, payload) => {
+  const storageKey = 'apex.idempotency.' + scope;
+  const fingerprint = JSON.stringify(payload);
+  try {
+    const prior = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+    if (prior?.fingerprint === fingerprint && prior?.key) return prior.key;
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+    const key = crypto.randomUUID ? crypto.randomUUID() : hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+    sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
+    return key;
+  } catch {
+    return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+  }
+};
+APEX.clearIdempotencyKey = scope => { try { sessionStorage.removeItem('apex.idempotency.' + scope); } catch {} };
 APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
 APEX.notify = message => { const toast = APEX.el('toast'); if (!toast) return; toast.textContent = message; toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2600); };
-APEX.setSession = session => { APEX.state.session = session || null; try { session ? localStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : localStorage.removeItem(APEX.SESSION_KEY); } catch {} if (!session) { APEX.state.account = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); APEX.updatePortfolioValue?.(); } APEX.renderAuth?.(); };
+APEX.setSession = session => { APEX.state.session = session || null; try { session ? sessionStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(APEX.SESSION_KEY); } catch {} if (!session) { APEX.state.account = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); APEX.updatePortfolioValue?.(); } APEX.renderAuth?.(); };
 APEX.validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 APEX.authRequest = async (path, options = {}) => {
   const response = await fetch(`${APEX.SUPABASE_URL}${path}`, { ...options, headers: { apikey: APEX.SUPABASE_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) }, cache: 'no-store' });
@@ -249,7 +269,13 @@ APEX.submitAuth = async () => {
   }
 };
 window.addEventListener('DOMContentLoaded', async () => {
-  try { APEX.state.session = JSON.parse(localStorage.getItem(APEX.SESSION_KEY) || 'null'); } catch { APEX.state.session = null; }
+  try {
+    // One-time migration from the previous persistent store, then erase it.
+    const legacy = localStorage.getItem(APEX.SESSION_KEY);
+    if (!sessionStorage.getItem(APEX.SESSION_KEY) && legacy) sessionStorage.setItem(APEX.SESSION_KEY, legacy);
+    localStorage.removeItem(APEX.SESSION_KEY);
+    APEX.state.session = JSON.parse(sessionStorage.getItem(APEX.SESSION_KEY) || 'null');
+  } catch { APEX.state.session = null; }
   APEX.renderAuth(); APEX.setAuthMode('login'); APEX.el('auth-form')?.addEventListener('submit', event => { event.preventDefault(); APEX.submitAuth(); });
   document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.addEventListener('click', () => APEX.setAuthMode(tab.dataset.authMode)));
   APEX.el('auth-send-code')?.addEventListener('click', APEX.sendAuthCode);
