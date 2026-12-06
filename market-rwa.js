@@ -4,7 +4,9 @@
 
   const BASES = ['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','AVAX','LINK','DOT','TON','TRX','LTC','BCH','SUI','NEAR','APT','UNI','ICP','ETC','FIL','ARB','OP','INJ','TIA','SEI','ATOM','AAVE','MKR','PEPE','SHIB','WIF','FET','RENDER','JUP','POL','XLM','HBAR','VET','ALGO'];
   const WATCH = { perpetual: [], rwa: [], favorites: [] };
-  let perpetualMarkets = [];
+  const FALLBACK_SPOT = BASES.map(base => ({symbol:base+'USDT',price:null,change:null,volume:null,fallback:true}));
+  const FALLBACK_FUTURES = ['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','AVAX','LINK','TRX'].map(base => ({symbol:base+'USDT',price:null,change:null,volume:null,fallback:true}));
+  let perpetualMarkets = [...FALLBACK_FUTURES];
   const EQUITY_REFERENCES = [
     { ticker:'NVDA', name:'NVIDIA', exchange:'NASDAQ' }, { ticker:'TSLA', name:'Tesla', exchange:'NASDAQ' },
     { ticker:'AAPL', name:'Apple', exchange:'NASDAQ' }, { ticker:'MSFT', name:'Microsoft', exchange:'NASDAQ' },
@@ -89,6 +91,11 @@
       [data-view="markets"] .market-fav{border:0;background:transparent;color:#63748e;padding:4px;font-size:18px;cursor:pointer}
       [data-view="markets"] .market-fav.active{color:#f5bb48}
       [data-view="markets"] .market-static-note{padding:14px 9px;color:#74839a;font-size:12px;line-height:1.5}
+      [data-view="markets"] .market-filter-row{display:flex;gap:7px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:3px 0 12px;border:0;background:transparent}
+      [data-view="markets"] .market-filter-row::-webkit-scrollbar{display:none}
+      [data-view="markets"] .market-filter-row button{flex:none;min-height:32px;padding:0 12px;border:1px solid #263b58;border-radius:999px;background:#101c30;color:#9eacc2;font-size:12px}
+      [data-view="markets"] .market-filter-row button.active{background:#173e69;border-color:#397fca;color:#fff}
+      [data-view="markets"] .market-favorites-note{margin:8px 4px 12px;padding:10px 12px;border:1px solid #254364;border-radius:10px;background:#102139;color:#9fc9ef;font-size:12px;line-height:1.5}
       [data-view="markets"] #market-list td.market-empty-state{display:table-cell!important;width:auto!important;padding:30px 16px!important;text-align:center!important;white-space:normal!important;color:#aab8cc!important;line-height:1.6;border:1px dashed #29415f!important;border-radius:12px;background:#0c1728;font-size:13px}
       [data-view="markets"] .market-empty-state span{display:block;margin-bottom:8px;color:#58b8ee;font-size:22px}
       [data-view="markets"] .market-empty-state strong{display:block;max-width:340px;margin:0 auto;font-weight:550;color:#b8c5d8}
@@ -234,7 +241,7 @@
     if (panel && !panel.querySelector('.market-filter-row')) {
       const filters = document.createElement('div');
       filters.className = 'market-filter-row';
-      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">All Pairs (100)</button><button type="button" data-market-filter="gainers">24h Gainers</button><button type="button" data-market-filter="volume">24h Volume</button>';
+      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">全部</button><button type="button" data-market-filter="majors">主流币</button><button type="button" data-market-filter="gainers">热门涨幅</button><button type="button" data-market-filter="ai">AI 算力</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">美股 &amp; 黄金</button>';
       const table = panel.querySelector('.table-scroll');
       panel.insertBefore(filters, table);
       const tableHead = panel.querySelector('thead');
@@ -254,10 +261,14 @@
 
   let marketFilter = '';
   let sortMode = 'all';
-  let markets = [];
+  let markets = [...FALLBACK_SPOT];
   let type = 'spot';
   let busy = false;
-  const favorites = new Set(JSON.parse(localStorage.getItem('apex.market.favorites') || '[]'));
+  const savedFavorites = localStorage.getItem('apex.market.favorites');
+  const DEFAULT_FAVORITES = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XAUUSD','NVDA','TSLA','AAPL'];
+  const favorites = new Set(savedFavorites === null ? DEFAULT_FAVORITES : JSON.parse(savedFavorites || '[]'));
+  let favoritesAreDefault = savedFavorites === null;
+  let sortMode = 'all';
 
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
@@ -266,18 +277,15 @@
     const hasChange = rawChange !== null && rawChange !== undefined && Number.isFinite(Number(rawChange));
     const change = hasChange ? Number(rawChange) : 0;
     const hasReferenceQuote = Boolean(market.referenceTicker && Number(market.price) > 0);
-    const price = isStatic
-      ? (hasReferenceQuote ? `${fmt(market.price, Number(market.price) < 1 ? 6 : 2)}` : '—')
-      : fmt(market.price, market.price < 1 ? 6 : 2);
+    const hasPrice = Number.isFinite(Number(market.price)) && Number(market.price) > 0;
+    const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
       ? `Vol ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
       : `Vol ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Spot order entry' : 'Quote only')}`;
     const fav = favorites.has(symbol);
-    const changeCell = isStatic
-      ? (hasReferenceQuote && hasChange
-        ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
-        : '<span class="market-static-note">Reference only</span>')
-      : `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`;
+    const changeCell = hasChange
+      ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
+      : '<span class="market-static-note">Quote pending</span>';
     return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${changeCell}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
 
@@ -288,8 +296,13 @@
     let rows = [];
     if (type === 'spot') {
       rows = markets.filter(m => !query || pairName(m.symbol).toLowerCase().includes(query));
-      if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
-      else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
+      const baseOf = item => item.symbol.replace(/USDT$/,'');
+      if (sortMode === 'majors') rows = rows.filter(m => ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','TRX','AVAX','LINK'].includes(baseOf(m)));
+      else if (sortMode === 'gainers') rows = rows.filter(m => m.change !== null && m.change !== undefined).sort((a,b) => b.change - a.change);
+      else if (sortMode === 'ai') rows = rows.filter(m => ['FET','RENDER','TAO','NEAR','ICP','FIL','GRT','ARKM'].includes(baseOf(m)));
+      else if (sortMode === 'meme') rows = rows.filter(m => ['DOGE','PEPE','SHIB','WIF','BONK','FLOKI'].includes(baseOf(m)));
+      else if (sortMode === 'tradfi') rows = [...rwaMarkets,...macroMarkets.filter(m => ['XAUUSD','XAGUSD'].includes(m.symbol))];
+      else if (sortMode === 'volume') rows.sort((a,b) => (b.volume||0) - (a.volume||0));
     } else if (type === 'favorites') {
       rows = [...markets, ...perpetualMarkets, ...rwaMarkets, ...macroMarkets.filter(item => ['XAUUSD','XAGUSD'].includes(item.symbol))].filter((m,index,all) => favorites.has(m.symbol) && all.findIndex(x => x.symbol === m.symbol) === index && (!query || [pairName(m.symbol),m.name,m.ticker].some(value => String(value || '').toLowerCase().includes(query))));
     } else if (type === 'perpetual') {
@@ -302,8 +315,13 @@
       rows = macroMarkets.filter(item => [item.symbol, item.name, item.category].some(value => String(value).toLowerCase().includes(query)));
     }
     const count = viewCount(type === 'spot' ? rows.length : rows.length);
-    const allButton = document.querySelector('[data-market-filter="all"]');
-    if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
+    document.querySelectorAll('[data-market-filter]').forEach(button => button.classList.toggle('active', button.dataset.marketFilter === sortMode));
+    let favoritesNote = document.getElementById('market-favorites-note');
+    if (type === 'favorites') {
+      if (!favoritesNote) A.el('market-list')?.closest('.panel')?.querySelector('.table-scroll')?.insertAdjacentHTML('beforebegin','<p id="market-favorites-note" class="market-favorites-note">★ 当前为默认热门自选，点击星标可自定义收藏</p>');
+      favoritesNote = document.getElementById('market-favorites-note');
+      if (favoritesNote) favoritesNote.textContent = favoritesAreDefault ? '★ 当前为默认热门自选，点击星标可自定义收藏' : '★ Your selected favorites · tap ☆ on any market to add it';
+    } else favoritesNote?.remove();
     const emptyMessage = type === 'favorites'
       ? 'Your Favorites list is empty. Tap ☆ beside any market to add it here.'
       : type === 'rwa' || type === 'macro'
@@ -461,6 +479,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (!setupMarketMarkup()) return;
+    render(); // Render fallback rows before starting any network request.
     const tabs = document.querySelectorAll('[data-market-type]');
     tabs.forEach(button => button.addEventListener('click', () => {
       const raw = button.dataset.marketType;
@@ -526,6 +545,7 @@
         event.stopPropagation();
         const symbol = favorite.dataset.favoriteToggle;
         if (favorites.has(symbol)) favorites.delete(symbol); else favorites.add(symbol);
+        favoritesAreDefault = false;
         localStorage.setItem('apex.market.favorites', JSON.stringify([...favorites]));
         render();
         return;
