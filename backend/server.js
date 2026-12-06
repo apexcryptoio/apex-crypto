@@ -33,7 +33,9 @@ const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next))
 async function requireAdmin(req, res, next) {
   const email = String(req.user?.email || '').trim().toLowerCase();
   if (email !== 'apex2021690@gmail.com') return sendError(res, 403, 'Administrator account required');
-  const { data, error } = await req.db.from('profiles').select('id,email,role').eq('id', req.user.id).maybeSingle();
+  if (!privilegedClient) return sendError(res, 503, 'Secure administrator data access is not configured');
+  // Read the admin role with the server-only service client: user-scoped RLS may deny profiles reads.
+  const { data, error } = await privilegedClient.from('profiles').select('id,email,role').eq('id', req.user.id).maybeSingle();
   if (error) return rpcError(res, error);
   if (!data || String(data.email || '').toLowerCase() !== email || data.role !== 'admin') return sendError(res, 403, 'Administrator role is not assigned to this account');
   try {
@@ -42,7 +44,6 @@ async function requireAdmin(req, res, next) {
   } catch {
     return sendError(res, 403, 'Administrator MFA verification is required');
   }
-  if (!privilegedClient) return sendError(res, 503, 'Secure administrator data access is not configured');
   req.adminProfile = data;
   return next();
 }
