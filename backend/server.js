@@ -110,6 +110,9 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
       status: error?.status ?? null,
       code: error?.code ?? null,
       name: error?.name ?? null,
+      message: String(error?.message || '').slice(0, 240),
+      cause: String(error?.cause?.message || error?.cause?.code || '').slice(0, 160),
+      supabaseHost: (() => { try { return new URL(supabaseUrl).host; } catch { return 'invalid-url'; } })(),
       missingSession: !data?.session
     });
     return sendError(res, 401, 'Invalid email or password');
