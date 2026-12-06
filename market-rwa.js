@@ -230,11 +230,11 @@
     const tabs = view.querySelector('.market-category-tabs');
     if (tabs) {
       const keep = ['spot','perpetual','rwa','macro','favorites'];
-      const labels = {spot:'Spot',perpetual:'Perpetual',rwa:'Equities / RWA',macro:'Metals · Energy · FX',favorites:'Favorites'};
+      const labels = {spot:'现货 Spot',perpetual:'永续合约 Perpetual',rwa:'股票 / RWA',macro:'金属 · 能源 · 外汇',favorites:'自选 Favorites'};
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
-        button.textContent = A.APEX_I18N?.translateText?.(labels[type], ({spot:'现货',perpetual:'永续合约',rwa:'股票 / RWA',macro:'金属 · 能源 · 外汇',favorites:'自选'}[type])) || labels[type];
+        button.textContent = labels[type] || type;
       });
     }
     const panel = list.closest('.panel');
@@ -508,7 +508,7 @@
       favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites';
       document.querySelector('.market-category-tabs')?.appendChild(favTab);
     }
-    favTab.textContent = A.APEX_I18N?.translateText?.('Favorites','自选') || 'Favorites';
+    favTab.textContent = '自选 Favorites';
     favTab.addEventListener('click', () => activateMarketTab(favTab));
     A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
     document.querySelectorAll('[data-market-filter]').forEach(button => button.addEventListener('click', () => {
