@@ -200,6 +200,17 @@
     mountAssetTool(key);
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
+    if (key === 'transfer') {
+      const names = { spot:l('Spot account','现货账户'), perpetual:l('Perpetual account','合约账户'), earn:l('Earn account','理财账户') };
+      ['transfer-from','transfer-to'].forEach(id => {
+        const select = A.el(id);
+        select?.querySelectorAll('option').forEach(option => { option.textContent = names[option.value] || option.value; });
+      });
+      const asset = A.el('transfer-asset')?.value || 'USDT';
+      const balance = (A.state.account?.balances || []).find(row => String(row.asset || '').toUpperCase() === asset);
+      const available = A.el('transfer-available');
+      if (available) available.textContent = l('Available balance','可用余额') + ': ' + Number(balance?.available || 0).toLocaleString(undefined,{maximumFractionDigits:8}) + ' ' + asset;
+    }
     A.onFullPage?.(key);
     if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
   }
@@ -289,6 +300,13 @@
     }
   }, true);
   document.addEventListener('change', event => {
+    if (event.target.id === 'transfer-asset') {
+      const asset = event.target.value || 'USDT';
+      const balance = (A.state.account?.balances || []).find(row => String(row.asset || '').toUpperCase() === asset);
+      const available = A.el('transfer-available');
+      if (available) available.textContent = l('Available balance','可用余额') + ': ' + Number(balance?.available || 0).toLocaleString(undefined,{maximumFractionDigits:8}) + ' ' + asset;
+      return;
+    }
     if (event.target.id === 'apex-avatar-file') { const file = event.target.files?.[0]; if (file) uploadAvatar(file); return; }
     if (event.target.id === 'language-switch') {
       const selected = event.target.value || 'en';
