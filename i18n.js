@@ -45,10 +45,14 @@
     tile_vip:['VIP program','VIP 计划','VIP 計畫','Programa VIP','Programme VIP','VIP-Programm','Programa VIP','VIP-программа','VIP programı','VIPプログラム','VIP 프로그램'],
     tile_vip_sub:['Not activated','尚未启用','尚未啟用','No activado','Non activé','Nicht aktiviert','Não ativado','Не активировано','Etkin değil','未有効','비활성화']
   };
+  const launchLabels = ['Launchpool airdrops','Launchpool 空投','Launchpool 空投','Airdrops de Launchpool','Airdrops Launchpool','Launchpool-Airdrops','Airdrops Launchpool','Аирдропы Launchpool','Launchpool airdrop etkinlikleri','Launchpoolエアドロップ','런치풀 에어드롭'];
+  const vipLabels = ['VIP program','VIP 计划','VIP 計畫','Programa VIP','Programme VIP','VIP-Programm','Programa VIP','VIP-программа','VIP programı','VIPプログラム','VIP 프로그램'];
   const localeOrder = ['en','zh-CN','zh-TW','es','fr','de','pt','ru','tr','ja','ko'];
+
   const helpCardText = ['Help center','帮助中心','說明中心','Centro de ayuda','Centre d’aide','Hilfe-Center','Central de ajuda','Справочный центр','Yardım merkezi','ヘルプセンター','도움말 센터'];
   const helpCardSub = ['Guides · Account safety','使用指南 · 账户安全','使用指南 · 帳戶安全','Guías · Seguridad de cuenta','Guides · Sécurité du compte','Anleitungen · Kontosicherheit','Guias · Segurança da conta','Руководства · Безопасность','Kılavuzlar · Hesap güvenliği','ガイド · アカウント保護','가이드 · 계정 보안'];
   const ledgerText = ['Ledger','资金流水','資金流水','Libro mayor','Grand livre','Kontobuch','Livro-razão','Журнал операций','Hesap ekstresi','台帳','원장'];
+  localeOrder.forEach((code,index) => { locales[code].launch = launchLabels[index]; locales[code].vipPage = vipLabels[index]; });
   localeOrder.forEach((code,index) => { locales[code].tile_help = helpCardText[index]; locales[code].tile_help_sub = helpCardSub[index]; locales[code].ledger = ledgerText[index]; });
   localeOrder.forEach((code,index) => {
     for (const [key,values] of Object.entries(homeCardText)) locales[code][key] = values[index];
@@ -108,6 +112,7 @@
     'Sign out of this authenticated session on this device.': ['Sign out of this authenticated session on this device.','退出此设备上的当前登录会话。','登出此裝置上的目前登入工作階段。','Cierre esta sesión autenticada en este dispositivo.','Déconnectez cette session authentifiée sur cet appareil.','Melden Sie diese authentifizierte Sitzung auf diesem Gerät ab.','Saia desta sessão autenticada neste dispositivo.','Выйдите из текущего сеанса на этом устройстве.','Bu cihazdaki oturumdan çıkış yapın.','この端末の認証済みセッションからログアウトします。','이 기기의 인증된 세션에서 로그아웃합니다.']
   };
   const accountPageLabels = {
+    'TradFi / RWA':['TradFi / RWA','传统金融 / RWA','傳統金融 / RWA','TradFi / RWA','TradFi / RWA','TradFi / RWA','TradFi / RWA','TradFi / RWA','TradFi / RWA','TradFi / RWA','TradFi / RWA'],
     'Identity verification':['Identity verification','身份认证','身分驗證','Verificación de identidad','Vérification d’identité','Identitätsprüfung','Verificação de identidade','Проверка личности','Kimlik doğrulama','本人確認','신원 확인'],
     'Security center':['Security center','安全中心','安全中心','Centro de seguridad','Centre de sécurité','Sicherheitscenter','Central de segurança','Центр безопасности','Güvenlik merkezi','セキュリティセンター','보안 센터'],
     'Address book':['Address book','地址簿管理','地址簿管理','Libreta de direcciones','Carnet d’adresses','Adressbuch','Catálogo de endereços','Адресная книга','Adres defteri','アドレス帳','주소록'],
