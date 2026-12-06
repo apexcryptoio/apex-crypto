@@ -227,7 +227,7 @@
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
-        button.textContent = labels[type];
+        button.textContent = A.APEX_I18N?.translateText?.(labels[type], ({spot:'现货',perpetual:'永续合约',rwa:'股票 / RWA',macro:'金属 · 能源 · 外汇',favorites:'自选'}[type])) || labels[type];
       });
     }
     const panel = list.closest('.panel');
@@ -311,7 +311,7 @@
         : type === 'perpetual'
           ? 'Public futures quotes are temporarily unavailable. Futures order execution is not connected.'
           : 'No matching spot markets. Check the symbol or clear your search.';
-    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'macro')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
+    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'macro' || (type === 'favorites' && (rwaMarkets.some(item => item.symbol === m.symbol) || macroMarkets.some(item => item.symbol === m.symbol))))).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
@@ -470,7 +470,7 @@
       render();
     }));
     const favTab = document.createElement('button');
-    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.textContent = 'Favorites';
+    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.textContent = A.APEX_I18N?.translateText?.('Favorites','自选') || 'Favorites';
     document.querySelector('.market-category-tabs')?.appendChild(favTab);
     favTab.addEventListener('click', () => { type = 'favorites'; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === favTab)); render(); });
     A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
