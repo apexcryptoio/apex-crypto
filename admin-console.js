@@ -114,8 +114,15 @@
       secret=enrolled.totp?.secret||'';
       instructions='首次启用：请用 Google Authenticator、Authy 或其他 TOTP 验证器扫描二维码，然后输入应用生成的 6 位动态码。请妥善保管密钥，并另行设置备用验证器。';
     }
-    const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId});
-    if(challengeError) throw challengeError;
+    const challengeResponse=await fetch(API+'/api/auth/mfa/challenge',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+initialSession.access_token},
+      body:JSON.stringify({factorId}),
+      cache:'no-store'
+    });
+    const challenge=await challengeResponse.json().catch(()=>({error:'MFA 服务返回了无效响应'}));
+    if(!challengeResponse.ok) throw new Error(challenge.error||'无法创建双重验证挑战，请重新登录');
+    if(!challenge.id) throw new Error('MFA 服务未返回有效挑战编号，请重新登录');
     pendingMfa={supabase,factorId,challengeId:challenge.id,initialSession};
     showMfaPanel(instructions,qrCode,secret);
   }
@@ -128,8 +135,17 @@
     const button=document.getElementById('admin-mfa-verify');
     button.disabled=true;button.textContent='正在验证…';
     try {
-      const {error}=await pendingMfa.supabase.auth.mfa.verify({factorId:pendingMfa.factorId,challengeId:pendingMfa.challengeId,code});
-      if(error)throw error;
+      const verifyResponse=await fetch(API+'/api/auth/mfa/verify',{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+pendingMfa.initialSession.access_token},
+        body:JSON.stringify({factorId:pendingMfa.factorId,challengeId:pendingMfa.challengeId,code}),
+        cache:'no-store'
+      });
+      const verified=await verifyResponse.json().catch(()=>({error:'MFA 服务返回了无效响应'}));
+      if(!verifyResponse.ok)throw new Error(verified.error||'动态码验证失败，请重新登录后重试');
+      if(!verified.access_token||!verified.refresh_token)throw new Error('验证成功但未返回安全会话，请重新登录后重试');
+      const {error:setSessionError}=await pendingMfa.supabase.auth.setSession({access_token:verified.access_token,refresh_token:verified.refresh_token});
+      if(setSessionError)throw setSessionError;
       const {data:current,error:sessionError}=await pendingMfa.supabase.auth.getSession();
       if(sessionError||!current?.session)throw sessionError||new Error('验证后未能取得安全会话');
       const {data:aal,error:aalError}=await pendingMfa.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
