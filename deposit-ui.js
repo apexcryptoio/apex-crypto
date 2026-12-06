@@ -119,45 +119,43 @@
   function databaseNetwork(network) { return network === 'BTC' ? 'Bitcoin' : network; }
   function displayNetwork(network) { return network === 'BTC' ? 'Bitcoin (BTC)' : network; }
   let renderSequence = 0;
+  async function fetchActiveAddresses() {
+    const response = await fetch(A.API + '/api/deposit-addresses', {
+      method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error('Deposit address service returned ' + response.status);
+    const payload = await response.json();
+    return Array.isArray(payload.addresses) ? payload.addresses : [];
+  }
+  async function activeAddressRows() {
+    const cached = addressCache.get('__active_rows__');
+    if (cached && cached.expiresAt > Date.now()) return cached.rows;
+    const rows = await fetchActiveAddresses();
+    addressCache.set('__active_rows__', { rows, expiresAt: Date.now() + 30000 });
+    return rows;
+  }
   async function syncNetworkOptions(asset) {
     const selector = A.el('deposit-network');
     if (!selector) return [];
     const key = String(asset || '').trim().toUpperCase();
-    const cached = networkCache.get(key);
-    let networks;
-    if (cached && cached.expiresAt > Date.now()) {
-      networks = cached.networks;
-    } else {
-      const endpoint = new URL(A.SUPABASE_URL + '/rest/v1/deposit_addresses');
-      endpoint.searchParams.set('select', 'network,address');
-      endpoint.searchParams.set('asset', 'eq.' + key);
-      endpoint.searchParams.set('active', 'eq.true');
-      endpoint.searchParams.set('order', 'network.asc');
-      const response = await fetch(endpoint.toString(), {
-        headers: { apikey: A.SUPABASE_KEY, Authorization: 'Bearer ' + A.SUPABASE_KEY, Accept: 'application/json' },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) throw new Error('Could not load enabled deposit networks (' + response.status + ').');
-      const rows = await response.json();
-      const validRows = (Array.isArray(rows) ? rows : []).filter(row => {
-        const raw = String(row.network || '').trim().toUpperCase();
-        const normalized = raw === 'BITCOIN' ? 'BTC' : raw;
-        return ['TRC20','ERC20','BEP20','BTC','SOL'].includes(normalized) &&
-          validAddress(String(row.address || '').trim(), normalized);
-      });
-      networks = [...new Set(validRows.map(row => {
-        const raw = String(row.network || '').trim().toUpperCase();
-        return raw === 'BITCOIN' ? 'BTC' : raw;
-      }))];
-      networkCache.set(key, { networks, expiresAt: Date.now() + 30000 });
-    }
+    const rows = await activeAddressRows();
+    const networks = [...new Set(rows.filter(row => {
+      const raw = String(row.network || '').trim().toUpperCase();
+      const normalized = raw === 'BITCOIN' ? 'BTC' : raw;
+      return String(row.asset || '').trim().toUpperCase() === key &&
+        ['TRC20','ERC20','BEP20','BTC','SOL'].includes(normalized) &&
+        validAddress(String(row.address || '').trim(), normalized);
+    }).map(row => {
+      const raw = String(row.network || '').trim().toUpperCase();
+      return raw === 'BITCOIN' ? 'BTC' : raw;
+    }))].sort();
     const previous = selector.value;
     selector.replaceChildren();
     if (!networks.length) {
       const option = document.createElement('option');
       option.value = '';
-      option.textContent = labels() ? '暂无可用网络' : 'No active network';
+      option.textContent = labels() ? '暂无已启用网络' : 'No active network';
       selector.appendChild(option);
       selector.disabled = true;
       selector.value = '';
@@ -180,28 +178,10 @@
     const key = asset + ':' + network;
     const cached = addressCache.get(key);
     if (cached && cached.expiresAt > Date.now()) return { address: cached.address, network, asset };
-    const endpoint = new URL(A.SUPABASE_URL + '/rest/v1/deposit_addresses');
-    endpoint.searchParams.set('select', 'asset,network,address');
-    endpoint.searchParams.set('asset', 'eq.' + asset);
-    endpoint.searchParams.set('network', 'eq.' + databaseNetwork(network));
-    endpoint.searchParams.set('active', 'eq.true');
-    endpoint.searchParams.set('limit', '1');
-    const response = await fetch(endpoint.toString(), {
-      method: 'GET',
-      headers: { apikey: A.SUPABASE_KEY, Authorization: 'Bearer ' + A.SUPABASE_KEY, Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
-      throw new Error(detail.message || detail.msg || 'Deposit address lookup failed (' + response.status + ')');
-    }
-    const rows = await response.json();
-    const row = Array.isArray(rows) ? rows.find(item =>
-      String(item.asset || '').trim().toUpperCase() === asset &&
-      String(item.network || '').trim().toUpperCase() === databaseNetwork(network).toUpperCase() &&
-      item.active !== false
-    ) : null;
+    const rows = await activeAddressRows();
+    const databaseName = databaseNetwork(network).toUpperCase();
+    const row = rows.find(item => String(item.asset || '').trim().toUpperCase() === asset &&
+      String(item.network || '').trim().toUpperCase() === databaseName && item.active !== false);
     const address = String(row?.address || '').trim();
     addressCache.set(key, { address, expiresAt: Date.now() + 30000 });
     return { address, network, asset };
