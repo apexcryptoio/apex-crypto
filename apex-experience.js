@@ -71,8 +71,75 @@
   'Account ledger':'accountLedger','My orders':'myOrders','API key information':'apiKeys',
   'Notifications':'notifications','Preferences':'preferences','Sign out':'signOut'
  };
+ const accountPhraseWords={
+ 'Saved withdrawal addresses are not connected to a customer address-book service yet. Do not store seed phrases or private keys here.':{
+  en:'Saved withdrawal addresses are not connected to a customer address-book service yet. Do not store seed phrases or private keys here.',
+  'zh-CN':'当前尚未接入客户地址簿服务。请勿在此保存助记词或私钥。','zh-TW':'目前尚未連接客戶地址簿服務。請勿在此儲存助記詞或私鑰。',
+  ja:'保存済み出金アドレス機能はまだ接続されていません。シードフレーズや秘密鍵を保存しないでください。',ko:'저장된 출금 주소록 서비스가 아직 연결되지 않았습니다. 시드 문구나 개인 키를 저장하지 마세요.',
+  vi:'Sổ địa chỉ rút tiền chưa được kết nối. Không lưu cụm từ khôi phục hoặc khóa riêng tại đây.',th:'ยังไม่ได้เชื่อมต่อสมุดที่อยู่ถอนเงิน โปรดอย่าบันทึก Seed Phrase หรือ Private Key ที่นี่。',
+  id:'Layanan buku alamat penarikan belum terhubung. Jangan simpan seed phrase atau private key di sini.',es:'La libreta de direcciones de retiro aún no está conectada. No guarde frases semilla ni claves privadas aquí.',
+  ru:'Адресная книга для вывода ещё не подключена. Не сохраняйте здесь seed-фразы или приватные ключи.',ar:'لم يتم ربط دفتر عناوين السحب بعد. لا تحفظ عبارات الاسترداد أو المفاتيح الخاصة هنا.'
+ },
+ 'API key creation, permissions, rotation and revocation are not enabled in this customer interface. Never share API secrets with support.':{
+  en:'API key creation, permissions, rotation and revocation are not enabled in this customer interface. Never share API secrets with support.',
+  'zh-CN':'当前客户界面尚未开放 API 密钥创建、权限、轮换或撤销功能。请勿向客服分享 API 密钥。','zh-TW':'目前客戶介面尚未開放 API 金鑰建立、權限、輪替或撤銷功能。請勿向客服分享 API 密鑰。',
+  ja:'この顧客画面ではAPIキーの作成、権限設定、更新、失効は利用できません。APIシークレットをサポートに共有しないでください。',ko:'이 고객 인터페이스에서는 API 키 생성, 권한, 교체 및 폐기가 지원되지 않습니다. API 비밀 키를 지원팀과 공유하지 마세요.',
+  vi:'Giao diện khách hàng chưa hỗ trợ tạo, phân quyền, xoay vòng hoặc thu hồi API key. Không chia sẻ API secret với bộ phận hỗ trợ.',th:'อินเทอร์เฟซนี้ยังไม่รองรับการสร้าง กำหนดสิทธิ์ หมุนเวียน หรือเพิกถอน API Key ห้ามแชร์ API Secret กับฝ่ายสนับสนุน',
+  id:'Antarmuka pelanggan ini belum mendukung pembuatan, izin, rotasi, atau pencabutan kunci API. Jangan bagikan rahasia API kepada dukungan.',es:'Esta interfaz aún no permite crear, gestionar, rotar ni revocar claves API. Nunca comparta secretos API con soporte.',
+  ru:'В этом интерфейсе пока нельзя создавать, настраивать, менять или отзывать API-ключи. Не передавайте секреты API службе поддержки.',ar:'لا تتيح واجهة العملاء إنشاء مفاتيح API أو إدارة صلاحياتها أو تدويرها أو إلغاؤها. لا تشارك أسرار API مع الدعم.'
+ },
+ 'Only rewards confirmed by the authenticated account service are displayed. No sample, promotional or estimated reward balance is shown here.':{
+  en:'Only rewards confirmed by the authenticated account service are displayed. No sample, promotional or estimated reward balance is shown here.',
+  'zh-CN':'仅显示经过账户服务确认的奖励。此处不会显示样例、促销或估算奖励余额。','zh-TW':'僅顯示經帳戶服務確認的獎勵。此處不會顯示範例、促銷或估算獎勵餘額。',
+  ja:'認証済みアカウントサービスで確認された報酬のみ表示します。サンプルや推定の報酬残高は表示しません。',ko:'인증된 계정 서비스에서 확인된 보상만 표시합니다. 예시 또는 추정 보상 잔액은 표시하지 않습니다.',
+  vi:'Chỉ hiển thị phần thưởng được dịch vụ tài khoản xác thực xác nhận. Không hiển thị số dư mẫu hoặc ước tính.',th:'แสดงเฉพาะรางวัลที่บริการบัญชียืนยันแล้วเท่านั้น ไม่มีการแสดงยอดรางวัลตัวอย่างหรือยอดประมาณการ',
+  id:'Hanya hadiah yang dikonfirmasi layanan akun terautentikasi yang ditampilkan. Tidak ada saldo hadiah contoh atau perkiraan.',es:'Solo se muestran las recompensas confirmadas por el servicio de cuenta autenticado. No se muestran saldos de ejemplo ni estimados.',
+  ru:'Отображаются только награды, подтверждённые службой аккаунта. Примерные или рекламные балансы не показываются.',ar:'تُعرض المكافآت التي تؤكدها خدمة الحساب الموثّق فقط. لا يتم عرض أرصدة تجريبية أو تقديرية.'
+ },
+ 'Account notices and security alerts will appear here when the notification service is connected. This page does not create sample alerts.':{
+  en:'Account notices and security alerts will appear here when the notification service is connected. This page does not create sample alerts.',
+  'zh-CN':'通知服务接通后，账户公告和安全提醒会显示在这里。本页面不会生成虚假通知。','zh-TW':'通知服務連接後，帳戶公告與安全提醒會顯示於此。本頁不會建立虛假通知。',
+  ja:'通知サービス接続後、アカウントのお知らせとセキュリティ警告が表示されます。このページはサンプル通知を作成しません。',ko:'알림 서비스가 연결되면 계정 공지와 보안 알림이 여기에 표시됩니다. 예시 알림은 생성하지 않습니다.',
+  vi:'Thông báo tài khoản và cảnh báo bảo mật sẽ xuất hiện khi dịch vụ thông báo được kết nối. Trang này không tạo thông báo mẫu.',th:'ประกาศบัญชีและการแจ้งเตือนความปลอดภัยจะแสดงเมื่อเชื่อมต่อบริการแจ้งเตือน หน้านี้จะไม่สร้างการแจ้งเตือนตัวอย่าง',
+  id:'Pemberitahuan akun dan peringatan keamanan akan muncul setelah layanan notifikasi terhubung. Halaman ini tidak membuat notifikasi contoh.',es:'Los avisos de cuenta y alertas de seguridad aparecerán cuando se conecte el servicio de notificaciones. Esta página no crea alertas ficticias.',
+  ru:'Уведомления аккаунта и предупреждения безопасности появятся после подключения службы уведомлений. Примеры уведомлений не создаются.',ar:'ستظهر إشعارات الحساب وتنبيهات الأمان بعد ربط خدمة الإشعارات. لا تنشئ هذه الصفحة تنبيهات تجريبية.'
+ },
+ 'Language is saved on this device. Other account preferences are not saved until a preferences service is connected.':{
+  en:'Language is saved on this device. Other account preferences are not saved until a preferences service is connected.',
+  'zh-CN':'语言设置保存在当前设备。其他账户偏好需等待偏好设置服务接通后才能保存。','zh-TW':'語言設定會儲存在目前裝置。其他帳戶偏好需等偏好設定服務連接後才能儲存。',
+  ja:'言語設定はこの端末に保存されます。その他の設定は設定サービス接続後に保存可能になります。',ko:'언어 설정은 이 기기에 저장됩니다. 다른 계정 환경설정은 설정 서비스 연결 후 저장할 수 있습니다.',
+  vi:'Ngôn ngữ được lưu trên thiết bị này. Các tùy chọn khác chỉ được lưu sau khi kết nối dịch vụ cài đặt.',th:'การตั้งค่าภาษาจะบันทึกไว้ในอุปกรณ์นี้ การตั้งค่าบัญชีอื่นจะบันทึกได้เมื่อเชื่อมต่อบริการการตั้งค่า',
+  id:'Bahasa disimpan di perangkat ini. Preferensi akun lain belum disimpan hingga layanan preferensi terhubung.',es:'El idioma se guarda en este dispositivo. Las demás preferencias se guardarán cuando se conecte el servicio correspondiente.',
+  ru:'Язык сохраняется на этом устройстве. Остальные настройки аккаунта будут сохраняться после подключения службы настроек.',ar:'يتم حفظ اللغة على هذا الجهاز. لن تُحفظ تفضيلات الحساب الأخرى حتى يتم ربط خدمة التفضيلات.'
+ },
+ 'Sign-in is authenticated by Supabase Auth. Use a unique password. Multi-factor authentication and device management are not yet connected.':{
+  en:'Sign-in is authenticated by Supabase Auth. Use a unique password. Multi-factor authentication and device management are not yet connected.',
+  'zh-CN':'登录由 Supabase Auth 验证。请使用独立密码。多重验证和设备管理尚未接入。','zh-TW':'登入由 Supabase Auth 驗證。請使用獨立密碼。多重驗證與裝置管理尚未連接。',
+  ja:'ログインはSupabase Authで認証されます。固有のパスワードを使用してください。多要素認証と端末管理は未接続です。',ko:'로그인은 Supabase Auth로 인증됩니다. 고유한 비밀번호를 사용하세요. 다중 인증과 기기 관리는 아직 연결되지 않았습니다.',
+  vi:'Đăng nhập được xác thực bằng Supabase Auth. Hãy dùng mật khẩu riêng biệt. MFA và quản lý thiết bị chưa được kết nối.',th:'การเข้าสู่ระบบตรวจสอบด้วย Supabase Auth โปรดใช้รหัสผ่านที่ไม่ซ้ำกัน ระบบ MFA และการจัดการอุปกรณ์ยังไม่เชื่อมต่อ',
+  id:'Login diautentikasi oleh Supabase Auth. Gunakan kata sandi unik. MFA dan pengelolaan perangkat belum terhubung.',es:'El inicio de sesión se autentica con Supabase Auth. Use una contraseña única. MFA y gestión de dispositivos aún no están conectados.',
+  ru:'Вход проверяется через Supabase Auth. Используйте уникальный пароль. MFA и управление устройствами пока не подключены.',ar:'يتم التحقق من تسجيل الدخول عبر Supabase Auth. استخدم كلمة مرور فريدة. لم يتم ربط المصادقة متعددة العوامل وإدارة الأجهزة بعد.'
+ },
+ 'Identity verification is not connected to a licensed KYC provider. Do not upload identity documents through this page.':{
+  en:'Identity verification is not connected to a licensed KYC provider. Do not upload identity documents through this page.',
+  'zh-CN':'身份认证尚未接入合规 KYC 服务商，请勿通过此页面上传身份证件。','zh-TW':'身分驗證尚未連接合規 KYC 服務商，請勿透過此頁面上傳身分證件。',
+  ja:'本人確認は認可されたKYC事業者に接続されていません。このページから本人確認書類をアップロードしないでください。',ko:'신원 확인은 허가된 KYC 제공업체와 연결되지 않았습니다. 이 페이지에 신분증을 업로드하지 마세요.',
+  vi:'Xác minh danh tính chưa kết nối với nhà cung cấp KYC được cấp phép. Không tải giấy tờ tùy thân lên trang này.',th:'การยืนยันตัวตนยังไม่ได้เชื่อมต่อกับผู้ให้บริการ KYC ที่ได้รับอนุญาต ห้ามอัปโหลดเอกสารประจำตัวผ่านหน้านี้',
+  id:'Verifikasi identitas belum terhubung ke penyedia KYC berlisensi. Jangan unggah dokumen identitas melalui halaman ini.',es:'La verificación de identidad no está conectada a un proveedor KYC autorizado. No cargue documentos de identidad aquí.',
+  ru:'Проверка личности не подключена к лицензированному KYC-провайдеру. Не загружайте документы на этой странице.',ar:'لم يتم ربط التحقق من الهوية بمزود KYC مرخّص. لا ترفع مستندات الهوية عبر هذه الصفحة.'
+ },
+ 'Browse account guidance for login, email verification, deposits, withdrawals, security and market references. Never share passwords, one-time codes, recovery phrases or private keys.':{
+  en:'Browse account guidance for login, email verification, deposits, withdrawals, security and market references. Never share passwords, one-time codes, recovery phrases or private keys.',
+  'zh-CN':'查看登录、邮箱验证、充值、提现、安全和行情参考说明。请勿分享密码、一次性验证码、助记词或私钥。','zh-TW':'查看登入、電子郵件驗證、充值、提現、安全與行情參考說明。請勿分享密碼、一次性驗證碼、助記詞或私鑰。',
+  ja:'ログイン、メール認証、入出金、セキュリティ、市場情報の案内を確認できます。パスワード、認証コード、リカバリーフレーズ、秘密鍵を共有しないでください。',ko:'로그인, 이메일 인증, 입출금, 보안 및 시장 참고 안내를 확인하세요. 비밀번호, 일회용 코드, 복구 문구 또는 개인 키를 공유하지 마세요.',
+  vi:'Xem hướng dẫn đăng nhập, xác minh email, nạp/rút tiền, bảo mật và dữ liệu thị trường. Không chia sẻ mật khẩu, mã OTP, cụm từ khôi phục hoặc khóa riêng.',th:'ดูคำแนะนำเกี่ยวกับการเข้าสู่ระบบ การยืนยันอีเมล ฝากถอน ความปลอดภัย และข้อมูลตลาด ห้ามแชร์รหัสผ่าน OTP Seed Phrase หรือ Private Key',
+  id:'Lihat panduan login, verifikasi email, deposit, penarikan, keamanan, dan referensi pasar. Jangan bagikan kata sandi, kode sekali pakai, frasa pemulihan, atau private key.',es:'Consulte las guías de acceso, verificación de correo, depósitos, retiros, seguridad y mercados. Nunca comparta contraseñas, códigos, frases de recuperación ni claves privadas.',
+  ru:'Ознакомьтесь с инструкциями по входу, подтверждению почты, пополнению, выводу, безопасности и рынкам. Не передавайте пароли, одноразовые коды, seed-фразы или приватные ключи.',ar:'اطّلع على إرشادات تسجيل الدخول والتحقق من البريد والإيداع والسحب والأمان ومراجع السوق. لا تشارك كلمات المرور أو الرموز المؤقتة أو عبارات الاسترداد أو المفاتيح الخاصة.'
+ }
+ };
  function translateText(en,cn){
   const lang=localStorage.getItem('apex.ui.language')||'en';
+  const localized=accountPhraseWords[en]?.[lang];if(localized)return localized;
   if(lang==='zh-CN'||lang==='zh-TW') return cn||en;
   const key=aliases[en];
   if(key) return t(key);
