@@ -274,6 +274,7 @@ async function fetchEquityReference(symbol, providerSymbol = symbol) {
   return {
     symbol,
     price,
+    volume: Number(meta?.regularMarketVolume || meta?.averageDailyVolume3Month || 0),
     previousClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
     changePercent: Number.isFinite(previousClose) && previousClose > 0 ? ((price - previousClose) / previousClose) * 100 : null,
     currency: String(meta?.currency || 'USD'),
@@ -437,6 +438,14 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req
     balancesByAsset: [...byAsset.values()].sort((a, b) => a.asset.localeCompare(b.asset)),
     users
   });
+}));
+app.get('/api/deposit-addresses', asyncRoute(async (_req, res) => {
+  if (!privilegedClient) return sendError(res, 503, 'Deposit address service is not configured');
+  const { data, error } = await privilegedClient.from('deposit_addresses')
+    .select('asset,network,address,updated_at').eq('active', true).order('asset').order('network');
+  if (error) return rpcError(res, error);
+  res.set('Cache-Control', 'no-store');
+  return res.json({ addresses: data || [] });
 }));
 app.get('/api/admin/deposit-addresses', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
   const { data, error } = await privilegedClient.from('deposit_addresses')
