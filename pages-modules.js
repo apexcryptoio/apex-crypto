@@ -50,13 +50,13 @@
     if (submit) submit.textContent = zh ? (resetting ? '重置密码' : registering ? '创建账户' : '登录') : (resetting ? 'Reset password' : registering ? 'Create account' : 'Sign in');
     if (passLabel) passLabel.textContent = zh ? (resetting ? '新密码' : '密码') : (resetting ? 'New password' : 'Password');
     if (passHint) { passHint.hidden = resetting; passHint.textContent = zh ? (registering || resetting ? '密码长度为 6–128 位。' : '请输入此账户当前使用的密码。') : (registering || resetting ? 'Use 6–128 characters for your password.' : 'Enter the password you already use for this account.'); }
-    if (password) { password.autocomplete = registering || resetting ? 'new-password' : 'current-password'; password.minLength = registering || resetting ? 6 : 0; password.required = true; }
+    if (password) { password.autocomplete = registering || resetting ? 'new-password' : 'current-password'; password.minLength = registering || resetting ? 6 : 1; password.maxLength = 128; password.required = true; }
     if (codeRow) codeRow.hidden = !(registering || resetting);
     if (forgot) forgot.hidden = !(!registering && !resetting);
     if (tabs) tabs.hidden = resetting;
     if (agreement) agreement.hidden = !registering;
     const code = A.el('auth-code');
-    if (code) { code.required = false; if (!registering && !resetting) code.value = ''; }
+    if (code) { code.required = false; code.inputMode = 'numeric'; code.maxLength = 8; code.pattern = '[0-9]{6,8}'; code.autocomplete = 'one-time-code'; if (!registering && !resetting) code.value = ''; }
     document.querySelectorAll('[data-auth-mode]').forEach(button => button.classList.toggle('active', button.dataset.authMode === normalized));
   };
   A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; const statusLabel = x => { if (x.status === 'pending') return '待审核'; if (x.status === 'approved') return x.kind === 'Withdrawal' ? '已批准，等待实际转账' : '已审核并入账'; if (x.status === 'paid') return '已完成'; if (x.status === 'rejected') return '已拒绝'; return x.status; }; const statusLabelEn = x => { if (x.status === 'pending') return 'Pending review'; if (x.status === 'approved') return x.kind === 'Withdrawal' ? 'Approved · awaiting payout' : 'Approved · credited'; if (x.status === 'paid') return 'Paid'; if (x.status === 'rejected') return 'Rejected'; return x.status; }; const zh = document.documentElement.lang.startsWith('zh'); list.innerHTML = requests.map(x => `<div class="order-row"><span>${x.kind} · ${x.asset} ${A.format(x.amount)} · ${zh ? statusLabel(x) : statusLabelEn(x)}</span><span class="fine-print">${new Date(x.created_at).toLocaleString()}</span></div>`).join('') || '<p class="muted">No requests.</p>'; };
