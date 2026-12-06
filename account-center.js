@@ -36,7 +36,19 @@
     if (key === 'security') body = `<p>${l('Sign-in is authenticated by Supabase Auth. Use a unique password. Multi-factor authentication and device management are not yet connected.', '登录由 Supabase Auth 验证。请使用独立密码。多重验证和设备管理尚未接入。')}</p>`;
     if (key === 'kyc') body = `<p>${l('Identity verification is not connected to a licensed KYC provider. Do not upload identity documents through this page.', '身份认证尚未接入合规 KYC 服务商，请勿通过此页面上传身份证件。')}</p>`;
     if (key === 'convert') body = `<p>${l('Conversion information and supported routes. An exchange will only be submitted after a verified quote and execution service are available.','兑换信息与支持路线。只有在报价和执行服务经过验证后，才会提交兑换。')}</p>`;
-    if (key === 'transfer') body = `<p>${l('Move assets between supported APEX account types. Account movements must be recorded in the platform ledger. Spot, Futures and Earn account transfer rails are not connected yet.','在受支持的 APEX 账户类型之间划转资产。账户变动必须记录在平台账本中；现货、合约和理财账户划转通道尚未接通。')}</p>`;
+    if (key === 'transfer') body = `
+      <section class="panel apex-transfer-form">
+        <div class="apex-transfer-route">
+          <label>${l('From','从')}<select id="transfer-from"><option value="spot">Spot account · 现货账户</option><option value="perpetual">Perpetual account · 合约账户</option><option value="earn">Earn account · 理财账户</option></select></label>
+          <button type="button" class="button quiet apex-transfer-swap" id="transfer-swap" aria-label="Swap transfer direction">⇅</button>
+          <label>${l('To','到')}<select id="transfer-to"><option value="perpetual">Perpetual account · 合约账户</option><option value="spot">Spot account · 现货账户</option><option value="earn">Earn account · 理财账户</option></select></label>
+        </div>
+        <label>${l('Asset','币种')}<select id="transfer-asset">${[...new Set(balances.map(row => String(row.asset || '').toUpperCase()))].filter(Boolean).sort().map(asset => `<option value="${escapes(asset)}">${escapes(asset)}</option>`).join('') || '<option value="USDT">USDT</option>'}</select></label>
+        <label>${l('Amount','划转数量')}<div class="apex-transfer-amount"><input id="transfer-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"><button type="button" class="button quiet" id="transfer-max">Max</button></div></label>
+        <p class="fine-print" id="transfer-available">${l('Available balance','可用余额')}: —</p>
+        <button type="button" class="button primary full" id="transfer-submit" disabled>${l('Confirm transfer','确认划转')}</button>
+        <p class="fine-print apex-transfer-notice">${l('Transfers are not enabled yet: the current balance ledger has no Spot / Perpetual / Earn sub-account fields or atomic transfer service. This form will not move or change customer funds.','划转功能尚未启用：当前余额账本没有 Spot / Perpetual / Earn 子账户字段，也没有原子化划转服务。本表单不会移动或修改客户资金。')}</p>
+      </section>`;
     if (key === 'referral') body = `<p>${l('Referral overview. Referral attribution and commission credits are shown only after they are recorded by the account service.','邀请计划概览。只有账户服务实际记录后，才会显示邀请归属和佣金入账。')}</p><p class="fine-print">${l('No referral code or commission is currently recorded for this account.','当前账户暂无已记录的邀请码或佣金。')}</p>`;
     if (key === 'proof') body = `<p>${l('Reserve data must be independently verifiable. This page does not claim an audit or a 100% reserve ratio.', '储备数据必须能够独立核验。本页面不宣称已审计或储备率为 100%。')}</p>`;
     if (key === 'tradfi') body = `<p>${l('TradFi market references and tokenized-equity information. Reference symbols do not represent issued, custodied or redeemable shares.','TradFi 市场参考与代币化股票信息。参考代码不代表已发行、托管或可赎回的股票。')}</p><ul><li>NVDAon · NVDA reference</li><li>TSLAon · TSLA reference</li><li>AMZNon · AMZN reference</li><li>SPYon · SPY reference</li><li>QQQon · QQQ reference</li></ul><p class="fine-print">${l('No TradFi account balance or security ownership is recorded here.','此处不记录 TradFi 账户余额或证券所有权。')}</p>`;
@@ -48,7 +60,16 @@
     if (key === 'signout') body = `<p>${l('Sign out of this authenticated session on this device.','退出此设备上的当前登录会话。')}</p><button type="button" class="button danger full" data-center-signout>${l('Confirm sign out','确认退出登录')}</button>`;
     if (key === 'account') body = `<p>${escapes(A.state.session?.user?.email || '')}</p><p>UID: <code data-account-uid>${escapes(uid)}</code> <button class="button quiet" type="button" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></p><p>${l('Verified account','已验证账户')}</p>`;
     if (key === 'assets') body = `<p>${l('Available USDT balance','USDT 可用余额')}: ${Number.isFinite(usdtAvailable) ? usdtAvailable.toFixed(2) : '0.00'}</p>`;
-    if (key === 'vip') body = `<p>${l('The current account display tier is VIP 0. Actual maker/taker fees are determined by the published fee schedule and the order confirmation screen. No example or estimated discount is applied here.','当前账户显示等级为 VIP 0。实际挂单/吃单手续费以正式公布的费率表和下单确认页面为准。本页面不会应用示例或估算折扣。')}</p><p class="fine-print">${l('Fee schedule status: Published account-specific fee data not connected','费率表状态：尚未接入账户专属费率数据')}</p>`;
+    if (key === 'vip') body = `
+      <section class="apex-vip-current"><div><small>${l('CURRENT MEMBERSHIP','当前会员等级')}</small><strong>VIP 0</strong><span>${l('Base membership tier','基础会员等级')}</span></div><span class="apex-vip-current-mark">◇ APEX VIP</span></section>
+      <section class="panel apex-vip-schedule">
+        <h3>${l('VIP 0–VIP 5 fee schedule','VIP 0–VIP 5 阶梯费率')}</h3>
+        <p class="fine-print">${l('Fee percentages, 24-hour withdrawal limits and upgrade thresholds have not been published or configured by the operator. Values are deliberately shown as pending, not estimated. This schedule is not applied to order execution.','运营方尚未公布或配置手续费比例、24 小时提现额度及升级门槛。此处明确显示为待配置，不使用估算数值；本费率表不会应用于实际订单。')}</p>
+        <div class="table-scroll apex-vip-table-wrap"><table class="apex-fee-table"><thead><tr><th>Tier</th><th>${l('Spot maker','现货挂单')}</th><th>${l('Spot taker','现货吃单')}</th><th>${l('Perpetual','合约费率')}</th><th>${l('24h withdrawal','24H 提现额度')}</th><th>${l('Upgrade condition','升级条件')}</th></tr></thead><tbody>
+          ${Array.from({length:6},(_,i)=>`<tr class="${i===0?'current':''}"><td><strong>VIP ${i}</strong>${i===0?' · Current':''}</td><td>—</td><td>—</td><td>—</td><td>${l('Not set','未配置')}</td><td>${i===0?l('Base tier','基础等级'):l('Not published','未公布')}</td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="fine-print">${l('Ask support for the currently approved fee schedule before placing an order.','下单前请向客服确认当前正式批准的费率表。')}</p>
+      </section>`;
     if (key === 'copy') body = `<p>${l('Strategy research profiles · simulation only. No live trader performance, customer allocation or returns are represented.','策略研究档案 · 仅模拟展示。不代表真实交易员业绩、客户跟单或收益。')}</p>${[['A','Momentum Research','Trend following · High volatility'],['B','Balanced Allocation','Multi-asset · Medium risk'],['C','Quant Range Model','Mean reversion · High risk'],['D','Macro Rotation','Macro signals · Medium-high risk']].map(x=>`<article class="order-row"><span><b>Strategy ${x[0]} · ${x[1]}</b><br><small>${x[2]}</small></span><span class="fine-print">Simulation</span></article>`).join('')}`;
     if (key === 'earn') body = `<p>${l('Flexible earn product information. Rates, custody, lock-up, redemption conditions and principal risk must be published and independently reviewed before any product is offered.','活期理财产品信息。任何产品上线前，必须公布并独立核实利率、托管、锁定期、赎回条件及本金风险。')}</p><p class="fine-print">${l('No earn subscription or yield accrual is currently recorded in your account.','当前账户没有已记录的理财申购或收益计提。')}</p>`;
     if (key === 'robot') body = `<p>${l('AI strategy research and copy-trading information, including strategy descriptions, risk limits and monitoring concepts. This page does not connect to live signal providers, copy customer positions or place automated orders.','AI 策略研究与跟单交易介绍，包括策略说明、风险限制和监控概念。本页面未连接实时信号提供方，不会复制客户仓位或自动下单。')}</p><p class="fine-print">${l('Strategy execution: Not connected','策略执行：尚未接入')}</p>`;
@@ -245,6 +266,18 @@
     if (authAction) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.(authAction.dataset.centerAuth); return; }
     const route = event.target.closest('[data-center-route]');
     if (route) { event.preventDefault(); event.stopImmediatePropagation(); show(route.dataset.centerRoute); return; }
+    if (event.target.closest('#transfer-swap')) {
+      const from = A.el('transfer-from'), to = A.el('transfer-to');
+      if (from && to) { const current = from.value; from.value = to.value; to.value = current; }
+      return;
+    }
+    if (event.target.closest('#transfer-max')) {
+      const asset = A.el('transfer-asset')?.value || 'USDT';
+      const row = (A.state.account?.balances || []).find(item => String(item.asset || '').toUpperCase() === asset);
+      const amount = A.el('transfer-amount');
+      if (amount) amount.value = Math.max(0, Number(row?.available || 0)).toString();
+      return;
+    }
     const cancelOrder = event.target.closest('[data-cancel-account-order]');
     if (cancelOrder) { event.preventDefault(); A.cancelOrder?.(cancelOrder.dataset.cancelAccountOrder); return; }
     if (event.target.closest('[data-center-assets]')) { event.preventDefault(); A.setTab?.('assets'); page().classList.remove('open'); page().setAttribute('aria-hidden','true'); document.body.classList.remove('apex-full-page-open'); }
