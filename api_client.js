@@ -254,11 +254,11 @@ APEX.submitAuth = async () => {
   const registering = mode === 'register', resetting = mode === 'reset';
   if (!APEX.validEmail(email)) { authMessage('Enter a valid email address.'); return; }
   if (registering || resetting) {
-    if (registering && (!/^\d{6}$/.test(code) || APEX.pendingSignupEmail !== email)) {
+    if (registering && (!/^\d{6,8}$/.test(code) || APEX.pendingSignupEmail !== email)) {
       await APEX.sendAuthCode();
       return;
     }
-    if (!/^\d{6}$/.test(code)) { authMessage('Enter the 6-digit email verification code.'); return; }
+    if (!/^\d{6,8}$/.test(code)) { authMessage('Enter the 6–8 digit email verification code.'); return; }
     if (typeof password !== 'string' || password.length < 6 || password.length > 128) { authMessage('Password must be 6–128 characters.'); return; }
   } else if (!password || password.length > 128) {
     authMessage('Enter your password (maximum 128 characters).'); return;
