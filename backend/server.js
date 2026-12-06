@@ -104,7 +104,16 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
     return sendError(res, 400, 'Enter a valid email and password');
   }
   const { data, error } = await authClient.auth.signInWithPassword({ email, password: req.body.password });
-  if (error || !data.session) return sendError(res, 401, 'Invalid email or password');
+  if (error || !data.session) {
+    // Log only provider diagnostics; never log the submitted email, password, or tokens.
+    console.warn('[auth.login] Supabase rejected sign-in', {
+      status: error?.status ?? null,
+      code: error?.code ?? null,
+      name: error?.name ?? null,
+      missingSession: !data?.session
+    });
+    return sendError(res, 401, 'Invalid email or password');
+  }
   return res.json({ user: data.user, session: data.session });
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
