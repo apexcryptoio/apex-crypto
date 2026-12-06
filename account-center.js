@@ -99,6 +99,9 @@
     if (false && key === 'referral') body = `<p>${l('Referral overview. Referral attribution and commission credits are shown only after they are recorded by the account service.','邀请计划概览。只有账户服务实际记录后，才会显示邀请归属和佣金入账。')}</p><p class="fine-print">${l('No referral code or commission is currently recorded for this account.','当前账户暂无已记录的邀请码或佣金。')}</p>`;
     if (key === 'proof') body = `<p>${l('Reserve data must be independently verifiable. This page does not claim an audit or a 100% reserve ratio.', '储备数据必须能够独立核验。本页面不宣称已审计或储备率为 100%。')}</p>`;
     if (false && key === 'tradfi') body = `<p>${l('TradFi market references and tokenized-equity information. Reference symbols do not represent issued, custodied or redeemable shares.','TradFi 市场参考与代币化股票信息。参考代码不代表已发行、托管或可赎回的股票。')}</p><ul><li>NVDAon · NVDA reference</li><li>TSLAon · TSLA reference</li><li>AMZNon · AMZN reference</li><li>SPYon · SPY reference</li><li>QQQon · QQQ reference</li></ul><p class="fine-print">${l('No TradFi account balance or security ownership is recorded here.','此处不记录 TradFi 账户余额或证券所有权。')}</p>`;
+    if (key === 'tradfi') body = `
+      <div class="ac-hero"><span class="ac-kicker">TRADFI · RWA</span><h3>${l('Global equity & metals watchlist','全球股票与贵金属观察列表')}</h3><p>${l('Public reference quotes with direct TradingView chart access. Market prices may be delayed and are not APEX execution prices.','公开行情参考并提供 TradingView 图表入口。市场价格可能延迟，不代表 APEX 成交价格。')}</p></div>
+      <section class="panel"><div class="panel-heading"><h3>${l('15 core market references','15 个核心市场参考品种')}</h3><button type="button" class="button quiet" data-tradfi-refresh>${l('Refresh','刷新')}</button></div><div id="ac-tradfi-list" class="ac-tradfi-list"><p class="muted">${l('Loading public market quotes…','正在读取公开市场行情…')}</p></div><p class="fine-print">${l('Source: public market data providers · external chart references.','数据来源：公开市场数据提供方 · 外部图表参考。')}</p></section>`;
     if (false && key === 'launchpool') body = `<p>${l('Launchpool product information. Participation terms, token issuer, custody, eligibility and reward calculations must be published and verified before launch.','Launchpool 产品信息。上线前必须公布并核实参与条款、代币发行方、托管、资格条件及奖励计算方式。')}</p><p class="fine-print">${l('No subscription or reward balance is currently recorded for this account.','当前账户没有已记录的申购或奖励余额。')}</p>`;
     if (key === 'rwa') body = `<p>${l('RWA symbols are informational references, not proof of issuance, ownership, redemption, or tradability.', 'RWA 代码仅作信息参考，不代表发行、所有权、赎回或可交易性。')}</p>`;
     if (key === 'help') body = `<p>${l('Browse account guidance for login, email verification, deposits, withdrawals, security and market references. Never share passwords, one-time codes, recovery phrases or private keys.','查看登录、邮箱验证、充值、提现、安全和行情参考说明。请勿分享密码、一次性验证码、助记词或私钥。')}</p><p class="fine-print">${l('Use the separate Customer support page for direct assistance.','如需直接协助，请使用独立的客服入口页面。')}</p>`;
@@ -260,6 +263,7 @@
     }
     A.onFullPage?.(key);
     if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
+    if (key === 'tradfi') renderTradfiQuotes();
     if (key === 'addressbook') renderAddressBook();
     if (key === 'notifications') { const read=JSON.parse(localStorage.getItem('apex.notice.read')||'[]'); root.querySelectorAll('[data-notice-read]').forEach(b=>{if(read.includes(b.dataset.noticeRead)){b.textContent='✓ Read';b.disabled=true;b.closest('.ac-notice')?.classList.add('is-read');}}); }
   }
@@ -318,6 +322,18 @@
     if (label) label.textContent = 'UID ' + uid + ' · ' + (emailVerified ? l('Email verified','邮箱已验证') : l('Account ID','账户编号'));
     loadProfileAvatar(root);
   }
+  async function renderTradfiQuotes() {
+    const root=content()?.querySelector('#ac-tradfi-list'); if(!root)return;
+    root.innerHTML='<p class="muted">Loading public market quotes…</p>';
+    try{
+      const [eqRes,macroRes]=await Promise.all([fetch(A.API+'/api/market-data/equities',{cache:'no-store'}),fetch(A.API+'/api/market-data/macro',{cache:'no-store'})]);
+      if(!eqRes.ok||!macroRes.ok)throw new Error('Quote service unavailable');
+      const [eq,macro]=await Promise.all([eqRes.json(),macroRes.json()]);
+      const names={NVDA:'NVIDIA',TSLA:'Tesla',AAPL:'Apple',MSFT:'Microsoft',AMZN:'Amazon',GOOGL:'Alphabet',META:'Meta Platforms',AMD:'Advanced Micro Devices',TSM:'Taiwan Semiconductor',COIN:'Coinbase',MSTR:'Strategy',SPY:'S&P 500 ETF',QQQ:'Nasdaq-100 ETF'};
+      const rows=[...(eq.quotes||[]).map(q=>({...q,name:names[q.symbol]||q.symbol,tv:(q.symbol==='TSM'?'NYSE:':'NASDAQ:')+q.symbol})),...(macro.quotes||[]).filter(q=>['XAUUSD','XAGUSD'].includes(q.symbol)).map(q=>({...q,name:q.symbol==='XAUUSD'?'Gold':'Silver',tv:q.tradingview||'OANDA:'+q.symbol}))];
+      root.innerHTML=rows.map(q=>{const price=Number(q.price),change=Number(q.changePercent);const valid=Number.isFinite(price)&&price>0;const hasChange=Number.isFinite(change);const href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(q.tv);return '<a class="ac-tradfi-row" href="'+href+'" target="_blank" rel="noopener noreferrer"><span><b>'+escapes(q.symbol)+'</b><small>'+escapes(q.name)+'</small></span><strong>'+(valid?price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4})+' '+escapes(q.currency||'USD'):'—')+'</strong><em class="'+(hasChange?(change<0?'down':'up'):'muted')+'">'+(hasChange?(change>0?'+':'')+change.toFixed(2)+'%':'—')+'</em></a>';}).join('')||'<p class="muted">Market quotes are temporarily unavailable.</p>';
+    }catch(error){root.innerHTML='<p class="muted">Public quote service is temporarily unavailable. Please refresh shortly.</p>';console.warn('TradFi quote refresh failed',error);}
+  }
   function renderAddressBook() {
     const list = content()?.querySelector('#ac-address-list'); if (!list) return;
     const entries = JSON.parse(localStorage.getItem('apex.addressbook.notes') || '[]');
@@ -325,6 +341,7 @@
     list.innerHTML = entries.map((item,index)=>'<article class="ac-address-item"><div><b>'+escapes(item.asset)+' · '+escapes(item.network)+'</b><small>'+escapes(item.label || 'Saved address')+'</small><code>'+escapes(item.address)+'</code></div><div class="ac-address-actions"><button type="button" class="button" data-address-copy="'+index+'">Copy</button><button type="button" class="button quiet" data-address-delete="'+index+'">Delete</button></div></article>').join('') || '<p class="muted">No saved addresses yet.</p>';
   }
   document.addEventListener('click', event => {
+    if(event.target.closest('[data-tradfi-refresh]')){renderTradfiQuotes();return;}
     const filter = event.target.closest('[data-notice-filter]');
     if (filter) { content()?.querySelectorAll('[data-notice-filter]').forEach(b=>b.classList.toggle('active',b===filter)); content()?.querySelectorAll('[data-notice-category]').forEach(card=>card.hidden=filter.dataset.noticeFilter!=='all'&&card.dataset.noticeCategory!==filter.dataset.noticeFilter); return; }
     const read = event.target.closest('[data-notice-read]');
