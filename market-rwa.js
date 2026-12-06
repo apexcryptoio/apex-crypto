@@ -262,8 +262,9 @@
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
     const base = symbol.replace(/USDT$/, '');
-    const hasChange = market.changePercent !== null && market.changePercent !== undefined && Number.isFinite(Number(market.changePercent));
-    const change = hasChange ? Number(market.changePercent) : 0;
+    const rawChange = market.changePercent ?? market.change;
+    const hasChange = rawChange !== null && rawChange !== undefined && Number.isFinite(Number(rawChange));
+    const change = hasChange ? Number(rawChange) : 0;
     const hasReferenceQuote = Boolean(market.referenceTicker && Number(market.price) > 0);
     const price = isStatic
       ? (hasReferenceQuote ? `${fmt(market.price, 2)}` : '—')
