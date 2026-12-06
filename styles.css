@@ -429,3 +429,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .apex-transfer-route select{font-size:10px;padding:0 5px}
  .apex-vip-current{padding:16px}
 }
+
+/* Full-page withdrawal panel is moved out of the hidden assets store at runtime. */
+.full-content #asset-withdraw-panel{display:grid;gap:16px}
+.full-content #asset-withdraw-panel h2{font-size:22px;line-height:1.3;margin:2px 0 4px}
+.full-content #asset-withdraw-panel label{display:flex;flex-direction:column;gap:9px;margin:0;color:#c1d0e4;font-size:14px;font-weight:600}
+.full-content #asset-withdraw-panel input,.full-content #asset-withdraw-panel select{width:100%;height:48px;min-height:48px;padding:0 14px;border:1px solid #304967;border-radius:12px;background:#09182a;font-size:14px}
+.full-content #asset-withdraw-panel .withdraw-estimate{gap:12px;padding:16px;border-radius:14px}
+.full-content #asset-withdraw-panel .withdraw-estimate>div{font-size:13px}
+.full-content #asset-withdraw-panel .withdraw-estimate strong{font-size:14px}
+.full-content #asset-withdraw-panel #withdraw-request{min-height:48px;border-radius:12px;font-size:15px;font-weight:750}
