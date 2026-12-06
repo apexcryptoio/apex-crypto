@@ -256,6 +256,8 @@
       if (note) note.classList.add('market-static-note');
     }
     setupReferenceCharts();
+    const listPanel = list.closest('.panel');
+    if (listPanel) view.querySelectorAll('.apex-reference-chart-panel').forEach(chartPanel => listPanel.after(chartPanel));
     return true;
   }
 
