@@ -2,18 +2,19 @@
   const A = window.APEX;
   if (!A) return;
   const routes = [
-    ['deposit','Deposit','充币'],['withdraw','Withdraw','提币'],['orders','Orders','订单'],['history','History','历史记录'],
-    ['security','Security','安全中心'],['kyc','Identity','身份认证'],['proof','Proof of Reserves','储备证明'],['rwa','RWA Transparency','RWA 透明度'],
-    ['charity','Charity Giving','慈善捐赠'],['certificates','Certificates','电子证书'],['referral','Invite Friends','邀请好友'],['vip','VIP Benefits','VIP 权益'],
-    ['copy','Copy Trading','跟单交易'],['robot','AI Trading Bots','AI 量化机器人'],['earn','Flexible Earn','灵活理财'],['convert','Convert','兑换'],
-    ['transfer','Transfer','划转'],['ledger','Ledger','账本'],['help','Dedicated Support','专属客服'],['terms','User Agreement','用户协议'],['about','About APEX Digital','关于 APEX Digital']
+    ['kyc','Identity verification','身份认证'],['security','Security center','安全中心'],['addressbook','Address book','地址簿管理'],
+    ['ledger','Account ledger','资金流水'],['orders','My orders','我的订单'],['api','API key information','API 密钥说明'],
+    ['vip','VIP fee schedule','VIP 费率表'],['referral','Referral program','邀请返佣'],['rewards','Rewards center','奖励中心'],
+    ['launchpool','Launchpool information','Launchpool 资讯'],['earn','Flexible earn','活期产品介绍'],['robot','AI strategies & copy trading','AI 策略与跟单展示'],
+    ['charity','Charity projects','公益捐赠项目'],['notifications','Notifications','消息通知'],['preferences','Preferences','偏好设置'],
+    ['language','Language settings','语言设置'],['help','Help center','帮助中心'],['about','About APEX','关于 APEX'],
+    ['terms','Risk disclosure & user agreement','风控与用户协议'],['support','Customer support','客服入口'],['signout','Sign out','退出登录']
   ];
   const escapes = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
   const zh = () => document.documentElement.lang.startsWith('zh');
   const l = (en, cn) => A.APEX_I18N?.translateText?.(en, cn) || (zh() ? cn : en);
   const routesByKey = new Map(routes.map(row => [row[0], row]));
   routesByKey.set('tradfi', ['tradfi','TradFi / RWA','TradFi / RWA']);
-  routesByKey.set('launchpool', ['launchpool','Launchpool','Launchpool']);
   const page = () => A.el('full-page');
   const content = () => A.el('full-content');
 
@@ -25,6 +26,13 @@
     const uid = A.state.account?.profile?.public_uid || '—';
     if (key === 'profile') return profile();
     let body = `<p>${l('Use the available account tools and verified service information on this page.', '请使用此页面提供的账户工具和已核实服务信息。')}</p>`;
+    if (key === 'addressbook') body = `<p>${l('Saved withdrawal addresses are not connected to a customer address-book service yet. Do not store seed phrases or private keys here.','当前尚未接入客户地址簿服务。请勿在此保存助记词或私钥。')}</p><p class="fine-print">${l('Address book status: Not connected','地址簿状态：尚未接入')}</p>`;
+    if (key === 'api') body = `<p>${l('API key creation, permissions, rotation and revocation are not enabled in this customer interface. Never share API secrets with support.','当前客户界面尚未开放 API 密钥创建、权限、轮换或撤销功能。请勿向客服分享 API 密钥。')}</p><p class="fine-print">API key management · Not enabled</p>`;
+    if (key === 'rewards') body = `<p>${l('Only rewards confirmed by the authenticated account service are displayed. No sample, promotional or estimated reward balance is shown here.','仅显示经过账户服务确认的奖励。此处不会显示样例、促销或估算奖励余额。')}</p><p class="fine-print">${l('Confirmed reward records','已确认奖励记录')}: ${(A.state.account?.rewards || []).length}</p>`;
+    if (key === 'notifications') body = `<p>${l('Account notices and security alerts will appear here when the notification service is connected. This page does not create sample alerts.','通知服务接通后，账户公告和安全提醒会显示在这里。本页面不会生成虚假通知。')}</p><p class="fine-print">${l('Notification service: Not connected','通知服务：尚未接入')}</p>`;
+    if (key === 'preferences') body = `<p>${l('Language is saved on this device. Other account preferences are not saved until a preferences service is connected.','语言设置保存在当前设备。其他账户偏好需等待偏好设置服务接通后才能保存。')}</p><p class="fine-print">${l('Saved preferences: Language only','已保存偏好：仅语言')}</p>`;
+    if (key === 'language') body = `<p>${l('Choose one of the 11 interface languages supported by the main site.','选择主站支持的 11 种界面语言。')}</p><label>${l('Interface language','界面语言')}<select id="apex-center-language" aria-label="Interface language"></select></label>`;
+    if (key === 'support') body = `<p>${l('Contact APEX support through the linked Telegram account. Support will never ask for your password, one-time code, recovery phrase or private key.','通过关联的 Telegram 账户联系 APEX 客服。客服不会索要密码、一次性验证码、助记词或私钥。')}</p><p><a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter · Open Telegram</a></p>`;
     if (key === 'security') body = `<p>${l('Sign-in is authenticated by Supabase Auth. Use a unique password. Multi-factor authentication and device management are not yet connected.', '登录由 Supabase Auth 验证。请使用独立密码。多重验证和设备管理尚未接入。')}</p>`;
     if (key === 'kyc') body = `<p>${l('Identity verification is not connected to a licensed KYC provider. Do not upload identity documents through this page.', '身份认证尚未接入合规 KYC 服务商，请勿通过此页面上传身份证件。')}</p>`;
     if (key === 'convert') body = `<p>${l('Conversion information and supported routes. An exchange will only be submitted after a verified quote and execution service are available.','兑换信息与支持路线。只有在报价和执行服务经过验证后，才会提交兑换。')}</p>`;
@@ -34,16 +42,17 @@
     if (key === 'tradfi') body = `<p>${l('TradFi market references and tokenized-equity information. Reference symbols do not represent issued, custodied or redeemable shares.','TradFi 市场参考与代币化股票信息。参考代码不代表已发行、托管或可赎回的股票。')}</p><ul><li>NVDAon · NVDA reference</li><li>TSLAon · TSLA reference</li><li>AMZNon · AMZN reference</li><li>SPYon · SPY reference</li><li>QQQon · QQQ reference</li></ul><p class="fine-print">${l('No TradFi account balance or security ownership is recorded here.','此处不记录 TradFi 账户余额或证券所有权。')}</p>`;
     if (key === 'launchpool') body = `<p>${l('Launchpool product information. Participation terms, token issuer, custody, eligibility and reward calculations must be published and verified before launch.','Launchpool 产品信息。上线前必须公布并核实参与条款、代币发行方、托管、资格条件及奖励计算方式。')}</p><p class="fine-print">${l('No subscription or reward balance is currently recorded for this account.','当前账户没有已记录的申购或奖励余额。')}</p>`;
     if (key === 'rwa') body = `<p>${l('RWA symbols are informational references, not proof of issuance, ownership, redemption, or tradability.', 'RWA 代码仅作信息参考，不代表发行、所有权、赎回或可交易性。')}</p>`;
-    if (key === 'help') body = `<p>${l('Dedicated support', '专属客服')} · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p>`;
-    if (key === 'about') body = '<p><strong>APEX Digital</strong></p><p>Digital asset market information and account tools.</p><p>Customer support · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p><p class="fine-print">Company registration, licensing, custody and operating address details are not represented as verified on this page.</p>';
+    if (key === 'help') body = `<p>${l('Browse account guidance for login, email verification, deposits, withdrawals, security and market references. Never share passwords, one-time codes, recovery phrases or private keys.','查看登录、邮箱验证、充值、提现、安全和行情参考说明。请勿分享密码、一次性验证码、助记词或私钥。')}</p><p class="fine-print">${l('Use the separate Customer support page for direct assistance.','如需直接协助，请使用独立的客服入口页面。')}</p>`;
+    if (key === 'about') body = '<p><strong>APEX Digital</strong></p><p>Public market reference data, TradingView chart access and customer account tools.</p><p>Customer support · <a href="https://t.me/Apex11Carter" target="_blank" rel="noopener noreferrer">@Apex11Carter</a></p><p class="fine-print">Public market references are separate from APEX order execution. This page does not claim a regulatory license, custody status or securities issuance.</p>';
     if (key === 'terms') body = `<h3>${l('User Service Agreement & Risk Disclosure','用户服务协议与风险披露')}</h3><p>${l('Use APEX Digital lawfully, provide accurate account details and protect your credentials. Access may be restricted for security, legal or operational reasons.','请合法使用 APEX Digital，提供准确账户资料并保护登录凭据。出于安全、法律或运营原因，访问可能受到限制。')}</p><h4>${l('Market risk','市场风险')}</h4><p>${l('Digital assets and tokenized products are volatile and may result in partial or total loss. Quotes may be delayed or indicative. Strategy examples and past performance do not predict future results.','数字资产及代币化产品波动剧烈，可能导致部分或全部损失。行情可能延迟或仅供参考。策略示例及过往表现不代表未来结果。')}</p><h4>${l('Deposits and withdrawals','充值与提现')}</h4><p>${l('Deposits are credited only after independent transaction verification. A withdrawal request is not proof of on-chain payout. Fees, supported networks and processing times may change.','充值仅在独立核验交易后入账。提现申请不代表已完成链上付款。费用、支持网络和处理时间可能变化。')}</p><h4>${l('Products and third parties','产品与第三方')}</h4><p>${l('RWA reference symbols do not establish issuance, ownership or redemption rights. Earn, Launchpool, copy trading and charitable receipts require separate verified terms.','RWA 参考代码不构成发行、所有权或赎回权证明。理财、Launchpool、跟单及慈善凭证均须有单独核实条款。')}</p><h4>${l('No advice or guarantee','不构成建议或保证')}</h4><p>${l('Content is informational, not investment, legal or tax advice. No profit, liquidity, uninterrupted access or regulatory status is guaranteed.','页面内容仅供信息参考，不构成投资、法律或税务建议。不保证收益、流动性、持续访问或监管身份。')}</p><p class="fine-print">APEX Digital · @Apex11Carter</p>`;
+    if (key === 'signout') body = `<p>${l('Sign out of this authenticated session on this device.','退出此设备上的当前登录会话。')}</p><button type="button" class="button danger full" data-center-signout>${l('Confirm sign out','确认退出登录')}</button>`;
     if (key === 'account') body = `<p>${escapes(A.state.session?.user?.email || '')}</p><p>UID: <code data-account-uid>${escapes(uid)}</code> <button class="button quiet" type="button" data-copy-account-uid>${l('Copy UID','复制 UID')}</button></p><p>${l('Verified account','已验证账户')}</p>`;
     if (key === 'assets') body = `<p>${l('Available USDT balance','USDT 可用余额')}: ${Number.isFinite(usdtAvailable) ? usdtAvailable.toFixed(2) : '0.00'}</p>`;
-    if (key === 'vip') body = `<p>${l('Proposed fee schedule only. Current account tier: VIP 0. These indicative rates do not change actual fees.','拟议费率表，仅供参考。当前账户等级：VIP 0。此示例费率不会改变实际手续费。')}</p><div class="table-scroll"><table class="apex-fee-table"><thead><tr><th>Tier</th><th>30d volume</th><th>Spot</th><th>Futures</th></tr></thead><tbody>${Array.from({length:11},(_,i)=>`<tr><td>VIP ${i}</td><td>${['0','10K','50K','100K','250K','500K','1M','2.5M','5M','10M','25M'][i]}+</td><td>${Math.max(.1-i*.005,.05).toFixed(3)}%</td><td>${Math.max(.06-i*.003,.03).toFixed(3)}%</td></tr>`).join('')}</tbody></table></div>`;
+    if (key === 'vip') body = `<p>${l('The current account display tier is VIP 0. Actual maker/taker fees are determined by the published fee schedule and the order confirmation screen. No example or estimated discount is applied here.','当前账户显示等级为 VIP 0。实际挂单/吃单手续费以正式公布的费率表和下单确认页面为准。本页面不会应用示例或估算折扣。')}</p><p class="fine-print">${l('Fee schedule status: Published account-specific fee data not connected','费率表状态：尚未接入账户专属费率数据')}</p>`;
     if (key === 'copy') body = `<p>${l('Strategy research profiles · simulation only. No live trader performance, customer allocation or returns are represented.','策略研究档案 · 仅模拟展示。不代表真实交易员业绩、客户跟单或收益。')}</p>${[['A','Momentum Research','Trend following · High volatility'],['B','Balanced Allocation','Multi-asset · Medium risk'],['C','Quant Range Model','Mean reversion · High risk'],['D','Macro Rotation','Macro signals · Medium-high risk']].map(x=>`<article class="order-row"><span><b>Strategy ${x[0]} · ${x[1]}</b><br><small>${x[2]}</small></span><span class="fine-print">Simulation</span></article>`).join('')}`;
     if (key === 'earn') body = `<p>${l('Earn products and launch participation information. Product terms, issuer, custody, lock-up and redemption details must be verified before any subscription.','理财产品与项目参与信息。任何申购前均须核实产品条款、发行方、托管、锁定期及赎回细节。')}</p><article class="order-row"><span><b>Flexible Earn</b><br><small>Flexible redemption · rate subject to published terms</small></span><span class="fine-print">Information</span></article><article class="order-row"><span><b>Launchpool</b><br><small>Token launch participation · eligibility and terms vary</small></span><span class="fine-print">Information</span></article><p class="fine-print">${l('No subscription, yield accrual or guaranteed return is currently recorded in your account.','当前账户没有理财申购、收益计提或保证回报记录。')}</p>`;
     if (key === 'robot') body = `<p>${l('Rule-based strategy concepts, configurable risk limits and monitoring information. This page does not place orders or run a live trading bot.','规则策略概念、风险限制和监控信息。本页面不会下单或运行真实交易机器人。')}</p>`;
-    if (key === 'charity') body = `<p>${l('Donations must be confirmed by an authenticated server-side ledger and a verified recipient.', '捐赠必须由经过身份验证的服务器端账本和已核实收款方确认。')}</p>`;
+    if (key === 'charity') body = `<p>${l('Donation project details and public totals should be displayed only after reconciliation with verified recipient records. No donation amount or certificate is created by this page.','公益项目详情和公开总额应在与已核实收款记录对账后发布。本页面不会创建捐赠金额或证书。')}</p><p class="fine-print">${l('Donation project data: Awaiting verified publication','公益项目数据：等待核实后发布')}</p>`;
     if (key === 'certificates') body = `<p>${l('Donation certificates appear after a donation is recorded by the account ledger.', '捐赠由账户账本记录后才会生成电子证书。')}</p>`;
     if (key === 'orders') {
       const rows = A.state.account?.orders || [];
@@ -174,7 +183,7 @@
     if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
   }
 
-  const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['es','Español'],['ru','Русский'],['ar','العربية']];
+  const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ru','Русский'],['tr','Türkçe'],['ja','日本語'],['ko','한국어']];
   function syncLanguage() {
     const select = A.el('apex-center-language'); if (!select) return;
     select.innerHTML = langs.map(([code,name]) => `<option value="${code}">${name}</option>`).join('');
@@ -230,7 +239,7 @@
     const accountButton = event.target.closest('#account-button');
     if (accountButton) { event.preventDefault(); event.stopImmediatePropagation(); show('profile'); return; }
     if (event.target.closest('#profile-auth')) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.('login'); return; }
-    if (event.target.closest('#profile-signout')) { event.preventDefault(); event.stopImmediatePropagation(); A.signOut?.(); return; }
+    if (event.target.closest('#profile-signout') || event.target.closest('[data-center-signout]')) { event.preventDefault(); event.stopImmediatePropagation(); A.signOut?.(); return; }
     const authAction = event.target.closest('[data-center-auth]');
     if (authAction) { event.preventDefault(); event.stopImmediatePropagation(); A.showAuth?.(authAction.dataset.centerAuth); return; }
     const route = event.target.closest('[data-center-route]');
