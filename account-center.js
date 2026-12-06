@@ -187,7 +187,8 @@
   function syncLanguage() {
     const select = A.el('apex-center-language'); if (!select) return;
     select.innerHTML = langs.map(([code,name]) => `<option value="${code}">${name}</option>`).join('');
-    select.value = localStorage.getItem('apex.ui.language') || 'en';
+    const saved = localStorage.getItem('apex.ui.language') || 'en';
+    select.value = langs.some(([code]) => code === saved) ? saved : 'en';
   }
 
   function installStyle() {
