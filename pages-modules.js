@@ -29,7 +29,36 @@
     panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); panel.dataset.key = ''; document.body.classList.remove('apex-full-page-open'); if (location.hash.startsWith('#page/')) history.replaceState(null, '', '#home');
   };
   A.setTab = name => { document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.dataset.view === name)); document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('selected', b.dataset.tab === name)); if (name === 'trade') A.updateTradeMarket?.(); if (name === 'assets' && A.state.session?.access_token) A.loadAccount().catch(e => A.notify(e.message)); };
-  A.setAuthMode = mode => { A.authMode = mode === 'register' ? 'register' : 'login'; const registering = A.authMode === 'register'; const zh = document.documentElement.lang === 'zh-CN'; A.el('auth-title').textContent = zh ? (registering ? '创建账户' : '登录') : (registering ? 'Create account' : 'Sign in'); A.el('auth-submit').textContent = zh ? (registering ? '创建账户' : '登录') : (registering ? 'Create account' : 'Sign in'); A.el('auth-password').autocomplete = registering ? 'new-password' : 'current-password'; A.el('password-label').textContent = zh ? '密码' : 'Password'; A.el('password-hint').textContent = zh ? (registering ? '新密码长度为 10–128 位。' : '请输入此账户当前使用的密码。') : (registering ? 'Use 10–128 characters for a new password.' : 'Enter the password you already use for this account.'); A.el('auth-password').minLength = registering ? 10 : 1; document.querySelectorAll('[data-auth-mode]').forEach(b => b.classList.toggle('active', b.dataset.authMode === A.authMode)); };
+  const baseSetAuthMode = A.setAuthMode;
+  A.setAuthMode = mode => {
+    const normalized = ['register', 'reset'].includes(mode) ? mode : 'login';
+    baseSetAuthMode?.(normalized);
+    const registering = normalized === 'register';
+    const resetting = normalized === 'reset';
+    const zh = document.documentElement.lang === 'zh-CN';
+    A.authMode = normalized;
+    const title = A.el('auth-title');
+    const submit = A.el('auth-submit');
+    const passLabel = A.el('password-label');
+    const passHint = A.el('password-hint');
+    const password = A.el('auth-password');
+    const codeRow = A.el('auth-code-row');
+    const forgot = A.el('auth-forgot');
+    const tabs = A.el('auth-tabs');
+    const agreement = A.el('auth-agreement');
+    if (title) title.textContent = zh ? (resetting ? '重置密码' : registering ? '创建账户' : '登录') : (resetting ? 'Reset password' : registering ? 'Create account' : 'Sign in');
+    if (submit) submit.textContent = zh ? (resetting ? '重置密码' : registering ? '创建账户' : '登录') : (resetting ? 'Reset password' : registering ? 'Create account' : 'Sign in');
+    if (passLabel) passLabel.textContent = zh ? (resetting ? '新密码' : '密码') : (resetting ? 'New password' : 'Password');
+    if (passHint) { passHint.hidden = resetting; passHint.textContent = zh ? (registering || resetting ? '密码长度为 6–128 位。' : '请输入此账户当前使用的密码。') : (registering || resetting ? 'Use 6–128 characters for your password.' : 'Enter the password you already use for this account.'); }
+    if (password) { password.autocomplete = registering || resetting ? 'new-password' : 'current-password'; password.minLength = registering || resetting ? 6 : 0; password.required = true; }
+    if (codeRow) codeRow.hidden = !(registering || resetting);
+    if (forgot) forgot.hidden = !(!registering && !resetting);
+    if (tabs) tabs.hidden = resetting;
+    if (agreement) agreement.hidden = !registering;
+    const code = A.el('auth-code');
+    if (code) { code.required = false; if (!registering && !resetting) code.value = ''; }
+    document.querySelectorAll('[data-auth-mode]').forEach(button => button.classList.toggle('active', button.dataset.authMode === normalized));
+  };
   A.renderRequests = account => { const list = A.el('requests-list'); if (!list) return; const requests = [...(account?.deposits || []).map(x => ({ ...x, kind: 'Deposit' })), ...(account?.withdrawals || []).map(x => ({ ...x, kind: 'Withdrawal' }))]; const statusLabel = x => { if (x.status === 'pending') return '待审核'; if (x.status === 'approved') return x.kind === 'Withdrawal' ? '已批准，等待实际转账' : '已审核并入账'; if (x.status === 'paid') return '已完成'; if (x.status === 'rejected') return '已拒绝'; return x.status; }; const statusLabelEn = x => { if (x.status === 'pending') return 'Pending review'; if (x.status === 'approved') return x.kind === 'Withdrawal' ? 'Approved · awaiting payout' : 'Approved · credited'; if (x.status === 'paid') return 'Paid'; if (x.status === 'rejected') return 'Rejected'; return x.status; }; const zh = document.documentElement.lang.startsWith('zh'); list.innerHTML = requests.map(x => `<div class="order-row"><span>${x.kind} · ${x.asset} ${A.format(x.amount)} · ${zh ? statusLabel(x) : statusLabelEn(x)}</span><span class="fine-print">${new Date(x.created_at).toLocaleString()}</span></div>`).join('') || '<p class="muted">No requests.</p>'; };
   document.addEventListener('DOMContentLoaded', () => {
     // One delegated capture handler keeps navigation working for both initial
