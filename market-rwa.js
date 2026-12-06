@@ -259,7 +259,7 @@
       : fmt(market.price, market.price < 1 ? 6 : 2);
     const vol = isStatic
       ? (market.referenceTicker ? `${market.name} · ${market.currency || 'USD'} · Public reference quote` : 'Perpetual watchlist · no execution')
-      : `Vol ${volumeLabel(market.volume)} · ${TRADEABLE.has(symbol) ? 'Trade enabled' : 'Quote only'}`;
+      : `Vol ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Spot order entry' : 'Quote only')}`;
     const fav = favorites.has(symbol);
     const changeCell = isStatic
       ? (hasReferenceQuote && hasChange
