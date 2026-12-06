@@ -8,13 +8,13 @@
   };
   let tvChartSignature = '';
   let tvChartSequence = 0;
-  A.mountTradingViewChart = (symbol, interval = '60') => {
-    const target = A.el('trade-chart');
+  A.mountTradingViewChart = (symbol, interval = '60', targetId = 'trade-chart') => {
+    const target = A.el(targetId);
     if (!target) return;
     const rawSymbol = String(symbol || 'BINANCE:BTCUSDT').trim().toUpperCase();
     const safeSymbol = /^[A-Z0-9][A-Z0-9._:-]{0,39}$/.test(rawSymbol) ? rawSymbol : 'BINANCE:BTCUSDT';
     const safeInterval = ['1','5','15','60','240','D'].includes(String(interval)) ? String(interval) : '60';
-    const signature = safeSymbol + '|' + safeInterval;
+    const signature = targetId + '|' + safeSymbol + '|' + safeInterval;
     if (signature === tvChartSignature && target.querySelector('.tradingview-widget-container')) return;
     tvChartSignature = signature;
     const sequence = ++tvChartSequence;
