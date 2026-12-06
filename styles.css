@@ -384,3 +384,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .chart-toolbar-pro label { flex-basis: 100%; }
   .chart-toolbar-note { width: 100%; }
 }
+
+
+/* A closed full-page panel must never intercept taps on the underlying page. */
+.full-page:not(.open){pointer-events:none!important}
+.full-page.open{pointer-events:auto}
