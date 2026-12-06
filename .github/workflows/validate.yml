@@ -47,7 +47,7 @@ jobs:
             .filter(src => !src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('//'));
 
           for (const src of localScripts) {
-            const path = src.startsWith('./') ? src.slice(2) : src;
+            const path = (src.startsWith('./') ? src.slice(2) : src).split(/[?#]/, 1)[0];
             if (!existsSync(path)) throw new Error(`Missing local script: ${src}`);
           }
 
