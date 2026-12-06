@@ -599,7 +599,7 @@
       const pick=event.target.closest('[data-tv-symbol]');
       if (!pick) return;
       const symbol=pick.dataset.tvSymbol;
-      const targetId=pick.closest('#rwa-chart-picks,[data-view="rwa"]') ? 'rwa-tv-chart' : 'markets-tv-chart';
+      const targetId=pick.closest('[data-rwa-panel="rwa"]') ? 'rwa-tv-chart-secondary' : pick.closest('#rwa-chart-picks,[data-view="rwa"]') ? 'rwa-tv-chart' : 'markets-tv-chart';
       document.querySelectorAll('.apex-chart-picks button').forEach(button=>button.classList.toggle('active',button===pick));
       if (A.mountTradingViewChart) {
         A.mountTradingViewChart(symbol,'60',targetId);
