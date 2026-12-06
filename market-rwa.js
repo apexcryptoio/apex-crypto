@@ -15,6 +15,17 @@
     { ticker:'QQQ', name:'Nasdaq-100 ETF', exchange:'NASDAQ' }, { ticker:'DIA', name:'Dow Jones ETF', exchange:'AMEX' },
     { ticker:'IWM', name:'Russell 2000 ETF', exchange:'AMEX' }
   ];
+  const MACRO_REFERENCES = [
+    { symbol:'XAUUSD', name:'Gold', category:'Metals', tradingview:'OANDA:XAUUSD' },
+    { symbol:'XAGUSD', name:'Silver', category:'Metals', tradingview:'OANDA:XAGUSD' },
+    { symbol:'USOIL', name:'WTI Crude Oil', category:'Energy', tradingview:'TVC:USOIL' },
+    { symbol:'UKOIL', name:'Brent Crude Oil', category:'Energy', tradingview:'TVC:UKOIL' },
+    { symbol:'EURUSD', name:'EUR / USD', category:'FX', tradingview:'FX:EURUSD' },
+    { symbol:'GBPUSD', name:'GBP / USD', category:'FX', tradingview:'FX:GBPUSD' },
+    { symbol:'USDJPY', name:'USD / JPY', category:'FX', tradingview:'FX:USDJPY' },
+    { symbol:'USDCNH', name:'USD / CNH', category:'FX', tradingview:'FX:USDCNH' }
+  ];
+  let macroMarkets = MACRO_REFERENCES.map(item => ({...item, price:null, changePercent:null, currency:'USD', referenceTicker:true}));
   const TRADEABLE = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
   const RWA_REFERENCES = EQUITY_REFERENCES.map(item => ({ symbol:item.ticker, ticker:item.ticker, name:item.name, exchange:item.exchange }));
   let rwaMarkets = RWA_REFERENCES.map(item => ({ ...item, price: null, changePercent: null, currency: 'USD' }));
@@ -211,8 +222,8 @@
     }
     const tabs = view.querySelector('.market-category-tabs');
     if (tabs) {
-      const keep = ['spot','perpetual','rwa','favorites'];
-      const labels = {spot:'Spot',perpetual:'Perpetual',rwa:'TradFi / RWA',favorites:'Favorites'};
+      const keep = ['spot','perpetual','rwa','macro','favorites'];
+      const labels = {spot:'Spot',perpetual:'Perpetual',rwa:'Equities / RWA',macro:'Metals · Energy · FX',favorites:'Favorites'};
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
@@ -284,16 +295,18 @@
       rows = perpetualMarkets.filter(m => !query || pairName(m.symbol).toLowerCase().includes(query));
       if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
       else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
-    } else {
+    } else if (type === 'rwa') {
       rows = rwaMarkets.filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
+    } else {
+      rows = macroMarkets.filter(item => [item.symbol, item.name, item.category].some(value => String(value).toLowerCase().includes(query)));
     }
     const count = viewCount(type === 'spot' ? rows.length : rows.length);
     const allButton = document.querySelector('[data-market-filter="all"]');
     if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
     const emptyMessage = type === 'favorites'
       ? 'Your Favorites list is empty. Open Spot and tap ☆ beside a coin to add it here.'
-      : type === 'rwa'
-        ? 'Reference quotes are temporarily unavailable. Please try again shortly.'
+      : type === 'rwa' || type === 'macro'
+        ? 'Public reference quotes are temporarily unavailable. Please try again shortly.'
         : type === 'perpetual'
           ? 'The perpetual watchlist is being refreshed. No live derivatives feed is connected.'
           : 'No matching spot markets. Check the symbol or clear your search.';
@@ -424,6 +437,23 @@
     }
   }
 
+  async function loadMacroMarkets() {
+    try {
+      const response = await fetch(`${A.API}/api/market-data/macro`, { cache:'no-store', signal:AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`Macro quote feed returned ${response.status}`);
+      const data = await response.json();
+      const quotes = new Map((data.quotes || []).map(item => [item.symbol, item]));
+      macroMarkets = MACRO_REFERENCES.map(reference => ({
+        ...reference, ...(quotes.get(reference.symbol) || {}), referenceTicker:true
+      }));
+      if (type === 'macro') render();
+    } catch (error) {
+      console.info('Macro reference quotes unavailable', error.message);
+      if (type === 'macro' && !macroMarkets.some(item => Number(item.price) > 0)) render();
+    }
+  }
+  A.refreshMacroMarkets = loadMacroMarkets;
+
   A.refreshRwaMarkets = loadRwaMarkets;
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -431,7 +461,7 @@
     const tabs = document.querySelectorAll('[data-market-type]');
     tabs.forEach(button => button.addEventListener('click', () => {
       const raw = button.dataset.marketType;
-      if (!['spot','perpetual','rwa'].includes(raw)) return;
+      if (!['spot','perpetual','rwa','macro'].includes(raw)) return;
       type = raw;
       document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button));
       render();
@@ -449,8 +479,10 @@
     function openMarketDetail(symbol) {
       const spot = markets.find(item => item.symbol === symbol);
       const rwa = rwaMarkets.find(item => item.symbol === symbol);
-      const item = spot || rwa || { symbol };
+      const item = spot || rwa || macroMarkets.find(m => m.symbol === symbol) || { symbol };
       const isRwa = Boolean(rwa);
+      const macro = macroMarkets.find(item => item.symbol === symbol);
+      const isMacro = Boolean(macro);
       const isPerpetual = type === 'perpetual';
       const canTrade = type === 'spot' && TRADEABLE.has(symbol);
       const label = pairName(symbol);
@@ -461,13 +493,16 @@
       const changeValue = Number(item.changePercent ?? item.change);
       const change = Number.isFinite(changeValue) ? (changeValue > 0 ? '+' : '') + changeValue.toFixed(2) + '%' : '—';
       const source = isRwa ? 'Public equity reference · indicative and may be delayed'
-        : isPerpetual ? 'Perpetual watchlist · no derivatives execution or live futures feed connected'
+        : isMacro ? 'Metals, energy or FX public reference · indicative and may be delayed'
+        : isPerpetual ? 'Binance USD-M perpetual public market data · no APEX derivatives execution'
         : canTrade ? 'Public spot quote · order entry available'
         : 'Public spot quote · this pair is currently quote-only';
       const action = canTrade
         ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open spot trading</button>'
-        : '<button type="button" class="button quiet full" disabled>Trading unavailable for this market</button>';
-      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'RWA reference' : isPerpetual ? 'Perpetual watchlist' : 'Spot') + '</strong></article></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isPerpetual ? 'This is a watchlist entry only. No futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Review the selected pair and order details before submitting. Orders are handled only by the currently connected APEX order service.' : 'This pair has market information only. APEX order execution is not enabled for this symbol.') + '</p>' + action + '</section>');
+        : '<button type="button" class="button quiet full" disabled>Reference only · no order execution</button>';
+      const tvSymbol = isRwa ? item.exchange + ':' + item.ticker : isMacro ? item.tradingview : 'BINANCE:' + symbol + (isPerpetual ? '.P' : '');
+      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'Equity reference' : isMacro ? item.category : isPerpetual ? 'Perpetual' : 'Spot') + '</strong></article></div><div id="market-detail-tv-chart" class="chart" aria-label="TradingView market reference chart"></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isMacro ? 'This is a public market reference. Prices may be delayed and do not constitute an APEX order or execution quote.' : isPerpetual ? 'Live public derivatives data only. No APEX futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Review the selected pair and order details before submitting. Orders are handled only by the currently connected APEX order service.' : 'This pair has market information only. APEX order execution is not enabled for this symbol.') + '</p>' + action + '</section>');
+      if (A.mountTradingViewChart) A.mountTradingViewChart(tvSymbol, '60', 'market-detail-tv-chart');
     }
     function handleMarketRow(row) {
       const symbol = row?.dataset.symbol;
@@ -511,11 +546,13 @@
     loadMarkets();
     loadFuturesMarkets();
     loadRwaMarkets();
+    loadMacroMarkets();
     startTickerSocket('spot');
     startTickerSocket('futures');
     window.setInterval(loadMarkets, 30000);
     window.setInterval(loadFuturesMarkets, 30000);
     window.setInterval(loadRwaMarkets, 60000);
+    window.setInterval(loadMacroMarkets, 60000);
     document.addEventListener('click', event => {
       const pick=event.target.closest('[data-tv-symbol]');
       if (!pick) return;
@@ -540,7 +577,8 @@
       event.stopImmediatePropagation();
       const symbol=row.dataset.symbol;
       const equity=rwaMarkets.find(item=>item.symbol===symbol);
-      const tvSymbol=type==='rwa' && equity ? equity.exchange+':'+equity.ticker : 'BINANCE:'+symbol+(type==='perpetual'?'.P':'');
+      const macro=macroMarkets.find(item=>item.symbol===symbol);
+      const tvSymbol=type==='rwa' && equity ? equity.exchange+':'+equity.ticker : type==='macro' && macro ? macro.tradingview : 'BINANCE:'+symbol+(type==='perpetual'?'.P':'');
       document.querySelectorAll('#market-chart-picks button').forEach(button=>button.classList.toggle('active',button.dataset.tvSymbol===tvSymbol));
       if (A.mountTradingViewChart) {
         A.mountTradingViewChart(tvSymbol,'60','markets-tv-chart');
