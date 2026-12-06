@@ -352,7 +352,8 @@
     if (event.target.closest('[data-notices-read-all]')) { const ids=[...content().querySelectorAll('[data-notice-id]')].map(x=>x.dataset.noticeId);localStorage.setItem('apex.notice.read',JSON.stringify(ids));content().querySelectorAll('[data-notice-read]').forEach(b=>{b.textContent='✓ Read';b.disabled=true;b.closest('.ac-notice')?.classList.add('is-read');});return; }
     if (event.target.closest('[data-address-save]')) {
       const asset=A.el('ac-address-asset')?.value,network=A.el('ac-address-network')?.value,address=A.el('ac-address-value')?.value.trim(),label=A.el('ac-address-label')?.value.trim();
-      if(!address||/\s/.test(address)){A.notify?.('Enter a valid public wallet address.');return;}
+      const validAddress = network==='TRC20' ? /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address||'') : ['ERC20','BEP20','Ethereum'].includes(network) ? /^0x[a-f0-9]{40}$/i.test(address||'') : network==='Bitcoin' ? /^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(address||'') : network==='Solana' ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address||'') : false;
+      if(!validAddress){A.notify?.('Check the wallet address format for the selected network.');return;}
       const rows=JSON.parse(localStorage.getItem('apex.addressbook.notes')||'[]');
       if(rows.some(x=>x.address.toLowerCase()===address.toLowerCase()&&x.network===network)){A.notify?.('This address is already saved for the selected network.');return;}
       rows.push({asset,network,address,label,createdAt:new Date().toISOString()});localStorage.setItem('apex.addressbook.notes',JSON.stringify(rows));A.el('ac-address-value').value='';A.el('ac-address-label').value='';renderAddressBook();A.notify?.('Address note saved on this device.');return;
