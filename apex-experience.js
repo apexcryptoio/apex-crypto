@@ -48,12 +48,11 @@
   'VIP Benefits':'vipPage','Copy Trading':'copy','AI Trading Bots':'bots','Flexible Earn':'earn',
   'Convert':'convert','Transfer':'transfer','Dedicated Support':'help','User Agreement':'terms',
   'About APEX Digital':'about','TradFi / RWA':'tradfi','Launchpool':'launch','Ledger':'ledger',
-  'Identity verification':'security','Address book':'security','Account ledger':'history',
-  'My orders':'market','API key information':'security','VIP fee schedule':'vipPage',
+  'VIP fee schedule':'vipPage',
   'Referral program':'referral','Rewards center':'benefits','Launchpool information':'launch',
-  'AI strategies & copy trading':'bots','Charity projects':'charity','Notifications':'help',
-  'Preferences':'save','Language settings':'lang','Help center':'help','About APEX':'about',
-  'Risk disclosure & user agreement':'terms','Customer support':'help','Sign out':'sign'
+  'AI strategies & copy trading':'bots','Charity projects':'charity',
+  'Language settings':'lang','Help center':'help','About APEX':'about',
+  'Risk disclosure & user agreement':'terms','Customer support':'help'
  };
  function translateText(en,cn){
   const lang=localStorage.getItem('apex.ui.language')||'en';
