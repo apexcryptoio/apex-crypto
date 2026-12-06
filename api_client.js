@@ -192,7 +192,7 @@ function authModeUI(mode) {
   const forgot = APEX.el('auth-forgot'); if (forgot) forgot.hidden = !login;
   const tabs = APEX.el('auth-tabs'); if (tabs) tabs.hidden = reset;
   const agreement = APEX.el('auth-agreement'); if (agreement) agreement.hidden = !register;
-  const code = APEX.el('auth-code'); if (code) { code.required = false; code.value = ''; }
+  const code = APEX.el('auth-code'); if (code) { code.required = register || reset; code.value = ''; code.inputMode = 'numeric'; code.maxLength = 8; code.pattern = '[0-9]{6,8}'; code.autocomplete = 'one-time-code'; code.setAttribute('aria-label','6–8 digit email verification code'); }
   document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.classList.toggle('active', tab.dataset.authMode === mode));
   if (authCodeTimer) { clearInterval(authCodeTimer); authCodeTimer = null; }
   authCodeSeconds = 0;
