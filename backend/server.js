@@ -105,7 +105,7 @@ app.post('/api/auth/mfa/verify', requireAuth, asyncRoute(async (req, res) => {
   const code = String(req.body?.code || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(factorId) ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(challengeId) ||
-      !/^\\d{6}$/.test(code)) {
+      !/^\d{6}$/.test(code)) {
     return sendError(res, 400, 'Invalid MFA verification request');
   }
   return proxyMfaRequest(req, res, factorId, 'verify', { challenge_id: challengeId, code });
