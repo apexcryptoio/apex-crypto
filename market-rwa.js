@@ -489,6 +489,8 @@
     document.addEventListener('click', event => {
       const row=event.target.closest('#market-list tr[data-symbol]');
       if (!row || event.target.closest('[data-favorite-toggle]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
       const symbol=row.dataset.symbol;
       const tvSymbol='BINANCE:'+symbol+(type==='perpetual'?'.P':'');
       document.querySelectorAll('#market-chart-picks button').forEach(button=>button.classList.toggle('active',button.dataset.tvSymbol===tvSymbol));
