@@ -185,7 +185,7 @@
     const button=document.getElementById('admin-reset-submit');
     const code=document.getElementById('admin-reset-code').value.trim();
     const password=document.getElementById('admin-reset-new-password').value;
-    if(!/^\\d{6,8}$/.test(code)){message.textContent='请输入完整的 6–8 位邮箱验证码。';return;}
+    if(!/^\d{6,8}$/.test(code)){message.textContent='请输入完整的 6–8 位邮箱验证码。';return;}
     if(password.length<6||password.length>128){message.textContent='新密码长度必须为 6–128 位。';return;}
     if(busy)return;
     busy=true;button.disabled=true;button.textContent='正在验证…';
@@ -290,7 +290,7 @@
     document.getElementById('admin-reset-back').addEventListener('click',()=>showAdminReset(false));
     document.getElementById('admin-reset-send').addEventListener('click',sendAdminResetCode);
     document.getElementById('admin-reset-submit').addEventListener('click',submitAdminReset);
-    document.getElementById('admin-reset-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\\D/g,'').slice(0,8);});
+    document.getElementById('admin-reset-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\D/g,'').slice(0,8);});
     document.getElementById('admin-mfa-verify').addEventListener('click',verifyAdminMfa);
     document.getElementById('admin-mfa-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\D/g,'').slice(0,6);});
     document.getElementById('admin-refresh').addEventListener('click',()=>loadAll());
