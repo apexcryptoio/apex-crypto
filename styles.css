@@ -441,3 +441,48 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .full-content #asset-withdraw-panel #withdraw-request{min-height:48px;border-radius:12px;font-size:15px;font-weight:750}
 
 .deposit-qr-holder{width:100%;display:grid;place-items:center;padding:4px 0}.deposit-qr-holder #deposit-qr-offline{width:176px;height:176px;display:grid;place-items:center;background:#fff;border-radius:9px;overflow:hidden}.deposit-qr-holder #deposit-qr-offline svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}.deposit-address-card{justify-items:center;text-align:center}.deposit-address-card code{text-align:center;max-width:100%}
+
+/* Compact Market Pulse and RWA / AI workspace */
+[data-view="markets"]{padding-top:8px!important}
+[data-view="markets"] .page-heading{margin:0 0 8px!important;gap:10px}
+[data-view="markets"] .page-heading h1{font-size:23px}
+[data-view="markets"] .market-pulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+[data-view="markets"] .market-pulse-card{min-width:0;padding:10px 11px;border:1px solid #203753;border-radius:12px;background:linear-gradient(145deg,#12223a,#0e192b);cursor:pointer;text-align:left;color:#eaf1fc}
+[data-view="markets"] .market-pulse-card small{display:block;color:#8da1bc;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-view="markets"] .market-pulse-card strong{display:block;margin:5px 0 3px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-view="markets"] .market-pulse-card em{font-size:11px;font-style:normal;font-weight:750}
+[data-view="markets"] .market-pulse-card em.up,[data-view="rwa"] .rwa-asset-card em.up,[data-view="rwa"] .ai-token-card em.up{color:#10b981}
+[data-view="markets"] .market-pulse-card em.down,[data-view="rwa"] .rwa-asset-card em.down,[data-view="rwa"] .ai-token-card em.down{color:#fb7185}
+[data-view="markets"] .market-pulse-card em.pending,[data-view="rwa"] .rwa-asset-card em.pending,[data-view="rwa"] .ai-token-card em.pending{color:#8192aa}
+[data-view="markets"] .market-category-tabs{margin-top:0!important}
+[data-view="rwa"]{padding-top:14px}
+[data-view="rwa"] .rwa-ai-tabs{display:flex;gap:6px;overflow:auto;white-space:nowrap;padding:4px;margin:10px 0 14px;border:1px solid #243955;border-radius:13px;background:#0d192b;scrollbar-width:none}
+[data-view="rwa"] .rwa-ai-tabs button{flex:1;min-height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:#91a3bc;font-size:12px;font-weight:750}
+[data-view="rwa"] .rwa-ai-tabs button.active{background:#1d6ff2;color:#fff}
+[data-view="rwa"] .rwa-ai-panel{display:none}
+[data-view="rwa"] .rwa-ai-panel.active{display:block}
+[data-view="rwa"] .rwa-ai-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 2px 12px}
+[data-view="rwa"] .rwa-ai-section-head h2{font-size:17px;margin:3px 0}
+[data-view="rwa"] .rwa-data-status{font-size:10px;color:#91a3bc;border:1px solid #2a405d;border-radius:20px;padding:5px 8px;white-space:nowrap}
+[data-view="rwa"] .rwa-asset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+[data-view="rwa"] .rwa-asset-card,[data-view="rwa"] .ai-token-card{min-width:0;padding:12px;border:1px solid #20344f;border-radius:13px;background:linear-gradient(145deg,#111f34,#0d1728)}
+[data-view="rwa"] .rwa-asset-card>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+[data-view="rwa"] .rwa-asset-card b,[data-view="rwa"] .ai-token-card b{font-size:13px;color:#f2f6fc}
+[data-view="rwa"] .rwa-asset-card span{font-size:10px;color:#879bb5;text-align:right}
+[data-view="rwa"] .rwa-asset-card strong,[data-view="rwa"] .ai-token-card strong{display:block;margin:11px 0 3px;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+[data-view="rwa"] .rwa-asset-card em,[data-view="rwa"] .ai-token-card em{display:block;min-height:16px;font-size:11px;font-style:normal;font-weight:750}
+[data-view="rwa"] .rwa-asset-card button,[data-view="rwa"] .ai-strategy-card button{width:100%;margin-top:10px;padding:8px 9px;border:1px solid #2d5f9b;border-radius:8px;background:#142f50;color:#cce4ff;font-size:11px;font-weight:750}
+[data-view="rwa"] .rwa-chart-wrap{margin-top:14px;padding:12px;border:1px solid #20344f;border-radius:13px;background:#0e192b}
+[data-view="rwa"] #rwa-tv-chart{height:340px}
+[data-view="rwa"] .ai-token-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+[data-view="rwa"] .ai-token-card:last-child{grid-column:1/-1}
+[data-view="rwa"] .strategy-heading{margin-top:22px}
+[data-view="rwa"] .ai-strategy-grid{display:grid;grid-template-columns:1fr;gap:10px}
+[data-view="rwa"] .ai-strategy-card{padding:14px;border:1px solid #243954;border-radius:13px;background:linear-gradient(145deg,#14233a,#0d1728)}
+[data-view="rwa"] .ai-strategy-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#173c68;color:#8cc8ff;font-size:18px}
+[data-view="rwa"] .ai-strategy-card h3{margin:10px 0 6px;font-size:14px;color:#f2f6fc}
+[data-view="rwa"] .ai-strategy-card p{margin:0 0 9px;color:#a7b7cc;font-size:12px;line-height:1.6}
+[data-view="rwa"] .ai-strategy-card small{display:block;color:#7f96b2;font-size:11px;line-height:1.55}
+[data-view="rwa"] .rwa-bottom-disclaimer{margin:13px 2px 4px;padding-top:10px;border-top:1px solid #1b2d44;color:#778ba5;font-size:10px;line-height:1.55}
+@media(min-width:700px){[data-view="rwa"] .rwa-asset-grid{grid-template-columns:repeat(4,minmax(0,1fr))}[data-view="rwa"] .ai-token-grid{grid-template-columns:repeat(5,minmax(0,1fr))}[data-view="rwa"] .ai-token-card:last-child{grid-column:auto}[data-view="rwa"] .ai-strategy-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){[data-view="markets"] .market-pulse{gap:5px}[data-view="markets"] .market-pulse-card{padding:9px 7px}[data-view="markets"] .market-pulse-card strong{font-size:12px}[data-view="markets"] .market-pulse-card small{font-size:9px}[data-view="rwa"] .rwa-asset-card{padding:10px}[data-view="rwa"] .rwa-asset-card strong{font-size:15px}}
