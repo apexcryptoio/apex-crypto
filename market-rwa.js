@@ -492,7 +492,8 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       const symbol=row.dataset.symbol;
-      const tvSymbol='BINANCE:'+symbol+(type==='perpetual'?'.P':'');
+      const equity=rwaMarkets.find(item=>item.symbol===symbol);
+      const tvSymbol=type==='rwa' && equity ? equity.exchange+':'+equity.ticker : 'BINANCE:'+symbol+(type==='perpetual'?'.P':'');
       document.querySelectorAll('#market-chart-picks button').forEach(button=>button.classList.toggle('active',button.dataset.tvSymbol===tvSymbol));
       if (A.mountTradingViewChart) {
         A.mountTradingViewChart(tvSymbol,'60','markets-tv-chart');
