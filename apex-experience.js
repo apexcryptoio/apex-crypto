@@ -47,7 +47,13 @@
   'Security':'security','Proof of Reserves':'proof','Charity Giving':'charity','Invite Friends':'referral',
   'VIP Benefits':'vipPage','Copy Trading':'copy','AI Trading Bots':'bots','Flexible Earn':'earn',
   'Convert':'convert','Transfer':'transfer','Dedicated Support':'help','User Agreement':'terms',
-  'About APEX Digital':'about','TradFi / RWA':'tradfi','Launchpool':'launch','Ledger':'ledger'
+  'About APEX Digital':'about','TradFi / RWA':'tradfi','Launchpool':'launch','Ledger':'ledger',
+  'Identity verification':'security','Address book':'security','Account ledger':'history',
+  'My orders':'market','API key information':'security','VIP fee schedule':'vipPage',
+  'Referral program':'referral','Rewards center':'benefits','Launchpool information':'launch',
+  'AI strategies & copy trading':'bots','Charity projects':'charity','Notifications':'help',
+  'Preferences':'save','Language settings':'lang','Help center':'help','About APEX':'about',
+  'Risk disclosure & user agreement':'terms','Customer support':'help','Sign out':'sign'
  };
  function translateText(en,cn){
   const lang=localStorage.getItem('apex.ui.language')||'en';
