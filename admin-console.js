@@ -20,7 +20,7 @@
       <header class="admin-top"><div class="admin-brand"><span class="admin-mark">A</span><div><strong>APEX</strong><small>ADMINISTRATOR CONSOLE</small></div></div><span class="admin-secure">SECURE ACCESS</span></header>
       <section id="admin-login" class="admin-login" hidden>
         <div class="admin-login-card"><div class="admin-lock">◆</div><p class="admin-eyebrow">RESTRICTED AREA</p><h1>APEX 管理员控制台</h1><p class="admin-muted">仅限授权管理员使用</p>
-          <form id="admin-login-form"><label for="admin-email">管理员邮箱</label><input id="admin-email" type="email" autocomplete="username" value="apex2021690@gmail.com" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="admin-primary" id="admin-login-button" type="submit">安全登录</button><p id="admin-login-message" class="admin-message" aria-live="polite"></p></form>
+          <form id="admin-login-form"><label for="admin-email">管理员邮箱</label><input id="admin-email" type="email" autocomplete="username" value="apex2021690@gmail.com" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="admin-primary" id="admin-login-button" type="submit">安全登录</button><button class="admin-secondary" id="admin-forgot-password" type="button" style="width:100%;margin-top:10px">忘记管理员密码？</button><p id="admin-login-message" class="admin-message" aria-live="polite"></p></form><section id="admin-reset-panel" hidden><h2>重置管理员密码</h2><p class="admin-muted">验证码将发送至管理员邮箱 apex2021690@gmail.com</p><label for="admin-reset-email">管理员邮箱</label><input id="admin-reset-email" type="email" value="apex2021690@gmail.com" readonly><button class="admin-secondary" id="admin-reset-send" type="button">发送重置验证码</button><label for="admin-reset-code">邮箱验证码（6–8 位）</label><input id="admin-reset-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="输入邮件验证码"><label for="admin-reset-new-password">新密码（至少 6 位）</label><input id="admin-reset-new-password" type="password" autocomplete="new-password" minlength="6" maxlength="128"><button class="admin-primary" id="admin-reset-submit" type="button">验证并重置密码</button><button class="admin-secondary" id="admin-reset-back" type="button" style="width:100%;margin-top:10px">返回管理员登录</button><p id="admin-reset-message" class="admin-message" aria-live="polite"></p></section>
           <section id="admin-mfa-panel" hidden>
             <p class="admin-eyebrow">MULTI-FACTOR SECURITY</p>
             <h2>管理员双重验证</h2>
@@ -160,6 +160,50 @@
     if(!response.ok) throw new Error(data.error||'Request failed ('+response.status+')');
     return data;
   }
+  function showAdminReset(show=true) {
+    document.getElementById('admin-login-form').hidden=show;
+    document.getElementById('admin-reset-panel').hidden=!show;
+    document.getElementById('admin-mfa-panel').hidden=true;
+    document.getElementById('admin-login-message').textContent='';
+    document.getElementById('admin-reset-message').textContent='';
+  }
+  async function sendAdminResetCode() {
+    const message=document.getElementById('admin-reset-message');
+    const button=document.getElementById('admin-reset-send');
+    if(busy)return;
+    busy=true;button.disabled=true;button.textContent='正在发送…';
+    try {
+      const supabase=getAdminAuthClient();
+      const {error}=await supabase.auth.resetPasswordForEmail('apex2021690@gmail.com');
+      if(error)throw error;
+      message.textContent='如果管理员邮箱可接收重置邮件，请查收验证码（6–8 位），并检查垃圾邮件箱。';
+    } catch(error) { message.textContent=error.message||'验证码发送失败，请稍后重试。'; }
+    finally { busy=false;button.disabled=false;button.textContent='发送重置验证码'; }
+  }
+  async function submitAdminReset() {
+    const message=document.getElementById('admin-reset-message');
+    const button=document.getElementById('admin-reset-submit');
+    const code=document.getElementById('admin-reset-code').value.trim();
+    const password=document.getElementById('admin-reset-new-password').value;
+    if(!/^\\d{6,8}$/.test(code)){message.textContent='请输入完整的 6–8 位邮箱验证码。';return;}
+    if(password.length<6||password.length>128){message.textContent='新密码长度必须为 6–128 位。';return;}
+    if(busy)return;
+    busy=true;button.disabled=true;button.textContent='正在验证…';
+    try {
+      const supabase=getAdminAuthClient();
+      const {data,error}=await supabase.auth.verifyOtp({email:'apex2021690@gmail.com',token:code,type:'recovery'});
+      if(error)throw error;
+      if(!data?.session)throw new Error('验证码已验证，但未取得重置会话。请重新发送验证码。');
+      const {error:updateError}=await supabase.auth.updateUser({password});
+      if(updateError)throw updateError;
+      await supabase.auth.signOut();
+      document.getElementById('admin-reset-code').value='';
+      document.getElementById('admin-reset-new-password').value='';
+      showAdminReset(false);
+      document.getElementById('admin-login-message').textContent='密码已重置，请使用新密码登录，然后完成 6 位验证器验证。';
+    } catch(error) { message.textContent=error.message||'密码重置失败，请检查验证码是否过期。'; }
+    finally { busy=false;button.disabled=false;button.textContent='验证并重置密码'; }
+  }
   async function login(event) {
     event.preventDefault(); if(busy)return; busy=true;
     const button=document.getElementById('admin-login-button'); button.disabled=true; button.textContent='正在验证…';
@@ -242,6 +286,11 @@
     const css=document.createElement('link');css.rel='stylesheet';css.href='./admin-console.css';document.head.appendChild(css);
     document.body.innerHTML=rootMarkup;
     document.getElementById('admin-login-form').addEventListener('submit',login);
+    document.getElementById('admin-forgot-password').addEventListener('click',()=>showAdminReset(true));
+    document.getElementById('admin-reset-back').addEventListener('click',()=>showAdminReset(false));
+    document.getElementById('admin-reset-send').addEventListener('click',sendAdminResetCode);
+    document.getElementById('admin-reset-submit').addEventListener('click',submitAdminReset);
+    document.getElementById('admin-reset-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\\D/g,'').slice(0,8);});
     document.getElementById('admin-mfa-verify').addEventListener('click',verifyAdminMfa);
     document.getElementById('admin-mfa-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\D/g,'').slice(0,6);});
     document.getElementById('admin-refresh').addEventListener('click',()=>loadAll());
