@@ -27,6 +27,28 @@
     ko: {welcome:'디지털 자산 허브',welcome_sub:'시장 정보, 포트폴리오 개요 및 계정 서비스.',total_assets:'사용 가능한 자산 가치',sign_in_view:'로그인하여 계정 확인',transfer:'이체',market_insights:'디지털 시장 탐색',market_insights_sub:'검증된 공개 시장 데이터와 추세를 확인하세요.',explore_markets:'시장 둘러보기 →',hot_markets:'인기 시장',live_public:'공개 시장 데이터 · USDT 페어',all_markets:'전체 시장 →',asset:'자산',price:'가격',change_24h:'24시간 변동',limit_order:'지정가 주문',side:'방향',limit_price:'지정가',quantity:'수량',limit_order_note:'지정가 주문만 지원됩니다. 주문은 플랫폼에 기록된 다른 고객 주문과 매칭됩니다. 외부 유동성 공급자나 선물 실행은 연결되어 있지 않습니다.',rwa_title:'RWA 시장 참고 정보',rwa_subtitle:'토큰화된 실물 자산과 관련 위험을 알아보세요.',rwa_intro_title:'전통 시장과 디지털 자산 연결',rwa_intro_text:'토큰화 시장에서 논의되는 주식 및 원자재 참고 정보를 확인하세요.',rwa_disclaimer:'중요: NVDAon, TSLAon, AMZNon, SPYon, QQQon은 참고용 심볼일 뿐이며 APEX가 발행·승인·보증·상환 또는 거래 가능한 증권으로 제공하지 않습니다.',rwa_advantages:'RWA 개발의 다섯 영역',rwa_adv1:'시장 접근성',rwa_adv1_text:'디지털 인터페이스는 시장 정보 접근을 쉽게 할 수 있습니다.',rwa_adv2:'자산 투명성',rwa_adv2_text:'발행, 보관 및 상환 조건은 독립적으로 검증 가능해야 합니다.',rwa_adv3:'온체인 결제',rwa_adv3_text:'적절히 구현된 블록체인 결제는 감사 가능성을 높일 수 있습니다.',rwa_adv4:'분할 소유',rwa_adv4_text:'일부 규제 구조는 명확한 법적 권리가 있는 분할 지분을 지원할 수 있습니다.',rwa_adv5:'위험 통제',rwa_adv5_text:'독립 감사, 법률 준수 및 자산 분리는 여전히 필수입니다.',rwa_watchlist:'참고 종목 목록',reference_only:'참고용 · APEX 발행 아님',rwa_footer:'이 페이지에서는 RWA 주문, 토큰 전송 또는 투자 수익을 제공하지 않습니다.',spotTab:'현물',futuresTab:'선물',tradfiTab:'TradFi / RWA',earnTab:'수익',totalValue:'총 자산 가치',todayPnl:'오늘 손익',estimated_quotes:'사용 가능한 잔액과 공개 시세를 바탕으로 한 추정치입니다.',portfolio:'포트폴리오 구성',byValue:'추정 가치 기준',deposit_request:'입금',deposit_note:'선택한 자산을 표시된 네트워크로만 전송하세요. 독립적인 거래 확인 후 입금됩니다.',network:'네트워크',deposit_address_label:'입금 주소',deposit_notice:'주소 확인 대기 중.',deposit_address_unavailable:'주소를 사용할 수 없음',copy_address:'주소 복사',tx_hash:'거래 해시',submit_review:'검토 요청',withdrawal_request:'출금',destination_address:'수신 주소',withdraw_note:'네트워크 수수료는 서버에서 안내합니다. 출금 요청은 온체인 지급의 증거가 아닙니다.',account_requests:'계정 요청'}
   };
   Object.keys(extraLocales).forEach(code => Object.assign(locales[code], extraLocales[code]));
+  const homeCardText = {
+    tile_launchpool:['Launchpool airdrops','Launchpool 空投','Launchpool 空投','Airdrops de Launchpool','Airdrops Launchpool','Launchpool-Airdrops','Airdrops Launchpool','Аирдропы Launchpool','Launchpool airdrop etkinlikleri','Launchpoolエアドロップ','런치풀 에어드롭'],
+    tile_launchpool_sub:['Campaign research','活动信息','活動資訊','Información de campañas','Informations sur les campagnes','Kampagneninformationen','Informações das campanhas','Информация о кампаниях','Kampanya bilgileri','キャンペーン情報','캠페인 정보'],
+    tile_tradfi:['TradFi markets','传统金融市场','傳統金融市場','Mercados TradFi','Marchés TradFi','TradFi-Märkte','Mercados TradFi','Рынки TradFi','TradFi piyasaları','TradFi市場','TradFi 시장'],
+    tile_tradfi_sub:['Gold · equities · ETFs','黄金 · 股票 · ETF','黃金 · 股票 · ETF','Oro · acciones · ETF','Or · actions · ETF','Gold · Aktien · ETFs','Ouro · ações · ETFs','Золото · акции · ETF','Altın · hisse · ETF','金・株式・ETF','금 · 주식 · ETF'],
+    tile_robot:['AI strategies','AI 策略','AI 策略','Estrategias de IA','Stratégies IA','KI-Strategien','Estratégias de IA','ИИ-стратегии','Yapay zekâ stratejileri','AI戦略','AI 전략'],
+    tile_robot_sub:['Bot strategy lab','机器人策略研究','機器人策略研究','Laboratorio de bots','Laboratoire de bots','Bot-Strategielabor','Laboratório de bots','Лаборатория ботов','Bot strateji laboratuvarı','ボット戦略ラボ','봇 전략 연구'],
+    tile_copy:['Copy trading','跟单交易','跟單交易','Copy trading','Copy trading','Copy-Trading','Copy trading','Копитрейдинг','Copy trading','コピートレード','카피 트레이딩'],
+    tile_copy_sub:['Strategy profiles','策略档案','策略檔案','Perfiles de estrategia','Profils de stratégie','Strategieprofile','Perfis de estratégia','Профили стратегий','Strateji profilleri','戦略プロフィール','전략 프로필'],
+    tile_charity:['Charity giving','公益行动','公益行動','Donaciones solidarias','Dons caritatifs','Wohltätigkeit','Doações solidárias','Благотворительность','Hayır bağışları','チャリティ','자선 기부'],
+    tile_charity_sub:['Community programs','社区公益项目','社區公益專案','Programas comunitarios','Programmes communautaires','Gemeinschaftsprogramme','Programas comunitários','Общественные программы','Topluluk programları','コミュニティ活動','커뮤니티 프로그램'],
+    tile_referral:['Invite friends','邀请好友','邀請好友','Invitar amigos','Inviter des amis','Freunde einladen','Convidar amigos','Пригласить друзей','Arkadaşlarını davet et','友達を招待','친구 초대'],
+    tile_referral_sub:['Referral program','推荐计划','推薦計畫','Programa de referidos','Programme de parrainage','Empfehlungsprogramm','Programa de indicação','Реферальная программа','Referans programı','紹介プログラム','추천 프로그램'],
+    tile_earn:['Flexible earn','灵活理财','彈性理財','Rendimiento flexible','Rendement flexible','Flexible Erträge','Rendimento flexível','Гибкий доход','Esnek kazanç','フレキシブル運用','유연한 수익'],
+    tile_earn_sub:['Product information','产品信息','產品資訊','Información del producto','Informations produit','Produktinformationen','Informações do produto','Информация о продукте','Ürün bilgileri','商品情報','상품 정보'],
+    tile_vip:['VIP program','VIP 计划','VIP 計畫','Programa VIP','Programme VIP','VIP-Programm','Programa VIP','VIP-программа','VIP programı','VIPプログラム','VIP 프로그램'],
+    tile_vip_sub:['Not activated','尚未启用','尚未啟用','No activado','Non activé','Nicht aktiviert','Não ativado','Не активировано','Etkin değil','未有効','비활성화']
+  };
+  const localeOrder = ['en','zh-CN','zh-TW','es','fr','de','pt','ru','tr','ja','ko'];
+  localeOrder.forEach((code,index) => {
+    for (const [key,values] of Object.entries(homeCardText)) locales[code][key] = values[index];
+  });
   const tree = {
     exchange: {items:[['spot','markets'],['perpetual','trade'],['orders','trade'],['history','assets']]},
     buy: {items:[['buy','assets'],['deposit','assets'],['convert','trade']]},
