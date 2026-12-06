@@ -84,7 +84,7 @@ app.post('/api/auth/verify', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'token']).length) return sendError(res, 400, 'Email and verification code are required');
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const token = String(req.body.token || '').trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(token)) return sendError(res, 400, 'Enter a valid email and 6-digit verification code');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6,8}$/.test(token)) return sendError(res, 400, 'Enter a valid email and 6–8 digit verification code');
   const { data, error } = await authClient.auth.verifyOtp({ email, token, type: 'signup' });
   if (error || !data?.session) return sendError(res, 400, error?.message || 'The verification code is invalid or expired');
   return res.json({ user: data.user, session: data.session });
