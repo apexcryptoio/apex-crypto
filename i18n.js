@@ -103,6 +103,31 @@
     'Confirm sign out': ['Confirm sign out','确认退出登录','確認登出','Confirmar cierre de sesión','Confirmer la déconnexion','Abmeldung bestätigen','Confirmar saída','Подтвердить выход','Çıkışı onayla','ログアウトを確認','로그아웃 확인'],
     'Sign out of this authenticated session on this device.': ['Sign out of this authenticated session on this device.','退出此设备上的当前登录会话。','登出此裝置上的目前登入工作階段。','Cierre esta sesión autenticada en este dispositivo.','Déconnectez cette session authentifiée sur cet appareil.','Melden Sie diese authentifizierte Sitzung auf diesem Gerät ab.','Saia desta sessão autenticada neste dispositivo.','Выйдите из текущего сеанса на этом устройстве.','Bu cihazdaki oturumdan çıkış yapın.','この端末の認証済みセッションからログアウトします。','이 기기의 인증된 세션에서 로그아웃합니다.']
   };
+  const accountPageLabels = {
+    'Identity verification':['Identity verification','身份认证','身分驗證','Verificación de identidad','Vérification d’identité','Identitätsprüfung','Verificação de identidade','Проверка личности','Kimlik doğrulama','本人確認','신원 확인'],
+    'Security center':['Security center','安全中心','安全中心','Centro de seguridad','Centre de sécurité','Sicherheitscenter','Central de segurança','Центр безопасности','Güvenlik merkezi','セキュリティセンター','보안 센터'],
+    'Address book':['Address book','地址簿管理','地址簿管理','Libreta de direcciones','Carnet d’adresses','Adressbuch','Catálogo de endereços','Адресная книга','Adres defteri','アドレス帳','주소록'],
+    'Account ledger':['Account ledger','资金流水','資金流水','Libro mayor de cuenta','Grand livre du compte','Kontobuch','Livro-razão da conta','Журнал операций','Hesap ekstresi','口座台帳','계정 원장'],
+    'My orders':['My orders','我的订单','我的訂單','Mis órdenes','Mes ordres','Meine Aufträge','Minhas ordens','Мои ордера','Emirlerim','注文履歴','내 주문'],
+    'API key information':['API key information','API 密钥说明','API 金鑰資訊','Información de claves API','Informations sur les clés API','API-Schlüsselinformationen','Informações de chave API','Информация об API-ключах','API anahtarı bilgileri','APIキー情報','API 키 정보'],
+    'VIP fee schedule':['VIP fee schedule','VIP 费率表','VIP 費率表','Tarifas VIP','Barème VIP','VIP-Gebührenplan','Tabela de taxas VIP','Тарифы VIP','VIP ücret tarifesi','VIP手数料表','VIP 수수료표'],
+    'Referral program':['Referral program','邀请返佣','邀請推薦計畫','Programa de referidos','Programme de parrainage','Empfehlungsprogramm','Programa de indicação','Реферальная программа','Referans programı','紹介プログラム','추천 프로그램'],
+    'Rewards center':['Rewards center','奖励中心','獎勵中心','Centro de recompensas','Centre des récompenses','Prämiencenter','Central de recompensas','Центр наград','Ödül merkezi','リワードセンター','보상 센터'],
+    'Launchpool information':['Launchpool information','Launchpool 资讯','Launchpool 資訊','Información de Launchpool','Informations Launchpool','Launchpool-Informationen','Informações do Launchpool','Информация о Launchpool','Launchpool bilgileri','Launchpool情報','런치풀 정보'],
+    'Flexible earn':['Flexible earn','活期理财','活期理財','Rendimiento flexible','Rendement flexible','Flexible Erträge','Rendimento flexível','Гибкий доход','Esnek kazanç','フレキシブル運用','유연한 수익'],
+    'AI strategies & copy trading':['AI strategies & copy trading','AI 策略与跟单','AI 策略與跟單','Estrategias IA y copy trading','Stratégies IA et copy trading','KI-Strategien & Copy-Trading','Estratégias de IA e copy trading','ИИ-стратегии и копитрейдинг','Yapay zekâ stratejileri ve copy trading','AI戦略・コピートレード','AI 전략 및 카피 트레이딩'],
+    'Charity projects':['Charity projects','公益项目','公益專案','Proyectos benéficos','Projets caritatifs','Wohltätigkeitsprojekte','Projetos beneficentes','Благотворительные проекты','Hayır projeleri','慈善プロジェクト','자선 프로젝트'],
+    'Notifications':['Notifications','消息通知','通知','Notificaciones','Notifications','Benachrichtigungen','Notificações','Уведомления','Bildirimler','通知','알림'],
+    'Preferences':['Preferences','偏好设置','偏好設定','Preferencias','Préférences','Einstellungen','Preferências','Настройки','Tercihler','設定','환경설정'],
+    'Language settings':['Language settings','语言设置','語言設定','Configuración de idioma','Paramètres de langue','Spracheinstellungen','Configurações de idioma','Настройки языка','Dil ayarları','言語設定','언어 설정'],
+    'Help center':['Help center','帮助中心','說明中心','Centro de ayuda','Centre d’aide','Hilfe-Center','Central de ajuda','Справочный центр','Yardım merkezi','ヘルプセンター','도움말 센터'],
+    'About APEX':['About APEX','关于 APEX','關於 APEX','Acerca de APEX','À propos d’APEX','Über APEX','Sobre a APEX','О APEX','APEX hakkında','APEXについて','APEX 소개'],
+    'Risk disclosure & user agreement':['Risk disclosure & user agreement','风险披露与用户协议','風險揭露與使用者協議','Divulgación de riesgos y acuerdo de usuario','Avertissement sur les risques et accord utilisateur','Risikohinweise & Nutzungsvereinbarung','Divulgação de riscos e acordo do usuário','Раскрытие рисков и пользовательское соглашение','Risk bildirimi ve kullanıcı sözleşmesi','リスク開示・利用規約','위험 고지 및 이용 약관'],
+    'Customer support':['Customer support','客户支持','客戶支援','Atención al cliente','Service client','Kundensupport','Suporte ao cliente','Служба поддержки','Müşteri desteği','カスタマーサポート','고객 지원'],
+    'Sign out':['Sign out','退出登录','登出','Cerrar sesión','Se déconnecter','Abmelden','Sair','Выйти','Çıkış yap','ログアウト','로그아웃'],
+    'Personal center':['Personal center','个人中心','個人中心','Centro personal','Espace personnel','Persönlicher Bereich','Central pessoal','Личный кабинет','Kişisel merkez','パーソナルセンター','개인 센터']
+  };
+  Object.assign(accountPhraseTranslations, accountPageLabels);
   function translateText(english, chinese) {
     const values = accountPhraseTranslations[english];
     if (values) return values[ids.indexOf(current)] || values[0];
