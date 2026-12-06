@@ -188,12 +188,10 @@
   }
   async function renderQr() {
     const sequence = ++renderSequence;
-    const image = A.el('deposit-qr');
-    const holder = image?.parentElement;
+    const holder = A.el('deposit-qr-holder') || A.el('deposit-qr')?.parentElement;
     if (!holder) return;
-    let target = holder.querySelector('#deposit-qr-offline');
-    if (!target) { target = document.createElement('div'); target.id = 'deposit-qr-offline'; image.insertAdjacentElement('afterend', target); }
-    image.hidden = true; image.removeAttribute('src');
+    let target = A.el('deposit-qr-offline');
+    if (!target) { target = document.createElement('div'); target.id = 'deposit-qr-offline'; holder.appendChild(target); }
     target.replaceChildren(); target.hidden = false;
     target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
     target.textContent = labels() ? '正在从安全配置表读取地址…' : 'Loading the configured deposit address…';
