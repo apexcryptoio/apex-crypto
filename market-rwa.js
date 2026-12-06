@@ -304,6 +304,51 @@
   }
   function viewCount(value) { return value; }
 
+  // Primary low-latency public ticker streams; REST polling remains as a fallback.
+  let spotSocket = null;
+  let futuresSocket = null;
+  let spotReconnect = 0;
+  let futuresReconnect = 0;
+  function startTickerSocket(kind) {
+    const isFutures = kind === 'futures';
+    const current = isFutures ? futuresSocket : spotSocket;
+    if (current && (current.readyState === WebSocket.OPEN || current.readyState === WebSocket.CONNECTING)) return;
+    const endpoint = isFutures
+      ? 'wss://fstream.binance.com/ws/!ticker@arr'
+      : 'wss://stream.binance.com:9443/ws/!ticker@arr';
+    let socket;
+    try { socket = new WebSocket(endpoint); } catch { return; }
+    if (isFutures) futuresSocket = socket; else spotSocket = socket;
+    socket.onmessage = event => {
+      let tickers;
+      try { tickers = JSON.parse(event.data); } catch { return; }
+      if (!Array.isArray(tickers)) return;
+      const rows = tickers.filter(t => typeof t.s === 'string' && t.s.endsWith('USDT') && Number(t.c) > 0 && Number(t.q) > 100000)
+        .map(t => ({ symbol:t.s, price:Number(t.c), change:Number(t.P)||0, volume:Number(t.q)||0 }));
+      if (isFutures) {
+        perpetualMarkets = rows.sort((a,b) => b.volume-a.volume).slice(0,100)
+          .map(item => ({...item, source:'Binance USD-M public futures WebSocket ticker'}));
+        A.state.futuresMarkets = perpetualMarkets;
+      } else {
+        const preferred = new Map(BASES.map((base,index) => [base+'USDT',index]));
+        markets = rows.sort((a,b) => (preferred.has(a.symbol) ? -100000+preferred.get(a.symbol) : 0) - (preferred.has(b.symbol) ? -100000+preferred.get(b.symbol) : 0) || b.volume-a.volume).slice(0,100);
+        A.state.markets = markets;
+        A.updatePortfolioValue?.();
+        const connection = A.el('connection');
+        if (connection) { connection.textContent = 'Live · Binance WebSocket'; connection.classList.add('live'); }
+        const current = markets.find(m => m.symbol === String(A.state.selected || '').replace('/',''));
+        if (current && A.el('trade-last')) A.el('trade-last').textContent = A.format ? A.format(current.price,current.price<1?8:2) : fmt(current.price,current.price<1?8:2);
+        if (document.querySelector('[data-view="trade"].active')) A.updateTradeMarket?.();
+      }
+      if ((isFutures && type === 'perpetual') || (!isFutures && type !== 'perpetual' && type !== 'rwa')) render();
+    };
+    socket.onclose = () => {
+      if (isFutures) { if (futuresSocket === socket) futuresSocket = null; futuresReconnect = window.setTimeout(() => startTickerSocket('futures'),5000); }
+      else { if (spotSocket === socket) spotSocket = null; spotReconnect = window.setTimeout(() => startTickerSocket('spot'),5000); }
+    };
+    socket.onerror = () => { try { socket.close(); } catch {} };
+  }
+
   async function loadFuturesMarkets() {
     try {
       const response = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr', { cache:'no-store', signal:AbortSignal.timeout(10000) });
@@ -466,6 +511,8 @@
     loadMarkets();
     loadFuturesMarkets();
     loadRwaMarkets();
+    startTickerSocket('spot');
+    startTickerSocket('futures');
     window.setInterval(loadMarkets, 30000);
     window.setInterval(loadFuturesMarkets, 30000);
     window.setInterval(loadRwaMarkets, 60000);
