@@ -183,7 +183,7 @@
     if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
   }
 
-  const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ru','Русский'],['tr','Türkçe'],['ja','日本語'],['ko','한국어']];
+  const langs = [['en','English'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['es','Español'],['ru','Русский'],['ar','العربية']];
   function syncLanguage() {
     const select = A.el('apex-center-language'); if (!select) return;
     select.innerHTML = langs.map(([code,name]) => `<option value="${code}">${name}</option>`).join('');
