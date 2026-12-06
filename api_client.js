@@ -1,5 +1,5 @@
 const APEX = window.APEX || (window.APEX = {});
-APEX.API = window.APEX_API_URL || 'https://apex-crypto-api-z1il.onrender.com';
+APEX.API = 'https://apex-crypto-api-z1il.onrender.com';
 APEX.SUPABASE_URL = 'https://kjymnlwddesbaoiywcaa.supabase.co';
 APEX.SUPABASE_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
 // The APEX session manager owns refresh/persistence; avoid a second rotating refresh-token loop.

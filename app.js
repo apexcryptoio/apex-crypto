@@ -1,4 +1,4 @@
-const API = window.APEX_API_URL || 'https://apex-crypto-api-z1il.onrender.com';
+const API = 'https://apex-crypto-api-z1il.onrender.com';
 const SUPABASE_URL = 'https://kjymnlwddesbaoiywcaa.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_tnoutlKGxPdnjH4RDZICJA_ayKHZqFs';
 const SESSION_KEY = 'apex.auth.session.v1';
