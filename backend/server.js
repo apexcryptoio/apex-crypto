@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import https from 'node:https';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -65,51 +66,104 @@ async function verifyPassword(req, password) {
   const { data, error } = await authClient.auth.signInWithPassword({ email: req.user.email, password });
   return !error && data?.user?.id === req.user.id;
 }
-// Proxy both MFA challenge and verification through this API server so Supabase Auth
-// sees the same server egress IP for both halves of the challenge/verify exchange.
-async function proxyMfaRequest(req, res, factorId, action, body = {}) {
-  const url = `${supabaseUrl}/auth/v1/factors/${encodeURIComponent(factorId)}/${action}`;
-  let upstream;
-  try {
-    upstream = await fetch(url, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${req.authToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10000)
+// Create and verify each MFA challenge in one backend request, over one HTTPS socket.
+// Supabase binds a challenge to the source IP; reusing the same socket keeps the egress IP stable.
+function requestMfaJson(url, headers, body, agent) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let timeout;
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      if (timeout) clearTimeout(timeout);
+      reject(error);
+    };
+    const request = https.request(url, { method: 'POST', headers, agent }, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('error', fail);
+      response.on('aborted', () => fail(new Error('MFA upstream response aborted')));
+      response.on('end', () => {
+        if (settled) return;
+        settled = true;
+        if (timeout) clearTimeout(timeout);
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let payload = {};
+        try { payload = raw ? JSON.parse(raw) : {}; } catch {}
+        resolve({
+          status: response.statusCode || 502,
+          ok: response.statusCode >= 200 && response.statusCode < 300,
+          payload,
+          reusedSocket: request.reusedSocket
+        });
+      });
     });
-  } catch {
-    return sendError(res, 502, 'MFA service is temporarily unreachable; please restart administrator login');
-  }
-  const payload = await upstream.json().catch(() => ({}));
-  console.info('[admin-mfa]', action, 'HTTP', upstream.status, upstream.ok ? 'ok' : String(payload.msg || payload.message || payload.error_description || 'rejected').slice(0, 160));
-  if (!upstream.ok) {
-    const message = String(payload.msg || payload.message || payload.error_description || 'MFA verification failed').slice(0, 240);
-    return sendError(res, upstream.status, message);
-  }
-  return res.status(200).json(payload);
+    request.on('error', fail);
+    timeout = setTimeout(() => request.destroy(new Error('MFA upstream request timed out')), 10000);
+    request.end(JSON.stringify(body));
+  });
 }
-app.post('/api/auth/mfa/challenge', requireAuth, asyncRoute(async (req, res) => {
-  const factorId = String(req.body?.factorId || '');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(factorId)) {
-    return sendError(res, 400, 'Invalid MFA factor');
+async function proxyMfaRequest(req, res, factorId, code) {
+  const agent = new https.Agent({
+    keepAlive: true,
+    keepAliveMsecs: 1000,
+    maxSockets: 1,
+    maxFreeSockets: 1,
+    timeout: 15000
+  });
+  let socketCreated = false;
+  const createConnection = agent.createConnection.bind(agent);
+  // If the challenge socket closes, fail closed rather than verify from a different IP.
+  agent.createConnection = (options, callback) => {
+    if (socketCreated) throw new Error('MFA challenge socket is no longer reusable');
+    socketCreated = true;
+    return createConnection(options, callback);
+  };
+  const baseUrl = `${supabaseUrl}/auth/v1/factors/${encodeURIComponent(factorId)}`;
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${req.authToken}`,
+    'Content-Type': 'application/json'
+  };
+  try {
+    const challenge = await requestMfaJson(`${baseUrl}/challenge`, headers, {}, agent);
+    console.info('[admin-mfa] challenge HTTP', challenge.status, 'socket', challenge.reusedSocket ? 'reused' : 'new', challenge.ok ? 'ok' : String(challenge.payload.msg || challenge.payload.message || challenge.payload.error_description || 'rejected').slice(0, 120));
+    if (!challenge.ok) {
+      const message = String(challenge.payload.msg || challenge.payload.message || challenge.payload.error_description || 'MFA challenge failed').slice(0, 240);
+      return sendError(res, challenge.status, message);
+    }
+    const challengeId = String(challenge.payload?.id || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(challengeId)) {
+      return sendError(res, 502, 'MFA service returned an invalid challenge; please restart administrator login');
+    }
+    const verification = await requestMfaJson(`${baseUrl}/verify`, headers, { challenge_id: challengeId, code }, agent);
+    console.info('[admin-mfa] verify HTTP', verification.status, 'socket', verification.reusedSocket ? 'reused' : 'new', verification.ok ? 'ok' : String(verification.payload.msg || verification.payload.message || verification.payload.error_description || 'rejected').slice(0, 120));
+    if (!verification.reusedSocket) {
+      return sendError(res, 503, 'The secure MFA connection changed. Please restart administrator login and try again.');
+    }
+    if (!verification.ok) {
+      const message = String(verification.payload.msg || verification.payload.message || verification.payload.error_description || 'MFA verification failed').slice(0, 240);
+      return sendError(res, verification.status, message);
+    }
+    return res.status(200).json(verification.payload);
+  } catch (error) {
+    console.warn('[admin-mfa] exchange stopped safely', String(error?.message || 'network error').slice(0, 120));
+    return sendError(res, 503, 'The secure MFA connection could not be kept open. Please restart administrator login and try again.');
+  } finally {
+    agent.destroy();
   }
-  return proxyMfaRequest(req, res, factorId, 'challenge', {});
-}));
+}
+app.post('/api/auth/mfa/challenge', requireAuth, (_req, res) => {
+  return sendError(res, 410, 'MFA challenge is now created automatically during verification. Refresh the administrator page and sign in again.');
+});
 app.post('/api/auth/mfa/verify', requireAuth, asyncRoute(async (req, res) => {
   const factorId = String(req.body?.factorId || '');
-  const challengeId = String(req.body?.challengeId || '');
   const code = String(req.body?.code || '').trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(factorId) ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(challengeId) ||
       !/^\d{6}$/.test(code)) {
     return sendError(res, 400, 'Invalid MFA verification request');
   }
-  return proxyMfaRequest(req, res, factorId, 'verify', { challenge_id: challengeId, code });
+  return proxyMfaRequest(req, res, factorId, code);
 }));
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
