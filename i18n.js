@@ -47,8 +47,9 @@
   };
   const localeOrder = ['en','zh-CN','zh-TW','es','fr','de','pt','ru','tr','ja','ko'];
   const helpCardText = ['Help center','帮助中心','說明中心','Centro de ayuda','Centre d’aide','Hilfe-Center','Central de ajuda','Справочный центр','Yardım merkezi','ヘルプセンター','도움말 센터'];
+  const helpCardSub = ['Guides · Account safety','使用指南 · 账户安全','使用指南 · 帳戶安全','Guías · Seguridad de cuenta','Guides · Sécurité du compte','Anleitungen · Kontosicherheit','Guias · Segurança da conta','Руководства · Безопасность','Kılavuzlar · Hesap güvenliği','ガイド · アカウント保護','가이드 · 계정 보안'];
   const ledgerText = ['Ledger','资金流水','資金流水','Libro mayor','Grand livre','Kontobuch','Livro-razão','Журнал операций','Hesap ekstresi','台帳','원장'];
-  localeOrder.forEach((code,index) => { locales[code].tile_help = helpCardText[index]; locales[code].ledger = ledgerText[index]; });
+  localeOrder.forEach((code,index) => { locales[code].tile_help = helpCardText[index]; locales[code].tile_help_sub = helpCardSub[index]; locales[code].ledger = ledgerText[index]; });
   localeOrder.forEach((code,index) => {
     for (const [key,values] of Object.entries(homeCardText)) locales[code][key] = values[index];
   });
