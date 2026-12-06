@@ -86,6 +86,7 @@ async function proxyMfaRequest(req, res, factorId, action, body = {}) {
     return sendError(res, 502, 'MFA service is temporarily unreachable; please restart administrator login');
   }
   const payload = await upstream.json().catch(() => ({}));
+  console.info('[admin-mfa]', action, 'HTTP', upstream.status, upstream.ok ? 'ok' : String(payload.msg || payload.message || payload.error_description || 'rejected').slice(0, 160));
   if (!upstream.ok) {
     const message = String(payload.msg || payload.message || payload.error_description || 'MFA verification failed').slice(0, 240);
     return sendError(res, upstream.status, message);
