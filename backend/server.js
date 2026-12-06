@@ -130,10 +130,21 @@ app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   if (!data) return sendError(res, 404, 'Profile not found');
   return res.json({ avatar_path: data.avatar_path });
 }));
-const equityReferenceSymbols = ['NVDA', 'TSLA', 'AMZN', 'SPY', 'QQQ'];
+const equityReferenceSymbols = ['AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'GOOGL', 'META', 'AMD', 'TSM', 'COIN', 'MSTR', 'SPY', 'QQQ', 'DIA'];
+const macroReferenceSymbols = [
+  { symbol: 'XAUUSD', provider: 'GC=F', name: 'Gold', category: 'Metals', tradingview: 'OANDA:XAUUSD' },
+  { symbol: 'XAGUSD', provider: 'SI=F', name: 'Silver', category: 'Metals', tradingview: 'OANDA:XAGUSD' },
+  { symbol: 'USOIL', provider: 'CL=F', name: 'WTI Crude Oil', category: 'Energy', tradingview: 'TVC:USOIL' },
+  { symbol: 'UKOIL', provider: 'BZ=F', name: 'Brent Crude Oil', category: 'Energy', tradingview: 'TVC:UKOIL' },
+  { symbol: 'EURUSD', provider: 'EURUSD=X', name: 'EUR / USD', category: 'FX', tradingview: 'FX:EURUSD' },
+  { symbol: 'GBPUSD', provider: 'GBPUSD=X', name: 'GBP / USD', category: 'FX', tradingview: 'FX:GBPUSD' },
+  { symbol: 'USDJPY', provider: 'JPY=X', name: 'USD / JPY', category: 'FX', tradingview: 'FX:USDJPY' },
+  { symbol: 'USDCNH', provider: 'CNH=X', name: 'USD / CNH', category: 'FX', tradingview: 'FX:USDCNH' }
+];
 let equityReferenceCache = { expiresAt: 0, quotes: [] };
-async function fetchEquityReference(symbol) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=5m`;
+let macroReferenceCache = { expiresAt: 0, quotes: [] };
+async function fetchEquityReference(symbol, providerSymbol = symbol) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(providerSymbol)}?range=1d&interval=5m`;
   const response = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0 APEXMarketData/1.0' },
     signal: AbortSignal.timeout(7000),
@@ -166,6 +177,22 @@ app.get('/api/market-data/equities', asyncRoute(async (_req, res) => {
   }));
   equityReferenceCache = { expiresAt: Date.now() + 60_000, updatedAt: new Date().toISOString(), quotes };
   return res.json({ source: 'Yahoo Finance', updatedAt: equityReferenceCache.updatedAt, quotes });
+}));
+app.get('/api/market-data/macro', asyncRoute(async (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=30');
+  if (Date.now() < macroReferenceCache.expiresAt) {
+    return res.json({ source: 'Yahoo Finance', updatedAt: macroReferenceCache.updatedAt, quotes: macroReferenceCache.quotes });
+  }
+  const quotes = await Promise.all(macroReferenceSymbols.map(async item => {
+    try {
+      const quote = await fetchEquityReference(item.symbol, item.provider);
+      return { ...quote, name: item.name, category: item.category, tradingview: item.tradingview };
+    } catch {
+      return { symbol: item.symbol, name: item.name, category: item.category, tradingview: item.tradingview, price: null, changePercent: null, currency: 'USD', error: 'Quote temporarily unavailable' };
+    }
+  }));
+  macroReferenceCache = { expiresAt: Date.now() + 60_000, updatedAt: new Date().toISOString(), quotes };
+  return res.json({ source: 'Yahoo Finance', updatedAt: macroReferenceCache.updatedAt, quotes });
 }));
 app.get('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   let query = req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100);
