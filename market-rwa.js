@@ -266,9 +266,14 @@
   let markets = [...FALLBACK_SPOT];
   let type = 'spot';
   let busy = false;
-  const savedFavorites = localStorage.getItem('apex.market.favorites');
   const DEFAULT_FAVORITES = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XAUUSD','NVDA','TSLA','AAPL'];
-  const favorites = new Set(savedFavorites === null ? DEFAULT_FAVORITES : JSON.parse(savedFavorites || '[]'));
+  let savedFavorites = null;
+  try { savedFavorites = localStorage.getItem('apex.market.favorites'); } catch {}
+  let parsedFavorites = DEFAULT_FAVORITES;
+  if (savedFavorites !== null) {
+    try { const parsed = JSON.parse(savedFavorites); if (Array.isArray(parsed)) parsedFavorites = parsed.filter(value => typeof value === 'string'); } catch { parsedFavorites = DEFAULT_FAVORITES; }
+  }
+  const favorites = new Set(parsedFavorites);
   let favoritesAreDefault = savedFavorites === null;
 
   function marketRow(market, isStatic = false) {
@@ -333,7 +338,12 @@
     const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'macro' || (type === 'favorites' && (rwaMarkets.some(item => item.symbol === m.symbol) || macroMarkets.some(item => item.symbol === m.symbol))))).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
     const hot = A.el('hot-markets');
-    if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
+    if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => {
+      const hasPrice = Number.isFinite(Number(m.price)) && Number(m.price) > 0;
+      const hasChange = m.change !== null && m.change !== undefined && Number.isFinite(Number(m.change));
+      const change = hasChange ? Number(m.change) : 0;
+      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':''}">${change>0?'+':''}${change.toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
+    }).join('');
   }
   function viewCount(value) { return value; }
 
@@ -478,21 +488,28 @@
 
   A.refreshRwaMarkets = loadRwaMarkets;
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function initMarkets() {
+    if (window.__APEX_MARKETS_INITIALIZED__) return;
     if (!setupMarketMarkup()) return;
-    render(); // Render fallback rows before starting any network request.
+    window.__APEX_MARKETS_INITIALIZED__ = true;
+    render(); // Synchronous local fallback render; no network request is awaited.
     const tabs = document.querySelectorAll('[data-market-type]');
-    tabs.forEach(button => button.addEventListener('click', () => {
+    const activateMarketTab = button => {
       const raw = button.dataset.marketType;
-      if (!['spot','perpetual','rwa','macro'].includes(raw)) return;
+      if (!['spot','perpetual','rwa','macro','favorites'].includes(raw)) return;
       type = raw;
       document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button));
       render();
-    }));
-    const favTab = document.createElement('button');
-    favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites'; favTab.textContent = A.APEX_I18N?.translateText?.('Favorites','自选') || 'Favorites';
-    document.querySelector('.market-category-tabs')?.appendChild(favTab);
-    favTab.addEventListener('click', () => { type = 'favorites'; document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === favTab)); render(); });
+    };
+    tabs.forEach(button => button.addEventListener('click', () => activateMarketTab(button)));
+    let favTab = document.querySelector('[data-market-type="favorites"]');
+    if (!favTab) {
+      favTab = document.createElement('button');
+      favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites';
+      document.querySelector('.market-category-tabs')?.appendChild(favTab);
+    }
+    favTab.textContent = A.APEX_I18N?.translateText?.('Favorites','自选') || 'Favorites';
+    favTab.addEventListener('click', () => activateMarketTab(favTab));
     A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
     document.querySelectorAll('[data-market-filter]').forEach(button => button.addEventListener('click', () => {
       sortMode = button.dataset.marketFilter;
@@ -616,5 +633,8 @@
         A.mountTradingViewChart(tvSymbol,'60','trade-chart');
       }
     }, true);
-  });
+  }
+  // Deferred scripts run after parsing, so paint local fallback data immediately.
+  try { initMarkets(); } catch (error) { console.error('APEX Markets initialization failed', error); }
+  document.addEventListener('DOMContentLoaded', () => { try { initMarkets(); } catch (error) { console.error('APEX Markets initialization failed', error); } });
 })();
