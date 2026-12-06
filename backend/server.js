@@ -65,6 +65,51 @@ async function verifyPassword(req, password) {
   const { data, error } = await authClient.auth.signInWithPassword({ email: req.user.email, password });
   return !error && data?.user?.id === req.user.id;
 }
+// Proxy both MFA challenge and verification through this API server so Supabase Auth
+// sees the same server egress IP for both halves of the challenge/verify exchange.
+async function proxyMfaRequest(req, res, factorId, action, body = {}) {
+  const url = `${supabaseUrl}/auth/v1/factors/${encodeURIComponent(factorId)}/${action}`;
+  let upstream;
+  try {
+    upstream = await fetch(url, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${req.authToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch {
+    return sendError(res, 502, 'MFA service is temporarily unreachable; please restart administrator login');
+  }
+  const payload = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    const message = String(payload.msg || payload.message || payload.error_description || 'MFA verification failed').slice(0, 240);
+    return sendError(res, upstream.status, message);
+  }
+  return res.status(200).json(payload);
+}
+app.post('/api/auth/mfa/challenge', requireAuth, asyncRoute(async (req, res) => {
+  const factorId = String(req.body?.factorId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(factorId)) {
+    return sendError(res, 400, 'Invalid MFA factor');
+  }
+  return proxyMfaRequest(req, res, factorId, 'challenge', {});
+}));
+app.post('/api/auth/mfa/verify', requireAuth, asyncRoute(async (req, res) => {
+  const factorId = String(req.body?.factorId || '');
+  const challengeId = String(req.body?.challengeId || '');
+  const code = String(req.body?.code || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(factorId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(challengeId) ||
+      !/^\\d{6}$/.test(code)) {
+    return sendError(res, 400, 'Invalid MFA verification request');
+  }
+  return proxyMfaRequest(req, res, factorId, 'verify', { challenge_id: challengeId, code });
+}));
 app.get('/health', (_req, res) => res.json({ ok: true }));
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   if (required(req.body, ['email', 'password']).length) return sendError(res, 400, 'Email and password are required');
