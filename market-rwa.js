@@ -310,7 +310,7 @@
         : type === 'perpetual'
           ? 'The perpetual watchlist is being refreshed. No live derivatives feed is connected.'
           : 'No matching spot markets. Check the symbol or clear your search.';
-    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
+    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'macro')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
@@ -339,7 +339,7 @@
       const rows = tickers.filter(t => typeof t.s === 'string' && t.s.endsWith('USDT') && Number(t.c) > 0 && Number(t.q) > 100000)
         .map(t => ({ symbol:t.s, price:Number(t.c), change:Number(t.P)||0, volume:Number(t.q)||0 }));
       if (isFutures) {
-        perpetualMarkets = rows.sort((a,b) => b.volume-a.volume).slice(0,100)
+        perpetualMarkets = rows.sort((a,b) => b.volume-a.volume).slice(0,150)
           .map(item => ({...item, source:'Binance USD-M public futures WebSocket ticker'}));
         A.state.futuresMarkets = perpetualMarkets;
       } else {
@@ -478,17 +478,18 @@
     }));
     function openMarketDetail(symbol) {
       const spot = markets.find(item => item.symbol === symbol);
+      const perpetual = perpetualMarkets.find(item => item.symbol === symbol);
       const rwa = rwaMarkets.find(item => item.symbol === symbol);
-      const item = spot || rwa || macroMarkets.find(m => m.symbol === symbol) || { symbol };
+      const item = spot || perpetual || rwa || macroMarkets.find(m => m.symbol === symbol) || { symbol };
       const isRwa = Boolean(rwa);
       const macro = macroMarkets.find(item => item.symbol === symbol);
       const isMacro = Boolean(macro);
       const isPerpetual = type === 'perpetual';
       const canTrade = type === 'spot' && TRADEABLE.has(symbol);
-      const label = pairName(symbol);
+      const label = isRwa || isMacro ? (item.name || item.ticker || symbol) : pairName(symbol);
       const priceValue = Number(item.price);
       const price = priceValue > 0
-        ? (isRwa ? '$' + fmt(priceValue, 2) + ' ' + (item.currency || 'USD') : fmt(priceValue, priceValue < 1 ? 8 : 2) + ' USDT')
+        ? (isRwa || isMacro ? fmt(priceValue, priceValue < 1 ? 6 : 2) + ' ' + (item.currency || 'USD') : fmt(priceValue, priceValue < 1 ? 8 : 2) + ' USDT')
         : 'Not available';
       const changeValue = Number(item.changePercent ?? item.change);
       const change = Number.isFinite(changeValue) ? (changeValue > 0 ? '+' : '') + changeValue.toFixed(2) + '%' : '—';
