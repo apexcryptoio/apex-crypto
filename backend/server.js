@@ -154,7 +154,9 @@ async function proxyMfaRequest(req, res, factorId, code) {
   }
 }
 app.post('/api/auth/mfa/challenge', requireAuth, (_req, res) => {
-  return sendError(res, 410, 'MFA challenge is now created automatically during verification. Refresh the administrator page and sign in again.');
+  // Compatibility for cached clients. The actual Supabase challenge is created and verified
+  // together by /verify, over one HTTPS connection.
+  return res.json({ id: 'deferred', deferred: true });
 });
 app.post('/api/auth/mfa/verify', requireAuth, asyncRoute(async (req, res) => {
   const factorId = String(req.body?.factorId || '');
