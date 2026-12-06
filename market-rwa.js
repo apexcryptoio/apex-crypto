@@ -309,7 +309,7 @@
       : type === 'rwa' || type === 'macro'
         ? 'Public reference quotes are temporarily unavailable. Please try again shortly.'
         : type === 'perpetual'
-          ? 'The perpetual watchlist is being refreshed. No live derivatives feed is connected.'
+          ? 'Public futures quotes are temporarily unavailable. Futures order execution is not connected.'
           : 'No matching spot markets. Check the symbol or clear your search.';
     const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'macro')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
