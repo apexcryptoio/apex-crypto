@@ -268,7 +268,6 @@
   const DEFAULT_FAVORITES = ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XAUUSD','NVDA','TSLA','AAPL'];
   const favorites = new Set(savedFavorites === null ? DEFAULT_FAVORITES : JSON.parse(savedFavorites || '[]'));
   let favoritesAreDefault = savedFavorites === null;
-  let sortMode = 'all';
 
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
