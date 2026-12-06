@@ -3,19 +3,20 @@
   if (!A) return;
 
   const BASES = ['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','AVAX','LINK','DOT','TON','TRX','LTC','BCH','SUI','NEAR','APT','UNI','ICP','ETC','FIL','ARB','OP','INJ','TIA','SEI','ATOM','AAVE','MKR','PEPE','SHIB','WIF','FET','RENDER','JUP','POL','XLM','HBAR','VET','ALGO'];
-  const WATCH = {
-    perpetual: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT'],
-    rwa: ['NVDAon','TSLAon','AMZNon','SPYon','QQQon'],
-    favorites: []
-  };
-  const TRADEABLE = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
-  const RWA_REFERENCES = [
-    { symbol: 'NVDAon', ticker: 'NVDA', name: 'NVIDIA' },
-    { symbol: 'TSLAon', ticker: 'TSLA', name: 'Tesla' },
-    { symbol: 'AMZNon', ticker: 'AMZN', name: 'Amazon' },
-    { symbol: 'SPYon', ticker: 'SPY', name: 'S&P 500 ETF' },
-    { symbol: 'QQQon', ticker: 'QQQ', name: 'Nasdaq-100 ETF' }
+  const WATCH = { perpetual: [], rwa: [], favorites: [] };
+  let perpetualMarkets = [];
+  const EQUITY_REFERENCES = [
+    { ticker:'NVDA', name:'NVIDIA', exchange:'NASDAQ' }, { ticker:'TSLA', name:'Tesla', exchange:'NASDAQ' },
+    { ticker:'AAPL', name:'Apple', exchange:'NASDAQ' }, { ticker:'MSFT', name:'Microsoft', exchange:'NASDAQ' },
+    { ticker:'AMZN', name:'Amazon', exchange:'NASDAQ' }, { ticker:'GOOGL', name:'Alphabet', exchange:'NASDAQ' },
+    { ticker:'META', name:'Meta Platforms', exchange:'NASDAQ' }, { ticker:'AMD', name:'Advanced Micro Devices', exchange:'NASDAQ' },
+    { ticker:'TSM', name:'Taiwan Semiconductor', exchange:'NYSE' }, { ticker:'COIN', name:'Coinbase', exchange:'NASDAQ' },
+    { ticker:'MSTR', name:'Strategy', exchange:'NASDAQ' }, { ticker:'SPY', name:'S&P 500 ETF', exchange:'AMEX' },
+    { ticker:'QQQ', name:'Nasdaq-100 ETF', exchange:'NASDAQ' }, { ticker:'DIA', name:'Dow Jones ETF', exchange:'AMEX' },
+    { ticker:'IWM', name:'Russell 2000 ETF', exchange:'AMEX' }
   ];
+  const TRADEABLE = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
+  const RWA_REFERENCES = EQUITY_REFERENCES.map(item => ({ symbol:item.ticker, ticker:item.ticker, name:item.name, exchange:item.exchange }));
   let rwaMarkets = RWA_REFERENCES.map(item => ({ ...item, price: null, changePercent: null, currency: 'USD' }));
   const PALETTE = {
     BTC:['#f7931a','₿'], ETH:['#627eea','◆'], BNB:['#f3ba2f','◆'], SOL:['#14c8a8','≋'],
@@ -145,6 +146,56 @@
     document.head.appendChild(style);
   }
 
+  function setupReferenceCharts() {
+    const marketView = document.querySelector('[data-view="markets"]');
+    const tabs = marketView?.querySelector('.market-category-tabs');
+    if (marketView && tabs && !A.el('markets-tv-chart')) {
+      tabs.insertAdjacentHTML('afterend', `
+        <section class="panel apex-reference-chart-panel">
+          <div class="panel-heading"><div><h2>Interactive market chart</h2><p class="muted">Select any listed instrument to load its TradingView chart</p></div></div>
+          <div class="apex-chart-picks" id="market-chart-picks">
+            <button type="button" data-tv-symbol="BINANCE:BTCUSDT">BTC/USDT</button>
+            <button type="button" data-tv-symbol="BINANCE:ETHUSDT">ETH/USDT</button>
+            <button type="button" data-tv-symbol="BINANCE:SOLUSDT">SOL/USDT</button>
+            <button type="button" data-tv-symbol="BINANCE:BNBUSDT">BNB/USDT</button>
+            <button type="button" data-tv-symbol="BINANCE:XRPUSDT">XRP/USDT</button>
+          </div>
+          <div id="markets-tv-chart" class="chart" aria-label="TradingView market chart"><div class="chart-loading">Choose a market to load its chart.</div></div>
+          <p class="fine-print chart-disclaimer">TradingView public market reference. Exchange data availability and delay depend on TradingView and the relevant market provider.</p>
+        </section>
+        <section class="panel apex-reference-chart-panel">
+          <h2>Metals, energy & FX references</h2>
+          <div class="apex-chart-picks" id="macro-chart-picks">
+            <button type="button" data-tv-symbol="OANDA:XAUUSD">Gold · XAU/USD</button>
+            <button type="button" data-tv-symbol="OANDA:XAGUSD">Silver · XAG/USD</button>
+            <button type="button" data-tv-symbol="TVC:USOIL">WTI · USOIL</button>
+            <button type="button" data-tv-symbol="TVC:UKOIL">Brent · UKOIL</button>
+            <button type="button" data-tv-symbol="FX:EURUSD">EUR/USD</button>
+            <button type="button" data-tv-symbol="FX:GBPUSD">GBP/USD</button>
+            <button type="button" data-tv-symbol="FX:USDJPY">USD/JPY</button>
+            <button type="button" data-tv-symbol="FX:USDCNH">USD/CNH</button>
+          </div>
+        </section>`);
+    }
+    const rwaView = document.querySelector('[data-view="rwa"]');
+    const products = rwaView?.querySelector('.rwa-products');
+    if (rwaView && products && !A.el('rwa-tv-chart')) {
+      const picks = EQUITY_REFERENCES.map(item => `<button type="button" data-tv-symbol="${item.exchange}:${item.ticker}">${item.ticker}</button>`).join('');
+      products.insertAdjacentHTML('afterend', `
+        <section class="panel apex-reference-chart-panel">
+          <div class="panel-heading"><div><h2>Global equities & index references</h2><p class="muted">15 public market instruments · chart only</p></div></div>
+          <div class="apex-chart-picks" id="rwa-chart-picks">${picks}</div>
+          <div id="rwa-tv-chart" class="chart" aria-label="TradingView equity reference chart"><div class="chart-loading">Choose a stock or index to load its chart.</div></div>
+          <p class="fine-print chart-disclaimer">Informational public-market references only. These symbols are not APEX-issued securities, tokenized products, or APEX orderable instruments.</p>
+        </section>`);
+    }
+    if (!document.getElementById('apex-reference-chart-style')) {
+      const style=document.createElement('style');style.id='apex-reference-chart-style';
+      style.textContent='.apex-reference-chart-panel{margin:14px 0;padding:14px}.apex-chart-picks{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 12px}.apex-chart-picks button{border:1px solid #29415f;border-radius:8px;background:#14233a;color:#dbe8f8;padding:8px 10px;font-size:12px}.apex-chart-picks button.active{border-color:#4b9bea;color:#fff;background:#17395d}.apex-reference-chart-panel .chart{height:390px}@media(max-width:600px){.apex-reference-chart-panel{padding:10px}.apex-reference-chart-panel .chart{height:340px}}';
+      document.head.appendChild(style);
+    }
+  }
+
   function setupMarketMarkup() {
     const view = document.querySelector('[data-view="markets"]');
     const search = A.el('market-search');
@@ -186,6 +237,7 @@
       const note = panel.querySelector('.fine-print');
       if (note) note.classList.add('market-static-note');
     }
+    setupReferenceCharts();
     return true;
   }
 
@@ -229,7 +281,9 @@
     } else if (type === 'favorites') {
       rows = markets.filter(m => favorites.has(m.symbol) && (!query || pairName(m.symbol).toLowerCase().includes(query)));
     } else if (type === 'perpetual') {
-      rows = WATCH.perpetual.filter(symbol => symbol.toLowerCase().includes(query)).map(symbol => ({ symbol, price: 0, change: 0, volume: 0 }));
+      rows = perpetualMarkets.filter(m => !query || pairName(m.symbol).toLowerCase().includes(query));
+      if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
+      else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
     } else {
       rows = rwaMarkets.filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
     }
@@ -243,12 +297,30 @@
         : type === 'perpetual'
           ? 'The perpetual watchlist is being refreshed. No live derivatives feed is connected.'
           : 'No matching spot markets. Check the symbol or clear your search.';
-    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'perpetual')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
+    const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa')).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
     const hot = A.el('hot-markets');
     if (hot && type === 'spot') hot.innerHTML = markets.slice(0,6).map(m => `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${fmt(m.price,m.price<1?6:2)}</td><td class="right"><span class="market-change ${m.change<0?'down':''}">${m.change>0?'+':''}${m.change.toFixed(2)}%</span></td><td class="right">${volumeLabel(m.volume)}</td></tr>`).join('');
   }
   function viewCount(value) { return value; }
+
+  async function loadFuturesMarkets() {
+    try {
+      const response = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr', { cache:'no-store', signal:AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`Futures feed returned ${response.status}`);
+      const tickers = await response.json();
+      perpetualMarkets = tickers
+        .filter(t => t.symbol.endsWith('USDT') && Number(t.lastPrice) > 0 && Number(t.quoteVolume) > 100000)
+        .sort((a,b) => Number(b.quoteVolume) - Number(a.quoteVolume))
+        .slice(0,100)
+        .map(t => ({ symbol:t.symbol, price:Number(t.lastPrice), change:Number(t.priceChangePercent)||0, volume:Number(t.quoteVolume)||0, source:'Binance USD-M public futures ticker' }));
+      A.state.futuresMarkets = perpetualMarkets;
+      if (type === 'perpetual') render();
+    } catch (error) {
+      console.info('Futures public feed unavailable', error.message);
+      if (type === 'perpetual' && !perpetualMarkets.length) render();
+    }
+  }
 
   async function loadMarkets() {
     if (busy) return;
@@ -392,8 +464,44 @@
       A.updateTradeMarket?.();
     }, true);
     loadMarkets();
+    loadFuturesMarkets();
     loadRwaMarkets();
     window.setInterval(loadMarkets, 30000);
+    window.setInterval(loadFuturesMarkets, 30000);
     window.setInterval(loadRwaMarkets, 60000);
+    document.addEventListener('click', event => {
+      const pick=event.target.closest('[data-tv-symbol]');
+      if (!pick) return;
+      const symbol=pick.dataset.tvSymbol;
+      const targetId=pick.closest('#rwa-chart-picks') ? 'rwa-tv-chart' : 'markets-tv-chart';
+      document.querySelectorAll('.apex-chart-picks button').forEach(button=>button.classList.toggle('active',button===pick));
+      if (A.mountTradingViewChart) {
+        A.mountTradingViewChart(symbol,'60',targetId);
+        const tradeSelect=A.el('trade-chart-symbol');
+        if (tradeSelect && !Array.from(tradeSelect.options).some(option=>option.value===symbol)) {
+          const option=document.createElement('option');option.value=symbol;option.textContent=symbol+' · Public reference';tradeSelect.add(option);
+        }
+        if (tradeSelect) tradeSelect.value=symbol;
+        A.chartSymbol=symbol;
+        A.mountTradingViewChart(symbol,'60','trade-chart');
+      }
+    });
+    document.addEventListener('click', event => {
+      const row=event.target.closest('#market-list tr[data-symbol]');
+      if (!row || event.target.closest('[data-favorite-toggle]')) return;
+      const symbol=row.dataset.symbol;
+      const tvSymbol='BINANCE:'+symbol+(type==='perpetual'?'.P':'');
+      document.querySelectorAll('#market-chart-picks button').forEach(button=>button.classList.toggle('active',button.dataset.tvSymbol===tvSymbol));
+      if (A.mountTradingViewChart) {
+        A.mountTradingViewChart(tvSymbol,'60','markets-tv-chart');
+        const tradeSelect=A.el('trade-chart-symbol');
+        if (tradeSelect && !Array.from(tradeSelect.options).some(option=>option.value===tvSymbol)) {
+          const option=document.createElement('option');option.value=tvSymbol;option.textContent=tvSymbol+' · Public reference';tradeSelect.add(option);
+        }
+        if (tradeSelect) tradeSelect.value=tvSymbol;
+        A.chartSymbol=tvSymbol;
+        A.mountTradingViewChart(tvSymbol,'60','trade-chart');
+      }
+    }, true);
   });
 })();
