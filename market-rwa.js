@@ -63,10 +63,10 @@
       [data-view="markets"] .market-search-wrap{position:relative;display:block;flex:0 1 420px;width:min(100%,420px);min-width:220px;margin-left:auto}
       [data-view="markets"] #market-search{display:block;width:100%;max-width:none;height:44px;padding:0 14px 0 40px;border:1px solid #1d3858;border-radius:10px;background:#111e35;color:#f5f7fc;font-size:14px;box-shadow:inset 0 1px 0 #192a45}
       [data-view="markets"] .market-search-wrap:before{content:'⌕';position:absolute;left:13px;top:7px;color:#7386a3;font-size:25px;line-height:1;pointer-events:none}
-      [data-view="markets"] .market-category-tabs{display:flex;gap:26px;overflow-x:auto;white-space:nowrap;margin:0 -16px 20px;padding:0 16px 9px;border-bottom:1px solid #182a43;scrollbar-width:none}
+      [data-view="markets"] .market-category-tabs{display:inline-flex;align-items:center;gap:3px;max-width:100%;overflow-x:auto;white-space:nowrap;margin:0 0 16px;padding:3px;border:1px solid #263b58;border-radius:999px;background:#0b1729;scrollbar-width:none}
       [data-view="markets"] .market-category-tabs::-webkit-scrollbar{display:none}
-      [data-view="markets"] .market-category-tabs .tab{position:relative;flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:9px 0 12px;color:#96a4ba;font-size:16px;font-weight:650}
-      [data-view="markets"] .market-category-tabs .tab.active{color:#f7f9ff;border-color:#39b9f3;background:transparent}
+      [data-view="markets"] .market-category-tabs .tab{position:relative;flex:none;min-height:35px;border:0;border-radius:999px;background:transparent;padding:0 13px;color:#96a4ba;font-size:13px;font-weight:650;line-height:1}
+      [data-view="markets"] .market-category-tabs .tab.active{color:#fff;background:linear-gradient(135deg,#1769b8,#194d8d);box-shadow:0 2px 8px #020a1680}
       [data-view="markets"] .market-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 18px;border:1px solid #1c304b;border-radius:15px;background:#101a2d}
       [data-view="markets"] .market-filter-row button{min-height:44px;border:0;border-radius:11px;background:transparent;color:#9aa8bf;font-weight:700;font-size:14px;white-space:nowrap}
       [data-view="markets"] .market-filter-row button.active{background:#2865e8;color:#fff;box-shadow:0 4px 14px #1653ce44}
@@ -93,7 +93,7 @@
       [data-view="markets"] .market-empty-state span{display:block;margin-bottom:8px;color:#58b8ee;font-size:22px}
       [data-view="markets"] .market-empty-state strong{display:block;max-width:340px;margin:0 auto;font-weight:550;color:#b8c5d8}
       [data-view="markets"] .market-mobile-volume{display:none;color:#71819b;font-size:12px}
-      @media(max-width:650px){[data-view="markets"]{padding:12px 14px 100px}[data-view="markets"] .page-heading{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:15px}[data-view="markets"] .page-heading>div{margin:0}[data-view="markets"] .page-heading h1{font-size:22px}[data-view="markets"] .market-search-wrap{width:100%;max-width:none;min-width:0;margin:0}[data-view="markets"] #market-search{height:42px;font-size:14px}[data-view="markets"] .market-category-tabs{gap:24px;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}[data-view="markets"] .market-category-tabs .tab{font-size:15px}[data-view="markets"] .market-filter-row button{font-size:12px;min-height:42px}[data-view="markets"] .panel:has(#market-list){padding:8px 10px;border-radius:16px}[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 100px 84px;padding:9px 5px 11px;font-size:11px;gap:5px}[data-view="markets"] #market-list tr{height:62px}[data-view="markets"] #market-list td{padding:10px 5px;font-size:13px}[data-view="markets"] .apex-market-coin{width:19px;height:19px;font-size:9px}[data-view="markets"] .market-asset{gap:8px}[data-view="markets"] .market-asset-copy strong{font-size:13px}[data-view="markets"] .market-asset-copy small{font-size:11px}[data-view="markets"] .market-change{min-width:69px;padding:7px 5px;border-radius:9px;font-size:12px}}
+      @media(max-width:650px){[data-view="markets"]{padding:12px 14px 100px}[data-view="markets"] .page-heading{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:15px}[data-view="markets"] .page-heading>div{margin:0}[data-view="markets"] .page-heading h1{font-size:22px}[data-view="markets"] .market-search-wrap{width:100%;max-width:none;min-width:0;margin:0}[data-view="markets"] #market-search{height:42px;font-size:14px}[data-view="markets"] .market-category-tabs{display:flex;width:max-content;max-width:100%;gap:2px;margin:0 0 14px;padding:3px}[data-view="markets"] .market-category-tabs .tab{min-height:34px;padding:0 10px;font-size:12px}[data-view="markets"] .market-filter-row button{font-size:12px;min-height:42px}[data-view="markets"] .panel:has(#market-list){padding:8px 10px;border-radius:16px}[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 100px 84px;padding:9px 5px 11px;font-size:11px;gap:5px}[data-view="markets"] #market-list tr{height:62px}[data-view="markets"] #market-list td{padding:10px 5px;font-size:13px}[data-view="markets"] .apex-market-coin{width:19px;height:19px;font-size:9px}[data-view="markets"] .market-asset{gap:8px}[data-view="markets"] .market-asset-copy strong{font-size:13px}[data-view="markets"] .market-asset-copy small{font-size:11px}[data-view="markets"] .market-change{min-width:69px;padding:7px 5px;border-radius:9px;font-size:12px}}
       @media(max-width:380px){[data-view="markets"] .market-table-heading{grid-template-columns:minmax(0,1fr) 84px 76px}[data-view="markets"] .market-change{min-width:62px;font-size:11px}[data-view="markets"] .market-asset-copy strong{font-size:12px}}
       @media(max-width:650px){
         [data-view="markets"] .table-scroll{overflow-x:hidden}
@@ -267,10 +267,10 @@
     const change = hasChange ? Number(rawChange) : 0;
     const hasReferenceQuote = Boolean(market.referenceTicker && Number(market.price) > 0);
     const price = isStatic
-      ? (hasReferenceQuote ? `${fmt(market.price, 2)}` : '—')
+      ? (hasReferenceQuote ? `${fmt(market.price, Number(market.price) < 1 ? 6 : 2)}` : '—')
       : fmt(market.price, market.price < 1 ? 6 : 2);
     const vol = isStatic
-      ? (market.referenceTicker ? `${market.name} · ${market.currency || 'USD'} · Public reference quote` : 'Perpetual watchlist · no execution')
+      ? `Vol ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
       : `Vol ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Spot order entry' : 'Quote only')}`;
     const fav = favorites.has(symbol);
     const changeCell = isStatic
@@ -291,13 +291,13 @@
       if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
       else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
     } else if (type === 'favorites') {
-      rows = markets.filter(m => favorites.has(m.symbol) && (!query || pairName(m.symbol).toLowerCase().includes(query)));
+      rows = [...markets, ...perpetualMarkets, ...rwaMarkets, ...macroMarkets.filter(item => ['XAUUSD','XAGUSD'].includes(item.symbol))].filter((m,index,all) => favorites.has(m.symbol) && all.findIndex(x => x.symbol === m.symbol) === index && (!query || [pairName(m.symbol),m.name,m.ticker].some(value => String(value || '').toLowerCase().includes(query))));
     } else if (type === 'perpetual') {
       rows = perpetualMarkets.filter(m => !query || pairName(m.symbol).toLowerCase().includes(query));
       if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
       else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
     } else if (type === 'rwa') {
-      rows = rwaMarkets.filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
+      rows = [...rwaMarkets, ...macroMarkets.filter(item => ['XAUUSD','XAGUSD'].includes(item.symbol))].filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
     } else {
       rows = macroMarkets.filter(item => [item.symbol, item.name, item.category].some(value => String(value).toLowerCase().includes(query)));
     }
@@ -305,7 +305,7 @@
     const allButton = document.querySelector('[data-market-filter="all"]');
     if (allButton) allButton.textContent = `All Pairs (${markets.length || 100})`;
     const emptyMessage = type === 'favorites'
-      ? 'Your Favorites list is empty. Open Spot and tap ☆ beside a coin to add it here.'
+      ? 'Your Favorites list is empty. Tap ☆ beside any market to add it here.'
       : type === 'rwa' || type === 'macro'
         ? 'Public reference quotes are temporarily unavailable. Please try again shortly.'
         : type === 'perpetual'
@@ -435,6 +435,8 @@
       if (type === 'rwa') render();
     } catch (error) {
       console.info('RWA reference quotes unavailable', error.message);
+      rwaMarkets = RWA_REFERENCES.map(item => ({ ...item, price:null, changePercent:null, volume:null, currency:'USD', referenceTicker:item.ticker }));
+      if (type === 'rwa') render();
     }
   }
 
@@ -580,7 +582,7 @@
       const symbol=row.dataset.symbol;
       const equity=rwaMarkets.find(item=>item.symbol===symbol);
       const macro=macroMarkets.find(item=>item.symbol===symbol);
-      const tvSymbol=type==='rwa' && equity ? equity.exchange+':'+equity.ticker : type==='macro' && macro ? macro.tradingview : 'BINANCE:'+symbol+(type==='perpetual'?'.P':'');
+      const tvSymbol=equity ? equity.exchange+':'+equity.ticker : macro ? macro.tradingview : 'BINANCE:'+symbol+(type==='perpetual'?'.P':'');
       document.querySelectorAll('#market-chart-picks button').forEach(button=>button.classList.toggle('active',button.dataset.tvSymbol===tvSymbol));
       if (A.mountTradingViewChart) {
         A.mountTradingViewChart(tvSymbol,'60','markets-tv-chart');
