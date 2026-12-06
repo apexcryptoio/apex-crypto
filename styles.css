@@ -389,3 +389,43 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* A closed full-page panel must never intercept taps on the underlying page. */
 .full-page:not(.open){pointer-events:none!important}
 .full-page.open{pointer-events:auto}
+
+
+/* APEX account service form refinements */
+[data-view="assets"] #asset-withdraw-panel,
+.apex-transfer-form,
+.apex-vip-schedule{display:grid;gap:16px}
+[data-view="assets"] #asset-withdraw-panel h2{font-size:22px;line-height:1.3;margin:2px 0 4px}
+[data-view="assets"] #asset-withdraw-panel label,
+.apex-transfer-form label{display:flex;flex-direction:column;gap:9px;margin:0;color:#c1d0e4;font-size:14px;font-weight:600}
+[data-view="assets"] #asset-withdraw-panel input,
+[data-view="assets"] #asset-withdraw-panel select,
+.apex-transfer-form input,
+.apex-transfer-form select{width:100%;height:48px;min-height:48px;padding:0 14px;border:1px solid #304967;border-radius:12px;background:#09182a;font-size:14px}
+[data-view="assets"] #asset-withdraw-panel .withdraw-estimate{gap:12px;padding:16px;border-radius:14px}
+[data-view="assets"] #asset-withdraw-panel .withdraw-estimate>div{font-size:13px}
+[data-view="assets"] #asset-withdraw-panel .withdraw-estimate strong{font-size:14px}
+[data-view="assets"] #asset-withdraw-panel #withdraw-request{min-height:48px;border-radius:12px;font-size:15px;font-weight:750}
+.apex-transfer-route{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:end;gap:8px}
+.apex-transfer-route label{min-width:0}
+.apex-transfer-route select{font-size:12px;padding:0 8px}
+.apex-transfer-swap{height:42px;padding:0;font-size:20px;border-radius:12px}
+.apex-transfer-amount{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.apex-transfer-amount button{min-width:64px;border-radius:10px}
+.apex-transfer-notice{padding:12px;border:1px solid #57472b;border-radius:12px;background:#241d12;color:#e7c98b;line-height:1.65}
+.apex-vip-current{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;border:1px solid #80612d;border-radius:16px;background:linear-gradient(120deg,#3a2a12,#182337);color:#f7dda2}
+.apex-vip-current>div{display:grid;gap:4px}
+.apex-vip-current small{font-size:10px;letter-spacing:.12em;color:#d9bf83}
+.apex-vip-current strong{font-size:28px;line-height:1.2}
+.apex-vip-current span{font-size:12px}
+.apex-vip-current-mark{font-weight:800;white-space:nowrap}
+.apex-vip-schedule h3{margin:0}
+.apex-vip-table-wrap{overflow-x:auto;border:1px solid #263b56;border-radius:12px}
+.apex-vip-table-wrap table{min-width:680px}
+.apex-vip-table-wrap td,.apex-vip-table-wrap th{padding:12px 10px;font-size:12px}
+.apex-vip-table-wrap tr.current td{background:#17304a;color:#fff}
+@media(max-width:420px){
+ .apex-transfer-route{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px}
+ .apex-transfer-route select{font-size:10px;padding:0 5px}
+ .apex-vip-current{padding:16px}
+}
