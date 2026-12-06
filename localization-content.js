@@ -1668,5 +1668,5 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applySaved, {once:true});
   else applySaved();
-  APEX_CONTENT_I18N = {translateText, translateDOM, dictionaries};
+  window.APEX_CONTENT_I18N = {translateText, translateDOM, dictionaries};
 })();
