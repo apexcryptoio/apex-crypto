@@ -1553,13 +1553,39 @@
     }
     dictionaries[lang] = Object.fromEntries(source.map((key, index) => [key, values[index]]));
   }
+  const supplemental = {
+    ja: {
+      'Guest':'ゲスト','Sign in':'ログイン','Create account':'アカウント作成','PERSONAL CENTER':'マイページ','Sign in to view account':'ログインしてアカウントを表示','Account ID':'アカウントID','VIP 0':'VIP 0','Current membership tier':'現在の会員ランク','VIP BENEFITS':'VIP特典','Available USDT':'利用可能なUSDT','Orders':'注文','Deposits':'入金','Withdrawals':'出金','All 21 Account Services':'21種類のアカウントサービス','Language':'言語','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'マイページ','Choose a JPG, PNG or WebP image.':'JPG、PNG、WebP画像を選択してください。','Image must be 3 MB or smaller.':'画像は3MB以下にしてください。','Profile photo updated.':'プロフィール写真を更新しました。','Avatar upload failed.':'アバターのアップロードに失敗しました。','Email verified':'メール認証済み','UID copied':'UIDをコピーしました'
+    },
+    ko: {
+      'Guest':'게스트','Sign in':'로그인','Create account':'계정 만들기','PERSONAL CENTER':'개인 센터','Sign in to view account':'로그인하여 계정 보기','Account ID':'계정 ID','VIP 0':'VIP 0','Current membership tier':'현재 멤버십 등급','VIP BENEFITS':'VIP 혜택','Available USDT':'사용 가능 USDT','Orders':'주문','Deposits':'입금','Withdrawals':'출금','All 21 Account Services':'전체 21개 계정 서비스','Language':'언어','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'개인 센터','Choose a JPG, PNG or WebP image.':'JPG, PNG 또는 WebP 이미지를 선택하세요.','Image must be 3 MB or smaller.':'이미지는 3MB 이하여야 합니다.','Profile photo updated.':'프로필 사진이 업데이트되었습니다.','Avatar upload failed.':'아바타 업로드에 실패했습니다.','Email verified':'이메일 인증 완료','UID copied':'UID가 복사되었습니다'
+    },
+    vi: {
+      'Guest':'Khách','Sign in':'Đăng nhập','Create account':'Tạo tài khoản','PERSONAL CENTER':'TRUNG TÂM CÁ NHÂN','Sign in to view account':'Đăng nhập để xem tài khoản','Account ID':'ID tài khoản','VIP 0':'VIP 0','Current membership tier':'Cấp thành viên hiện tại','VIP BENEFITS':'ĐẶC QUYỀN VIP','Available USDT':'USDT khả dụng','Orders':'Lệnh','Deposits':'Nạp tiền','Withdrawals':'Rút tiền','All 21 Account Services':'Toàn bộ 21 dịch vụ tài khoản','Language':'Ngôn ngữ','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Trung tâm cá nhân','Choose a JPG, PNG or WebP image.':'Chọn ảnh JPG, PNG hoặc WebP.','Image must be 3 MB or smaller.':'Ảnh phải có dung lượng tối đa 3 MB.','Profile photo updated.':'Đã cập nhật ảnh hồ sơ.','Avatar upload failed.':'Tải ảnh đại diện thất bại.','Email verified':'Email đã xác minh','UID copied':'Đã sao chép UID'
+    },
+    th: {
+      'Guest':'ผู้เยี่ยมชม','Sign in':'เข้าสู่ระบบ','Create account':'สร้างบัญชี','PERSONAL CENTER':'ศูนย์บัญชีส่วนตัว','Sign in to view account':'เข้าสู่ระบบเพื่อดูบัญชี','Account ID':'รหัสบัญชี','VIP 0':'VIP 0','Current membership tier':'ระดับสมาชิกปัจจุบัน','VIP BENEFITS':'สิทธิประโยชน์ VIP','Available USDT':'USDT ที่ใช้ได้','Orders':'คำสั่ง','Deposits':'ฝากเงิน','Withdrawals':'ถอนเงิน','All 21 Account Services':'บริการบัญชีทั้งหมด 21 รายการ','Language':'ภาษา','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'ศูนย์ส่วนตัว','Choose a JPG, PNG or WebP image.':'เลือกภาพ JPG, PNG หรือ WebP','Image must be 3 MB or smaller.':'รูปภาพต้องมีขนาดไม่เกิน 3 MB','Profile photo updated.':'อัปเดตรูปโปรไฟล์แล้ว','Avatar upload failed.':'อัปโหลดรูปโปรไฟล์ไม่สำเร็จ','Email verified':'ยืนยันอีเมลแล้ว','UID copied':'คัดลอก UID แล้ว'
+    },
+    id: {
+      'Guest':'Tamu','Sign in':'Masuk','Create account':'Buat akun','PERSONAL CENTER':'PUSAT AKUN','Sign in to view account':'Masuk untuk melihat akun','Account ID':'ID akun','VIP 0':'VIP 0','Current membership tier':'Tingkat keanggotaan saat ini','VIP BENEFITS':'MANFAAT VIP','Available USDT':'USDT tersedia','Orders':'Pesanan','Deposits':'Deposit','Withdrawals':'Penarikan','All 21 Account Services':'Semua 21 layanan akun','Language':'Bahasa','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Pusat akun','Choose a JPG, PNG or WebP image.':'Pilih gambar JPG, PNG, atau WebP.','Image must be 3 MB or smaller.':'Ukuran gambar maksimal 3 MB.','Profile photo updated.':'Foto profil diperbarui.','Avatar upload failed.':'Gagal mengunggah avatar.','Email verified':'Email terverifikasi','UID copied':'UID disalin'
+    },
+    es: {
+      'Guest':'Invitado','Sign in':'Iniciar sesión','Create account':'Crear cuenta','PERSONAL CENTER':'CENTRO PERSONAL','Sign in to view account':'Inicia sesión para ver tu cuenta','Account ID':'ID de cuenta','VIP 0':'VIP 0','Current membership tier':'Nivel de membresía actual','VIP BENEFITS':'VENTAJAS VIP','Available USDT':'USDT disponible','Orders':'Órdenes','Deposits':'Depósitos','Withdrawals':'Retiros','All 21 Account Services':'Los 21 servicios de cuenta','Language':'Idioma','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Centro personal','Choose a JPG, PNG or WebP image.':'Elige una imagen JPG, PNG o WebP.','Image must be 3 MB or smaller.':'La imagen debe pesar 3 MB o menos.','Profile photo updated.':'Foto de perfil actualizada.','Avatar upload failed.':'No se pudo cargar el avatar.','Email verified':'Correo verificado','UID copied':'UID copiado'
+    },
+    ru: {
+      'Guest':'Гость','Sign in':'Войти','Create account':'Создать аккаунт','PERSONAL CENTER':'ЛИЧНЫЙ КАБИНЕТ','Sign in to view account':'Войдите, чтобы просмотреть аккаунт','Account ID':'ID аккаунта','VIP 0':'VIP 0','Current membership tier':'Текущий уровень участника','VIP BENEFITS':'ПРЕИМУЩЕСТВА VIP','Available USDT':'Доступно USDT','Orders':'Ордера','Deposits':'Депозиты','Withdrawals':'Выводы','All 21 Account Services':'Все 21 сервис аккаунта','Language':'Язык','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Личный кабинет','Choose a JPG, PNG or WebP image.':'Выберите изображение JPG, PNG или WebP.','Image must be 3 MB or smaller.':'Размер изображения не должен превышать 3 МБ.','Profile photo updated.':'Фото профиля обновлено.','Avatar upload failed.':'Не удалось загрузить аватар.','Email verified':'Электронная почта подтверждена','UID copied':'UID скопирован'
+    },
+    ar: {
+      'Guest':'زائر','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','PERSONAL CENTER':'المركز الشخصي','Sign in to view account':'سجّل الدخول لعرض الحساب','Account ID':'معرّف الحساب','VIP 0':'VIP 0','Current membership tier':'مستوى العضوية الحالي','VIP BENEFITS':'مزايا VIP','Available USDT':'USDT المتاح','Orders':'الطلبات','Deposits':'الإيداعات','Withdrawals':'السحوبات','All 21 Account Services':'جميع خدمات الحساب الـ21','Language':'اللغة','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'المركز الشخصي','Choose a JPG, PNG or WebP image.':'اختر صورة JPG أو PNG أو WebP.','Image must be 3 MB or smaller.':'يجب ألا يتجاوز حجم الصورة 3 ميغابايت.','Profile photo updated.':'تم تحديث صورة الملف الشخصي.','Avatar upload failed.':'تعذر تحميل الصورة الرمزية.','Email verified':'تم التحقق من البريد الإلكتروني','UID copied':'تم نسخ UID'
+    }
+  };
   const current = () => localStorage.getItem('apex.ui.language') || document.documentElement.lang || 'en';
   const originalText = new WeakMap();
   const originalAttrs = new WeakMap();
   let busy = false;
   function translateText(value, lang = current()) {
     const dictionary = dictionaries[lang] || dictionaries.en;
-    return dictionary[value] || value;
+    return dictionary[value] || supplemental[lang]?.[value] || value;
   }
   function translateDOM(lang = current(), root = document.body) {
     if (!root || busy) return;
