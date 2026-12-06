@@ -1135,7 +1135,7 @@
 ) + Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:Number(value)<1?6:2})
     : '—';
   function setQuote(root, selector, key, quote, currency) {
-    root.querySelectorAll(selector + '="' + key + '"]').forEach(node => {
+    root.querySelectorAll(selector.slice(0,-1) + '="' + key + '"]').forEach(node => {
       const isPrice = selector.includes('price');
       const value = isPrice ? Number(quote?.price) : Number(quote?.changePercent ?? quote?.change);
       if (isPrice) node.textContent = Number.isFinite(value) && value > 0 ? money(value,currency) : '—';
@@ -1203,19 +1203,33 @@
     }catch(error){console.info('BTC pulse quote unavailable',error.message);}
   }
   function syncRwaAiLanguage() {
-    const zh = document.documentElement.lang.startsWith('zh');
+    const lang = document.documentElement.lang || 'en';
+    const zh = lang.startsWith('zh');
+    const copy = {
+      en:{market:'Market overview',search:'Search symbols, e.g. BTC / NVDA / XAU',tabs:['Overview','Real-world assets','AI & Quantitative'],legal:'Third-party public market references only. They do not represent securities issued, custodied or offered for trading by APEX. Quotes may be delayed and are not investment advice.',pending:'Quote pending',pulse:['BTC/USDT · Bitcoin','XAU/USD · Gold','NVDA · NVIDIA'],status:'Connecting quotes'},
+      'zh-CN':{market:'市场行情',search:'搜索交易代码，如 BTC / NVDA / XAU',tabs:['全部概览','RWA 现实资产','AI 智能与量化'],legal:'以上为第三方公开市场参考数据，不代表 APEX 发行、托管或提供可交易证券。行情可能延迟，不构成投资建议。',pending:'等待报价',pulse:['BTC/USDT · 比特币','XAU/USD · 黄金','NVDA · 英伟达'],status:'行情连接中'},
+      'zh-TW':{market:'市場行情',search:'搜尋交易代碼，例如 BTC / NVDA / XAU',tabs:['全部概覽','RWA 現實資產','AI 智能與量化'],legal:'以上為第三方公開市場參考資料，不代表 APEX 發行、託管或提供可交易證券。行情可能延遲，不構成投資建議。',pending:'等待報價',pulse:['BTC/USDT · 比特幣','XAU/USD · 黃金','NVDA · 輝達'],status:'行情連線中'},
+      ja:{market:'マーケット概要',search:'銘柄を検索（BTC / NVDA / XAU）',tabs:['すべて','RWA 実物資産','AI・クオンツ'],legal:'第三者の公開市場参考データです。APEXが発行・保管・取引を提供する証券ではありません。価格は遅延する場合があり、投資助言ではありません。',pending:'価格待機中',pulse:['BTC/USDT · ビットコイン','XAU/USD · 金','NVDA · NVIDIA'],status:'相場に接続中'},
+      ko:{market:'시장 개요',search:'종목 검색 (BTC / NVDA / XAU)',tabs:['전체 개요','RWA 실물자산','AI·퀀트'],legal:'제3자 공개 시장 참고 데이터입니다. APEX가 발행·수탁하거나 거래를 제공하는 증권이 아닙니다. 시세는 지연될 수 있으며 투자 조언이 아닙니다.',pending:'시세 대기 중',pulse:['BTC/USDT · 비트코인','XAU/USD · 금','NVDA · 엔비디아'],status:'시세 연결 중'},
+      vi:{market:'Tổng quan thị trường',search:'Tìm mã, ví dụ BTC / NVDA / XAU',tabs:['Tổng quan','Tài sản RWA','AI & Định lượng'],legal:'Dữ liệu tham khảo thị trường công khai từ bên thứ ba. Không đại diện cho chứng khoán do APEX phát hành, lưu ký hoặc cung cấp giao dịch. Giá có thể bị trễ và không phải lời khuyên đầu tư.',pending:'Đang chờ báo giá',pulse:['BTC/USDT · Bitcoin','XAU/USD · Vàng','NVDA · NVIDIA'],status:'Đang kết nối báo giá'},
+      th:{market:'ภาพรวมตลาด',search:'ค้นหาสัญลักษณ์ เช่น BTC / NVDA / XAU',tabs:['ภาพรวมทั้งหมด','สินทรัพย์ RWA','AI และควอนต์'],legal:'ข้อมูลอ้างอิงตลาดสาธารณะจากบุคคลที่สาม ไม่ใช่หลักทรัพย์ที่ APEX ออก อารักขา หรือเปิดให้ซื้อขาย ราคาอาจล่าช้าและไม่ใช่คำแนะนำการลงทุน',pending:'รอราคา',pulse:['BTC/USDT · Bitcoin','XAU/USD · ทองคำ','NVDA · NVIDIA'],status:'กำลังเชื่อมต่อราคา'},
+      id:{market:'Ikhtisar pasar',search:'Cari simbol, mis. BTC / NVDA / XAU',tabs:['Ikhtisar','Aset dunia nyata','AI & Kuantitatif'],legal:'Data referensi pasar publik pihak ketiga. Bukan sekuritas yang diterbitkan, disimpan, atau ditawarkan untuk diperdagangkan oleh APEX. Harga dapat tertunda dan bukan nasihat investasi.',pending:'Menunggu kuotasi',pulse:['BTC/USDT · Bitcoin','XAU/USD · Emas','NVDA · NVIDIA'],status:'Menghubungkan kuotasi'},
+      es:{market:'Resumen del mercado',search:'Buscar símbolo, p. ej. BTC / NVDA / XAU',tabs:['Resumen','Activos reales RWA','IA y cuantitativo'],legal:'Datos de referencia de mercado públicos de terceros. No representan valores emitidos, custodiados ni negociables por APEX. Las cotizaciones pueden retrasarse y no son asesoramiento financiero.',pending:'Cotización pendiente',pulse:['BTC/USDT · Bitcoin','XAU/USD · Oro','NVDA · NVIDIA'],status:'Conectando cotizaciones'},
+      ru:{market:'Обзор рынка',search:'Поиск символа, например BTC / NVDA / XAU',tabs:['Обзор','Реальные активы RWA','ИИ и квантовые стратегии'],legal:'Публичные справочные рыночные данные третьих сторон. Это не ценные бумаги, выпущенные, хранимые или предлагаемые APEX для торговли. Котировки могут задерживаться и не являются инвестиционной рекомендацией.',pending:'Ожидание котировки',pulse:['BTC/USDT · Bitcoin','XAU/USD · Золото','NVDA · NVIDIA'],status:'Подключение котировок'},
+      ar:{market:'نظرة عامة على السوق',search:'ابحث عن رمز مثل BTC / NVDA / XAU',tabs:['نظرة عامة','أصول RWA الحقيقية','الذكاء الاصطناعي والكمي'],legal:'بيانات مرجعية عامة للسوق من جهات خارجية. لا تمثل أوراقاً مالية أصدرتها أو تحفظها أو تتيح APEX تداولها. قد تتأخر الأسعار ولا تُعد نصيحة استثمارية.',pending:'بانتظار السعر',pulse:['BTC/USDT · Bitcoin','XAU/USD · الذهب','NVDA · NVIDIA'],status:'جارٍ الاتصال بالأسعار'}
+    };
+    const t=copy[lang]||copy.en;
     const view=document.querySelector('[data-view="rwa"]');
     if(view){
-      const labels=zh?['全部概览','RWA 现实资产','AI 智能与量化']:['Overview','Real-world assets','AI & Quantitative'];
-      view.querySelectorAll('[data-rwa-section]').forEach((b,i)=>b.textContent=labels[i]);
-      view.querySelectorAll('[data-rwa-legal]').forEach(node=>node.textContent=zh?'以上为第三方公开市场参考数据，不代表 APEX 发行、托管或提供可交易证券。行情可能延迟，不构成投资建议。':'Third-party public market references only. They do not represent securities issued, custodied or offered for trading by APEX. Quotes may be delayed and are not investment advice.');
-      const status=view.querySelector('#rwa-quote-status');if(status&&status.textContent==='行情连接中')status.textContent=zh?'行情连接中':'Connecting quotes';
+      view.querySelectorAll('[data-rwa-section]').forEach((button,i)=>button.textContent=t.tabs[i]);
+      view.querySelectorAll('[data-rwa-legal]').forEach(node=>node.textContent=t.legal);
+      const status=view.querySelector('#rwa-quote-status');if(status&&(status.textContent==='行情连接中'||status.textContent==='Connecting quotes'))status.textContent=t.status;
     }
     const market=document.querySelector('[data-view="markets"]');
     if(market){
-      const h=market.querySelector('.page-heading h1');if(h)h.textContent=zh?'市场行情':'Market overview';
-      const search=market.querySelector('#market-search');if(search)search.placeholder=zh?'搜索交易代码，如 BTC / NVDA / XAU':'Search symbols, e.g. BTC / NVDA / XAU';
-      const pulse=market.querySelector('.market-pulse');if(pulse){const labels=zh?['BTC/USDT · 比特币','XAU/USD · 黄金','NVDA · 英伟达']:['BTC/USDT · Bitcoin','XAU/USD · Gold','NVDA · NVIDIA'];pulse.querySelectorAll('small').forEach((n,i)=>n.textContent=labels[i]);}
+      const h=market.querySelector('.page-heading h1');if(h)h.textContent=t.market;
+      const search=market.querySelector('#market-search');if(search)search.placeholder=t.search;
+      const pulse=market.querySelector('.market-pulse');if(pulse)pulse.querySelectorAll('small').forEach((node,i)=>node.textContent=t.pulse[i]);
     }
   }
   function setupRwaAiTabs() {
