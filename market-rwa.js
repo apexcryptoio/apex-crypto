@@ -306,7 +306,7 @@
       const bySymbol = new Map([...FALLBACK_SPOT,...markets].map(item => [item.symbol,item]));
       const categoryRows = symbols => symbols.map(base => bySymbol.get(base+'USDT') || {symbol:base+'USDT',price:null,change:null,volume:0});
       if (sortMode === 'majors') rows = categoryRows(['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','TRX','AVAX','LINK']);
-      else if (sortMode === 'gainers') rows = [...markets].filter(m => Number.isFinite(Number(m.change))).sort((a,b) => Number(b.change)-Number(a.change));
+      else if (sortMode === 'gainers') { const changeOf=m=>m.changePercent??m.change; const gainers=[...markets].filter(m=>changeOf(m)!==null&&changeOf(m)!==undefined&&Number.isFinite(Number(changeOf(m)))); rows=gainers.length?gainers.sort((a,b)=>Number(changeOf(b))-Number(changeOf(a))):[...FALLBACK_SPOT]; }
       else if (sortMode === 'ai') rows = categoryRows(['FET','RENDER','TAO','NEAR','ICP','FIL','GRT','ARKM']);
       else if (sortMode === 'meme') rows = categoryRows(['DOGE','PEPE','SHIB','WIF','BONK','FLOKI']);
       else if (sortMode === 'tradfi') rows = [...rwaMarkets,...macroMarkets.filter(m => ['XAUUSD','XAGUSD'].includes(m.symbol))];
