@@ -2,7 +2,7 @@
   const A=window.APEX;if(!A)return;
   const TRADEABLE=new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
   const INTERVALS={'1h':'1h','4h':'4h','1d':'1d','1w':'1w'};
-  let activeSide='buy',chartLoading=false,chartRequest=0,depthSequence=0,orderSubmitting=false;
+  let activeSide='buy',chartLoading=false,chartRequest=0,depthSequence=0,orderSubmitting=false,lastDepthPair='',lastDepthAt=0,lastApexKey='',lastMiniChartKey='';
   const cancellingOrders=new Set(),el=id=>A.el(id);
   const fmt=(value,digits)=>{const n=Number(value);return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:digits??4}):'—';};
   const pairParts=()=>String(A.state.selected||'BTC/USDT').split('/');
@@ -157,8 +157,16 @@
     [el('order-price'),el('order-quantity'),el('trade-order-type')].forEach(control=>{if(control)control.disabled=!orderable;});
     if(el('order-price')&&price>0&&!el('order-price').value)el('order-price').value=String(price);
     if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'当前仅开放限价单。订单仅与 APEX 平台内其他客户挂单撮合；外部盘口仅供参考。':'当前品种仅提供行情参考，APEX 尚未开放该品种的下单服务。';
-    updateAvailable();updateSubmitLabel();loadDepth();loadApexBook();
-    if(el('trade-mini-chart-wrap')&&!el('trade-mini-chart-wrap').hidden)loadMiniChart(document.querySelector('[data-chart-interval].active')?.dataset.chartInterval||'1h');
+    updateAvailable();updateSubmitLabel();
+    const pairKey=A.state.selected||'';
+    if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
+    const apexKey=pairKey+'|'+Boolean(A.state.session?.access_token);
+    if(apexKey!==lastApexKey){lastApexKey=apexKey;loadApexBook();}
+    if(el('trade-mini-chart-wrap')&&!el('trade-mini-chart-wrap').hidden){
+      const interval=document.querySelector('[data-chart-interval].active')?.dataset.chartInterval||'1h';
+      const chartKey=pairKey+'|'+interval;
+      if(chartKey!==lastMiniChartKey){lastMiniChartKey=chartKey;loadMiniChart(interval);}
+    }
   };
   A.placeLimitOrder=async()=>{
     if(!canOrder()){A.notify('该品种暂未开放 APEX 下单。');return;}
@@ -172,7 +180,7 @@
       const result=await A.api('/api/orders',{method:'POST',body:JSON.stringify({symbol:A.state.selected,side:activeSide,quantity,limitPrice:price})}),order=result?.order;
       A.notify(order?.status==='filled'?'订单已与 APEX 客户挂单撮合。':Number(order?.filled_quantity)>0?'订单部分成交，剩余数量继续挂单。':'限价委托已提交，等待平台内撮合。');
       if(quantityInput)quantityInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
-      await A.loadAccount();await A.updateTradeMarket();
+      await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'委托提交失败');}
     finally{orderSubmitting=false;if(submit){submit.removeAttribute('aria-busy');updateSubmitLabel();if(submit.textContent==='提交中…')submit.textContent=original;}}
   };
@@ -180,7 +188,7 @@
     const orderId=String(id||'');if(!orderId||cancellingOrders.has(orderId))return;cancellingOrders.add(orderId);
     const button=Array.from(document.querySelectorAll('[data-cancel]')).find(item=>item.dataset.cancel===orderId);
     if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-    try{const result=await A.api('/api/orders/'+encodeURIComponent(orderId),{method:'DELETE'});A.notify(result?.order?.status==='cancelled'?'委托已撤销，剩余冻结余额已释放。':'撤单请求已处理。');await A.loadAccount();await A.updateTradeMarket();}
+    try{const result=await A.api('/api/orders/'+encodeURIComponent(orderId),{method:'DELETE'});A.notify(result?.order?.status==='cancelled'?'委托已撤销，剩余冻结余额已释放。':'撤单请求已处理。');await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();}
     catch(error){A.notify(error.message||'撤单失败');if(button?.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}}
     finally{cancellingOrders.delete(orderId);}
   };
