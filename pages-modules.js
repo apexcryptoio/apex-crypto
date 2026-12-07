@@ -119,7 +119,7 @@
       if (button.dataset.depositBusy === 'true') return;
       if (button.dataset.depositReady !== 'true') { A.notify('A verified deposit address is not configured for this network yet.'); return; }
       const payload = { asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), tx_hash: A.el('deposit-hash').value.trim() };
-      const idempotencyKey = A.idempotencyKey('deposit', payload);
+      const idempotencyKey = await A.idempotencyKey('deposit', payload);
       button.dataset.depositBusy = 'true';
       button.disabled = true;
       try {
