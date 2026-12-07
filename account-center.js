@@ -86,6 +86,7 @@
     if (key === 'convert') body = `<p>${l('Conversion information and supported routes. An exchange will only be submitted after a verified quote and execution service are available.','兑换信息与支持路线。只有在报价和执行服务经过验证后，才会提交兑换。')}</p>`;
     if (key === 'transfer') body = `
       <section class="panel apex-transfer-form">
+        <div class="panel-heading"><h3>资金划转</h3></div>
         <div class="apex-transfer-route">
           <label>${l('From','转出账户')}<select id="transfer-from"><option value="spot">Spot account</option><option value="perpetual">Perpetual account</option><option value="earn">Earn account</option></select></label>
           <button type="button" class="button quiet apex-transfer-swap" id="transfer-swap" aria-label="Swap transfer direction">⇅</button>
