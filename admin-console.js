@@ -269,13 +269,13 @@
     const orders=data.orders||[];
     list.innerHTML=orders.length?orders.map(item=>{
       const paper=item.source==='paper';
-      const pending=!paper&&item.review_status==='pending'&&item.status==='open';
+      const pending=item.review_status==='pending'&&(paper?item.status==='pending':item.status==='open');
       const price=Number(item.price||0);
       const amount=Number(item.quantity||0)*price;
-      const status=paper?'已成交 · 隔离账本审计':item.status==='filled'?'已成交':item.status==='cancelled'?'已撤单':item.status==='open'?'当前委托':String(item.status||'—');
-      const review=paper?'仅审计':item.review_status==='pending'?'待审核':item.review_status==='approved'?'已批准':item.review_status==='rejected'?'已驳回':String(item.review_status||'—');
+      const status=paper?(item.status==='pending'?'待审核':item.status==='filled'?'已成交 · 隔离账本审计':'已取消/驳回'):item.status==='filled'?'已成交':item.status==='cancelled'?'已撤单':item.status==='open'?'当前委托':String(item.status||'—');
+      const review=item.review_status==='pending'?'待审核':item.review_status==='approved'?(paper?'已审核成交':'已批准'):item.review_status==='rejected'?'已驳回':item.review_status==='audit_only'?'历史记录 · 仅审计':String(item.review_status||'—');
       const actions=pending
-        ?'<button class="admin-primary" data-trade-review="'+esc(item.id)+'" data-action="approve">审核确认</button><button class="admin-danger" data-trade-review="'+esc(item.id)+'" data-action="reject">驳回并退回冻结资产</button>'
+        ?'<button class="admin-primary" data-trade-review="'+esc(item.id)+'" data-source="'+(paper?'paper':'live')+'" data-action="approve">审核确认</button><button class="admin-danger" data-trade-review="'+esc(item.id)+'" data-source="'+(paper?'paper':'live')+'" data-action="reject">驳回并退回冻结资产</button>'
         :'<span class="admin-muted">'+(paper?'已成交订单仅查看':'无需操作')+'</span>';
       return '<article class="admin-request admin-trade-request"><div class="admin-request-main"><div class="admin-request-title"><b>'+esc(item.symbol)+' · '+(item.side==='buy'?'买入':'卖出')+'</b><span class="admin-status">'+esc(status)+'</span></div><p>'+esc(item.email||'邮箱未设置')+' · 用户编号 '+esc(item.public_uid||item.user_id||'—')+'</p><div>订单来源：'+(paper?'隔离账本记录':'正式限价委托')+' · 审核状态：'+esc(review)+'</div><div>类型：'+(item.order_type==='market'?'市价单':'限价单')+' · 委托价格：'+money(price)+'</div><div>数量：'+money(item.quantity)+' · 成交数量：'+money(item.filled_quantity)+'</div><div>成交金额：'+money(item.notional)+' · 委托金额参考：'+money(amount)+'</div><small>下单时间：'+esc(item.created_at?new Date(item.created_at).toLocaleString():'—')+'</small></div><div class="admin-request-actions">'+actions+'</div></article>';
     }).join(''):'<div class="admin-empty">目前没有交易订单记录</div>';
@@ -305,15 +305,15 @@
 
   async function reviewTrade(button) {
     if(busy)return;
-    const action=button.dataset.action,id=button.dataset.tradeReview;
+    const action=button.dataset.action,id=button.dataset.tradeReview,source=button.dataset.source||'live';
     if(!id||!['approve','reject'].includes(action))return;
     const message=action==='approve'
-      ?'确认批准这笔待审核委托？批准后系统将按现有撮合规则处理可匹配数量。'
+      ?(source==='paper'?'确认审核通过这笔隔离账本订单？通过后将按已记录的参考价格更新隔离账本。':'确认批准这笔待审核委托？批准后系统将按现有撮合规则处理可匹配数量。')
       :'确认驳回这笔待审核委托？数据库事务将解冻并退回该订单冻结资产。';
     if(!confirm(message))return;
     busy=true;button.disabled=true;
     try{
-      await api('/api/admin/trade-orders/'+encodeURIComponent(id)+'/review',{method:'POST',body:JSON.stringify({action})});
+      await api('/api/admin/trade-orders/'+encodeURIComponent(id)+'/review',{method:'POST',body:JSON.stringify({action,source})});
       toast(action==='approve'?'交易委托已批准':'订单已驳回，冻结资产已按账本退回');
       await Promise.all([loadTradeOrders(),loadOverview()]);
     }catch(error){toast(error.message);button.disabled=false;}
