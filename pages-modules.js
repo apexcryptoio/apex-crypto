@@ -117,17 +117,43 @@
     A.el('deposit-request')?.addEventListener('click', async event => {
       const button = event.currentTarget;
       if (button.dataset.depositBusy === 'true') return;
-      if (button.dataset.depositReady !== 'true') { A.notify('A verified deposit address is not configured for this network yet.'); return; }
-      const payload = { asset: A.el('deposit-asset').value.trim().toUpperCase(), network: A.el('deposit-network').value.trim(), amount: A.el('deposit-amount').value.trim(), tx_hash: A.el('deposit-hash').value.trim() };
-      const idempotencyKey = await A.idempotencyKey('deposit', payload);
+      if (button.dataset.depositReady !== 'true') {
+        A.notify('A verified deposit address is not configured for this network yet.');
+        return;
+      }
       button.dataset.depositBusy = 'true';
       button.disabled = true;
       try {
-        await A.api('/api/deposits', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(payload) });
+        const assetNode = A.el('deposit-asset');
+        const networkNode = A.el('deposit-network');
+        const amountNode = A.el('deposit-amount');
+        if (!assetNode || !networkNode || !amountNode) {
+          throw new Error('Deposit form is incomplete. Please reopen the Deposit page and try again.');
+        }
+        const payload = {
+          asset: String(assetNode.value || '').trim().toUpperCase(),
+          network: String(networkNode.value || '').trim(),
+          amount: String(amountNode.value || '').trim()
+        };
+        if (!payload.asset || !payload.network || !payload.amount || !Number.isFinite(Number(payload.amount)) || Number(payload.amount) <= 0) {
+          throw new Error('Enter a valid positive deposit amount and select an asset and network.');
+        }
+        const idempotencyKey = await A.idempotencyKey('deposit', payload);
+        await A.api('/api/deposits', {
+          method: 'POST',
+          headers: { 'Idempotency-Key': idempotencyKey },
+          body: JSON.stringify(payload)
+        });
         A.clearIdempotencyKey('deposit');
-        A.notify('Deposit submitted for review'); await A.loadAccount();
-      } catch (e) { A.notify(e.message); }
-      finally { button.dataset.depositBusy = 'false'; button.disabled = button.dataset.depositReady !== 'true'; }
+        A.notify('Deposit submitted for review');
+        amountNode.value = '';
+        await A.loadAccount();
+      } catch (e) {
+        A.notify(e?.message || 'Deposit submission failed. Please try again.');
+      } finally {
+        button.dataset.depositBusy = 'false';
+        button.disabled = button.dataset.depositReady !== 'true';
+      }
     });
     window.addEventListener('popstate', () => { if (A.el('full-page').classList.contains('open')) A.backPage(); else { const tab = location.hash.slice(1); if (document.querySelector(`[data-view="${tab}"]`)) A.setTab(tab); } });
   });
