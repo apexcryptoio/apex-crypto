@@ -92,7 +92,7 @@
           <button type="button" class="button quiet apex-transfer-swap" id="transfer-swap" aria-label="Swap transfer direction">⇅</button>
           <label>${l('To','转入账户')}<select id="transfer-to"><option value="perpetual">Perpetual account</option><option value="spot">Spot account</option><option value="earn">Earn account</option></select></label>
         </div>
-        <label>${l('Asset','币种')}<select id="transfer-asset">${assets.map(asset=>'<option value="'+asset+'">'+asset+'</option>').join('')}</select></label>
+        <label>${l('Asset','币种')}<select id="transfer-asset">${["USDT","BTC","ETH","SOL","TON","BNB","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC","BCH","TRX","SUI","NEAR","APT","UNI","ICP","ETC","FIL","ARB","OP","INJ","TIA","SEI","ATOM","AAVE","MKR","PEPE","SHIB","WIF","FET","RENDER","JUP","POL","XLM","HBAR","VET","ALGO","TAO","GRT","ARKM","BONK","FLOKI"].map(asset=>'<option value="'+asset+'">'+asset+'</option>').join('')}</select></label>
         <label>${l('Amount','划转数量')}<div class="apex-transfer-amount"><input id="transfer-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"><button type="button" class="button quiet" id="transfer-max">Max</button></div></label>
         <p class="fine-print" id="transfer-available">${l('Available balance','可用余额')}: —</p>
         <button type="button" class="button primary full" id="transfer-submit">${l('Confirm transfer','确认划转')}</button>
