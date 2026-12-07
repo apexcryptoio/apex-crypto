@@ -334,7 +334,7 @@ app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   try{executionPrice=orderType==='market'?await fetchPaperExecutionPrice(symbol,side):Number(limitPrice);}catch(error){return sendError(res,503,error.message);}
   const {data,error}=await req.db.rpc('paper_place_order',{p_symbol:symbol,p_side:side,p_order_type:orderType,p_quantity:quantity,p_limit_price:limitPrice,p_execution_price:String(executionPrice),p_client_order_id:clientOrderId});
   if(error)return rpcError(res,error);
-  return res.status(201).json({mode:'paper',order:data,message:'Simulated paper-trading fill; no real funds or external exchange order were used.'});
+  return res.status(201).json({mode:'paper',order:data,message:'Order submitted for administrator review; funds are reserved in the isolated ledger. No real funds or external exchange order were used.'});
 }));
 app.post('/api/paper/transfer', requireAuth, asyncRoute(async (req,res) => {
   const asset=String(req.body?.asset||'').trim().toUpperCase(),fromWallet=String(req.body?.fromWallet||''),toWallet=String(req.body?.toWallet||''),amount=String(req.body?.amount??'');
@@ -527,13 +527,16 @@ app.get('/api/admin/trade-orders', requireAuth, requireAdmin, asyncRoute(async (
 app.post('/api/admin/trade-orders/:id/review', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const id = String(req.params.id || '');
   const action = String(req.body?.action || '');
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !['approve', 'reject'].includes(action)) {
+  const source = String(req.body?.source || 'live');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+    || !['approve', 'reject'].includes(action) || !['live', 'paper'].includes(source)) {
     return sendError(res, 400, 'Invalid trade-order review request');
   }
-  const { data, error } = await req.db.rpc('admin_review_trade_order', { p_order_id: id, p_action: action });
+  const rpc = source === 'paper' ? 'admin_review_paper_order' : 'admin_review_trade_order';
+  const { data, error } = await req.db.rpc(rpc, { p_order_id: id, p_action: action });
   if (error) return rpcError(res, error);
   res.set('Cache-Control', 'no-store');
-  return res.json({ order: data });
+  return res.json({ order: data, source });
 }));
 app.use((err, _req, res, _next) => { console.error(err); if (!res.headersSent) sendError(res, 500, 'Internal server error'); });
 app.listen(port, () => console.log(`APEX API listening on port ${port}`));
