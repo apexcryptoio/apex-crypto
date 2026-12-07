@@ -310,6 +310,39 @@ app.get('/api/market-data/macro', asyncRoute(async (_req, res) => {
   macroReferenceCache = { expiresAt: Date.now() + 60_000, updatedAt: new Date().toISOString(), quotes };
   return res.json({ source: 'Yahoo Finance', updatedAt: macroReferenceCache.updatedAt, quotes });
 }));
+app.get('/api/paper/account', requireAuth, asyncRoute(async (req,res) => {
+  const {data,error}=await req.db.rpc('paper_account_snapshot');
+  if(error)return rpcError(res,error);
+  res.set('Cache-Control','no-store');
+  return res.json(data);
+}));
+async function fetchPaperExecutionPrice(symbol,side) {
+  const raw=String(symbol||'').replace('/','');
+  const response=await fetch('https://api.binance.com/api/v3/ticker/bookTicker?symbol='+encodeURIComponent(raw),{cache:'no-store',signal:AbortSignal.timeout(7000)});
+  if(!response.ok)throw new Error('A current public market quote is unavailable for this pair');
+  const quote=await response.json(),price=Number(side==='buy'?quote.askPrice:quote.bidPrice);
+  if(!Number.isFinite(price)||price<=0)throw new Error('The public bid/ask quote is invalid');
+  return price;
+}
+app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
+  const symbol=String(req.body?.symbol||'').toUpperCase(),side=String(req.body?.side||''),orderType=String(req.body?.orderType||'limit');
+  const quantity=String(req.body?.quantity??''),limitPrice=req.body?.limitPrice==null?null:String(req.body.limitPrice),clientOrderId=req.get('Idempotency-Key');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientOrderId||''))return sendError(res,400,'A valid Idempotency-Key header is required');
+  if(!/^[A-Z0-9]{2,20}\/USDT$/.test(symbol)||!['buy','sell'].includes(side)||!['limit','market'].includes(orderType)||!validAmount(quantity))return sendError(res,400,'Invalid simulated spot order');
+  if(orderType==='limit'&&(!limitPrice||!validAmount(limitPrice)))return sendError(res,400,'A positive limit price is required');
+  let executionPrice;
+  try{executionPrice=orderType==='market'?await fetchPaperExecutionPrice(symbol,side):Number(limitPrice);}catch(error){return sendError(res,503,error.message);}
+  const {data,error}=await req.db.rpc('paper_place_order',{p_symbol:symbol,p_side:side,p_order_type:orderType,p_quantity:quantity,p_limit_price:limitPrice,p_execution_price:String(executionPrice),p_client_order_id:clientOrderId});
+  if(error)return rpcError(res,error);
+  return res.status(201).json({mode:'paper',order:data,message:'Simulated paper-trading fill; no real funds or external exchange order were used.'});
+}));
+app.post('/api/paper/transfer', requireAuth, asyncRoute(async (req,res) => {
+  const asset=String(req.body?.asset||'').trim().toUpperCase(),fromWallet=String(req.body?.fromWallet||''),toWallet=String(req.body?.toWallet||''),amount=String(req.body?.amount??'');
+  if(!/^[A-Z0-9]{2,12}$/.test(asset)||!['spot','perpetual','earn'].includes(fromWallet)||!['spot','perpetual','earn'].includes(toWallet)||fromWallet===toWallet||!validAmount(amount))return sendError(res,400,'Invalid simulated transfer');
+  const {data,error}=await req.db.rpc('paper_transfer',{p_asset:asset,p_from_wallet:fromWallet,p_to_wallet:toWallet,p_amount:amount});
+  if(error)return rpcError(res,error);
+  return res.status(201).json({mode:'paper',transfer:data,message:'Simulated internal transfer completed with zero fees.'});
+}));
 app.get('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   let query = req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100);
   if (['open', 'filled', 'cancelled'].includes(req.query.status)) query = query.eq('status', req.query.status);
