@@ -156,7 +156,7 @@ APEX.updatePortfolioValue = () => {
 };
 APEX.loadPaperAccount = async () => {
   if (!APEX.state.session?.access_token) { APEX.state.paperAccount = null; return null; }
-  const data = await APEX.api('/api/paper/account'); APEX.state.paperAccount = data; return data;
+  const data = await APEX.api('/api/paper/account'); APEX.state.paperAccount = data; APEX.renderOrders?.(APEX.state.account); return data;
 };
 APEX.loadAccount = async () => {
   if (!APEX.state.session?.access_token) return null;
