@@ -74,7 +74,7 @@
     document.getElementById('admin-login').hidden=true;
     document.getElementById('admin-dashboard').hidden=false;
     document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator';
-    if (!tradeRefreshTimer) tradeRefreshTimer = window.setInterval(() => { if (isAdminRoute() && !document.getElementById('admin-dashboard')?.hidden) loadTradeOrders().catch(() => {}); }, 15000);
+    if (!tradeRefreshTimer) tradeRefreshTimer = window.setInterval(() => { if (isAdminRoute() && !document.getElementById('admin-dashboard')?.hidden) loadTradeOrders().catch(() => {}); }, 5000);
   }
   function getAdminAuthClient() {
     if(!window.supabase?.createClient) throw new Error('安全验证组件尚未加载，请刷新页面重试');
@@ -274,10 +274,11 @@
       const amount=Number(item.quantity||0)*price;
       const status=paper?(item.status==='pending'?'待审核':item.status==='filled'?'已成交 · 隔离账本审计':'已取消/驳回'):item.status==='filled'?'已成交':item.status==='cancelled'?'已撤单':item.status==='open'?'当前委托':String(item.status||'—');
       const review=item.review_status==='pending'?'待审核':item.review_status==='approved'?(paper?'已审核成交':'已批准'):item.review_status==='rejected'?'已驳回':item.review_status==='audit_only'?'历史记录 · 仅审计':String(item.review_status||'—');
+      const quoteNote=paper&&item.order_type==='market'?' · 市价参考报价请核验后审核':'';
       const actions=pending
         ?'<button class="admin-primary" data-trade-review="'+esc(item.id)+'" data-source="'+(paper?'paper':'live')+'" data-action="approve">审核确认</button><button class="admin-danger" data-trade-review="'+esc(item.id)+'" data-source="'+(paper?'paper':'live')+'" data-action="reject">驳回并退回冻结资产</button>'
         :'<span class="admin-muted">'+(paper?'已成交订单仅查看':'无需操作')+'</span>';
-      return '<article class="admin-request admin-trade-request"><div class="admin-request-main"><div class="admin-request-title"><b>'+esc(item.symbol)+' · '+(item.side==='buy'?'买入':'卖出')+'</b><span class="admin-status">'+esc(status)+'</span></div><p>'+esc(item.email||'邮箱未设置')+' · 用户编号 '+esc(item.public_uid||item.user_id||'—')+'</p><div>订单来源：'+(paper?'隔离账本记录':'正式限价委托')+' · 审核状态：'+esc(review)+'</div><div>类型：'+(item.order_type==='market'?'市价单':'限价单')+' · 委托价格：'+money(price)+'</div><div>数量：'+money(item.quantity)+' · 成交数量：'+money(item.filled_quantity)+'</div><div>成交金额：'+money(item.notional)+' · 委托金额参考：'+money(amount)+'</div><small>下单时间：'+esc(item.created_at?new Date(item.created_at).toLocaleString():'—')+'</small></div><div class="admin-request-actions">'+actions+'</div></article>';
+      return '<article class="admin-request admin-trade-request"><div class="admin-request-main"><div class="admin-request-title"><b>'+esc(item.symbol)+' · '+(item.side==='buy'?'买入':'卖出')+'</b><span class="admin-status">'+esc(status)+'</span></div><p>'+esc(item.email||'邮箱未设置')+' · 用户编号 '+esc(item.public_uid||item.user_id||'—')+'</p><div>订单来源：'+(paper?'隔离账本记录':'正式限价委托')+' · 审核状态：'+esc(review)+'</div><div>类型：'+(item.order_type==='market'?'市价单':'限价单')+' · 委托价格：'+money(price)+quoteNote+'</div><div>数量：'+money(item.quantity)+' · 成交数量：'+money(item.filled_quantity)+'</div><div>成交金额：'+money(item.notional)+' · 委托金额参考：'+money(amount)+'</div><small>下单时间：'+esc(item.created_at?new Date(item.created_at).toLocaleString():'—')+'</small></div><div class="admin-request-actions">'+actions+'</div></article>';
     }).join(''):'<div class="admin-empty">目前没有交易订单记录</div>';
   }
   async function loadAddresses() {
