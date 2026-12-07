@@ -64,7 +64,17 @@
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
     root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
   }
+  A.mountTradingViewChart=(symbol,interval='60',targetId='rwa-tv-chart')=>{
+    const target=q('#'+targetId);if(!target)return;
+    const chartSymbol=String(symbol||'NASDAQ:NVDA');
+    const params=new URLSearchParams({symbol:chartSymbol,interval:String(interval||'60'),theme:'dark',style:'1',locale:'en',toolbarbg:'#070D19',enable_publishing:'0',hide_top_toolbar:'0',hide_side_toolbar:'1',allow_symbol_change:'0',saveimage:'0',calendar:'0',details:'0',hotlist:'0',withdateranges:'1',hideideas:'1'});
+    target.style.display='block';target.style.height='390px';target.style.padding='0';target.style.overflow='hidden';
+    target.innerHTML='<iframe title="TradingView '+chartSymbol+' market chart" src="https://www.tradingview.com/widgetembed/?'+params.toString()+'" style="display:block;width:100%;height:100%;border:0" allowfullscreen loading="eager"></iframe>';
+  };
   bindTabs();setLanguage();
+  A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart');
+  A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart-secondary');
+  q('[data-tv-symbol="NASDAQ:NVDA"]')?.classList.add('active');
   new MutationObserver(setLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   q('#language-switch')?.addEventListener('change',setLanguage);
   document.addEventListener('DOMContentLoaded',setLanguage,{once:true});
