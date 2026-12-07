@@ -9,7 +9,7 @@
   const pairBase=()=>pairParts()[0]||'BTC',pairQuote=()=>pairParts()[1]||'USDT',pairRaw=()=>pairParts().join('');
   const selectedReference=()=>A.marketReference?.symbol===A.state.selected?A.marketReference:null;
   const selectedMarket=()=>(A.state.markets||[]).find(item=>item.symbol===pairRaw());
-  const canOrder=()=>!selectedReference()&&pairQuote()==='USDT'&&TRADEABLE.has(pairRaw());
+  const canOrder=()=>{const ref=selectedReference();return pairQuote()==='USDT'&&TRADEABLE.has(pairRaw())&&(!ref||Boolean(ref.tradeable));};
   const balanceFor=asset=>Number((A.state.paperAccount?.balances||[]).find(row=>row.wallet==='spot'&&String(row.asset||'').toUpperCase()===String(asset).toUpperCase())?.available||0);
   A.renderOrders=account=>{
     const target=el('orders-list');if(!target)return;
