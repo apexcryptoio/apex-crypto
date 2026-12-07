@@ -182,7 +182,7 @@
       const order=result?.order,fill=Number(order?.execution_price||0);
       A.notify((activeSide==='buy'?'模拟买入':'模拟卖出')+'已成交'+(fill>0?' · '+fmt(fill,8):''));
       if(quantityInput)quantityInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
-      await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
+      await A.loadPaperAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'模拟订单提交失败');}
     finally{orderSubmitting=false;if(submit){submit.removeAttribute('aria-busy');updateSubmitLabel();if(submit.textContent==='提交中…')submit.textContent=original;}}
   };
