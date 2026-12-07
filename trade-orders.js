@@ -54,6 +54,7 @@
     document.querySelectorAll('[data-trade-side]').forEach(button=>button.classList.toggle('active',button.dataset.tradeSide===activeSide));
     const submit=el('place-order');if(submit){submit.classList.toggle('buy',activeSide==='buy');submit.classList.toggle('sell',activeSide==='sell');}
     if(el('trade-quantity-unit'))el('trade-quantity-unit').textContent=pairBase();
+    if(el('trade-book-quantity-unit'))el('trade-book-quantity-unit').textContent='数量 ('+pairBase()+')';
     updateAvailable();applyPercent(Number(el('trade-balance-range')?.value||0));updateSubmitLabel();
   }
   function updatePairSelect(){
@@ -90,7 +91,7 @@
       asks.innerHTML='<p class="trade-depth-empty">该品种暂无可用公开盘口</p>';bids.innerHTML='<p class="trade-depth-empty">该品种暂无可用公开盘口</p>';
       if(el('trade-depth-source'))el('trade-depth-source').textContent='公开盘口暂不可用';updateRatio([],[]);return;
     }
-    if(el('trade-depth-source'))el('trade-depth-source').textContent='Binance 公开行情参考 · 非 APEX 流动性';
+    if(el('trade-depth-source'))el('trade-depth-source').textContent='实时深度盘口';
     asks.innerHTML='<p class="trade-depth-empty">盘口加载中…</p>';bids.innerHTML='<p class="trade-depth-empty">盘口加载中…</p>';
     try{
       const response=await fetch('https://api.binance.com/api/v3/depth?symbol='+encodeURIComponent(pair)+'&limit=20',{cache:'no-store'});
@@ -151,10 +152,12 @@
   A.updateTradeMarket=async()=>{
     const market=selectedMarket(),reference=selectedReference(),rawPrice=Number(reference?.price??market?.price),price=Number.isFinite(rawPrice)&&rawPrice>0?rawPrice:0,change=reference?.changePercent??market?.change;
     updatePairSelect();updatePriceLabels(price,change);
+    if(el('trade-quantity-unit'))el('trade-quantity-unit').textContent=pairBase();
+    if(el('trade-book-quantity-unit'))el('trade-book-quantity-unit').textContent='数量 ('+pairBase()+')';
     const orderable=canOrder();
     [el('order-price'),el('order-quantity'),el('trade-order-type')].forEach(control=>{if(control)control.disabled=!orderable;});
     if(el('order-price')&&price>0&&!el('order-price').value)el('order-price').value=String(price);
-    const orderType=el('trade-order-type')?.value||'limit',priceField=el('trade-price-field'),priceInput=el('order-price');if(priceField)priceField.hidden=orderType==='market';if(priceInput)priceInput.disabled=!orderable||orderType==='market';if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入管理员审核队列；审核通过后按委托价格或提交时公开报价更新独立账本。此功能不向外部交易所发送订单。':'当前品种暂不支持该现货委托。';
+    const orderType=el('trade-order-type')?.value||'limit',priceField=el('trade-price-field'),priceInput=el('order-price');if(priceField)priceField.hidden=orderType==='market';if(priceInput)priceInput.disabled=!orderable||orderType==='market';if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入审核队列，审核通过后按确认价格更新账户持仓。APEX 内部账本记录，不代表外部交易所成交。':'当前品种暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
@@ -174,7 +177,9 @@
     if(!quantity||!Number.isFinite(Number(quantity))||Number(quantity)<=0){A.notify('请输入有效的买卖数量。');return;}
     if(orderType==='limit'&&(!price||!Number.isFinite(Number(price))||Number(price)<=0)){A.notify('请输入有效的限价。');return;}
     orderSubmitting=true;const original=submit?.textContent||'提交订单';if(submit){submit.disabled=true;submit.textContent='提交中…';submit.setAttribute('aria-busy','true');}
-    const payload={symbol:A.state.selected,side:activeSide,orderType,quantity};if(orderType==='limit')payload.limitPrice=price;
+    const currentQuote=Number(selectedReference()?.price??selectedMarket()?.price??priceInput?.value??0);
+    const payload={symbol:A.state.selected,side:activeSide,orderType,quantity,price:currentQuote,quote_price:currentQuote};
+    if(orderType==='limit'){payload.limitPrice=price;payload.price=Number(price);payload.quote_price=Number(price);}
     try{
       const key=await A.idempotencyKey('paper-order',payload);
       const result=await A.api('/api/paper/orders',{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(payload)});
