@@ -154,7 +154,7 @@
     const orderable=canOrder();
     [el('order-price'),el('order-quantity'),el('trade-order-type')].forEach(control=>{if(control)control.disabled=!orderable;});
     if(el('order-price')&&price>0&&!el('order-price').value)el('order-price').value=String(price);
-    const orderType=el('trade-order-type')?.value||'limit',priceField=el('trade-price-field'),priceInput=el('order-price');if(priceField)priceField.hidden=orderType==='market';if(priceInput)priceInput.disabled=!orderable||orderType==='market';if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'模拟账户：限价单按设定价格成交，市价单按实时公开买卖报价成交；仅影响模拟余额。':'当前品种暂不支持模拟现货下单。';
+    const orderType=el('trade-order-type')?.value||'limit',priceField=el('trade-price-field'),priceInput=el('order-price');if(priceField)priceField.hidden=orderType==='market';if(priceInput)priceInput.disabled=!orderable||orderType==='market';if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入管理员审核队列；审核通过后按委托价格或提交时公开报价更新独立账本。此功能不向外部交易所发送订单。':'当前品种暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
