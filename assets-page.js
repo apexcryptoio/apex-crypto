@@ -57,6 +57,12 @@
     if (pnl) pnl.textContent = activity ? '—' : '$0.00';
   }
   document.addEventListener('click', event => {
+    const directRoute = event.target.closest('[data-asset-route]');
+    if (directRoute) {
+      const route = directRoute.dataset.assetRoute;
+      if (['deposit','withdraw','transfer'].includes(route)) A.openPage?.(route);
+      return;
+    }
     const tab = event.target.closest('[data-asset-account]');
     if (tab) {
       document.querySelectorAll('[data-asset-account]').forEach(item => item.classList.toggle('active', item === tab));
