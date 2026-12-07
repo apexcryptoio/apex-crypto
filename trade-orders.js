@@ -80,13 +80,29 @@
   };
 
   A.updateTradeMarket = async () => {
-    const symbol=A.state.selected.replace('/',''), market=A.state.markets.find(m=>m.symbol===symbol);
-    A.el('trade-symbol').textContent='APEX order pair · '+A.state.selected;
-    A.el('trade-last').textContent=market?A.format(market.price,market.price<1?8:2):'—';
-    if(market&&!A.el('order-price').value) A.el('order-price').value=market.price;
+    const currentPair=A.state.selected;
+    const symbol=currentPair.replace('/','');
+    const market=A.state.markets.find(m=>m.symbol===symbol);
+    const reference=A.marketReference?.symbol===currentPair?A.marketReference:null;
+    const referencePrice=Number(reference?.price);
+    const currentPrice=Number.isFinite(referencePrice)&&referencePrice>0?referencePrice:Number(market?.price);
+    const orderable=reference?Boolean(reference.tradeable):Boolean(market);
+    A.el('trade-symbol').textContent=reference
+      ? (reference.label+' · '+(orderable?'APEX spot order pair':'Public reference · order entry unavailable'))
+      : 'APEX order pair · '+currentPair;
+    A.el('trade-last').textContent=Number.isFinite(currentPrice)&&currentPrice>0?A.format(currentPrice,currentPrice<1?8:2):'—';
+    const orderPrice=A.el('order-price');
+    if(orderPrice&&Number.isFinite(currentPrice)&&currentPrice>0)orderPrice.value=String(currentPrice);
+    [A.el('order-side'),A.el('order-price'),A.el('order-quantity')].forEach(control=>{if(control)control.disabled=!orderable;});
+    const placeButton=A.el('place-order');
+    if(placeButton){placeButton.disabled=!orderable;placeButton.textContent=orderable?(A.state.session?.access_token?'Place limit order':'Sign in to place order'):'Order entry unavailable';}
+    const tradeFormNote=document.querySelector('[data-view="trade"] .trade-layout .panel:last-child .fine-print');
+    if(tradeFormNote&&reference&&!orderable)tradeFormNote.textContent='This is a public market reference. APEX order execution is not enabled for this instrument.';
+    else if(tradeFormNote&&orderable)tradeFormNote.textContent='Only limit orders are supported. Orders match against other customer orders recorded by this platform; no external liquidity provider or futures execution is connected.';
     const asksEl=A.el('asks'), bidsEl=A.el('bids'), externalEl=A.el('external-depth');
     const loadBook=async()=>{
       const requestedPair = A.state.selected;
+      if(!orderable){asksEl.textContent='APEX customer order book is available only for supported spot pairs.';bidsEl.textContent='APEX customer order book is available only for supported spot pairs.';return;}
       if(!A.state.session?.access_token){asksEl.textContent='Sign in to view APEX customer asks.';bidsEl.textContent='Sign in to view APEX customer bids.';return;}
       try{
         const result=await A.api('/api/markets/'+encodeURIComponent(A.state.selected)+'/orderbook');
@@ -98,6 +114,7 @@
     };
     const loadExternalDepth=async()=>{
       if(!externalEl)return;
+      if(!orderable){externalEl.textContent='Public depth is unavailable for this reference instrument.';return;}
       const requestedPair = A.state.selected;
       const pair=String(requestedPair||'').replace('/','');
       if(!/^[A-Z0-9]{5,20}$/.test(pair)){externalEl.textContent='External depth is unavailable for this symbol.';return;}
@@ -118,7 +135,7 @@
     const selectedPair = A.state.selected;
     if (A._chartOrderPair !== selectedPair) {
       A._chartOrderPair = selectedPair;
-      A.chartSymbol = 'BINANCE:' + symbol;
+      A.chartSymbol = reference?.tvSymbol || ('BINANCE:' + symbol);
       const symbolSelect = A.el('trade-chart-symbol');
       if (symbolSelect && !Array.from(symbolSelect.options).some(option => option.value === A.chartSymbol)) {
         const option = document.createElement('option');
@@ -133,6 +150,8 @@
   let orderSubmitting = false;
   const cancellingOrders = new Set();
   A.placeLimitOrder = async () => {
+    const reference=A.marketReference?.symbol===A.state.selected?A.marketReference:null;
+    if(reference&&!reference.tradeable){A.notify('Order entry is unavailable for this public reference instrument.');return;}
     if (!A.state.session?.access_token) { A.showAuth('login'); return; }
     if (orderSubmitting) return;
     const quantityInput = A.el('order-quantity'), priceInput = A.el('order-price');
