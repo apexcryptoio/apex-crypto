@@ -287,7 +287,7 @@
     const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
       ? `24H 成交额 ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
-      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Spot order entry' : 'Quote only')}`;
+      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Paper spot simulation' : 'Quote only')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
       ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
@@ -556,13 +556,13 @@
       const source = isRwa ? 'Public equity reference · indicative and may be delayed'
         : isMacro ? 'Metals, energy or FX public reference · indicative and may be delayed'
         : isPerpetual ? 'Binance USD-M perpetual public market data · no APEX derivatives execution'
-        : canTrade ? 'Public spot quote · order entry available'
+        : canTrade ? 'Public spot quote · paper order entry available'
         : 'Public spot quote · this pair is currently quote-only';
       const action = canTrade
-        ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open spot trading</button>'
+        ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open paper trading</button>'
         : '<button type="button" class="button quiet full" disabled>Reference only · no order execution</button>';
       const tvSymbol = isRwa ? item.exchange + ':' + item.ticker : isMacro ? item.tradingview : 'BINANCE:' + symbol + (isPerpetual ? '.P' : '');
-      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'Equity reference' : isMacro ? item.category : isPerpetual ? 'Perpetual' : 'Spot') + '</strong></article></div><div id="market-detail-tv-chart" class="chart" aria-label="TradingView market reference chart"></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isMacro ? 'This is a public market reference. Prices may be delayed and do not constitute an APEX order or execution quote.' : isPerpetual ? 'Live public derivatives data only. No APEX futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Review the selected pair and order details before submitting. Orders are handled only by the currently connected APEX order service.' : 'This pair has market information only. APEX order execution is not enabled for this symbol.') + '</p>' + action + '</section>');
+      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'Equity reference' : isMacro ? item.category : isPerpetual ? 'Perpetual' : 'Spot') + '</strong></article></div><div id="market-detail-tv-chart" class="chart" aria-label="TradingView market reference chart"></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isMacro ? 'This is a public market reference. Prices may be delayed and do not constitute an APEX order or execution quote.' : isPerpetual ? 'Live public derivatives data only. No APEX futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Paper orders are simulated against public reference quotes and update only the isolated paper ledger; no external exchange order is sent.' : 'This pair has market information only. APEX order execution is not enabled for this symbol.') + '</p>' + action + '</section>');
       if (A.mountTradingViewChart) A.mountTradingViewChart(tvSymbol, '60', 'market-detail-tv-chart');
     }
     function handleMarketRow(row) {
