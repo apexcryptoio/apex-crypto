@@ -50,7 +50,7 @@
   const badge = symbol => {
     const base = symbol.replace(/USDT$/, '');
     const [color, icon] = PALETTE[base] || ['#59718f', base.slice(0, 1) || '?'];
-    return `<span class="apex-market-coin" style="--coin:${color}">${icon}</span>`;
+    return `<span class="apex-market-coin notranslate" translate="no" style="--coin:${color}">${icon}</span>`;
   };
 
   function installStyle() {
@@ -245,11 +245,11 @@
       const table = panel.querySelector('.table-scroll');
       panel.insertBefore(filters, table);
       const tableHead = panel.querySelector('thead');
-      if (tableHead) tableHead.innerHTML = '<tr><th>Pair / 24h Vol</th><th class="right">Last Price</th><th class="right">24h Chg%</th><th></th></tr>';
+      if (tableHead) tableHead.innerHTML = '<tr><th>交易对 / 24H 成交额</th><th class="right">最新价格</th><th class="right">24H 涨跌</th><th></th></tr>';
       if (!panel.querySelector('.market-table-heading')) {
         const header = document.createElement('div');
         header.className = 'market-table-heading';
-        header.innerHTML = '<span>Pair / 24h Vol</span><span>Last Price</span><span>24h Chg%</span>';
+        header.innerHTML = '<span>交易对 / 24H 成交额</span><span>最新价格</span><span>24H 涨跌</span>';
         table?.before(header);
       }
       const note = panel.querySelector('.fine-print');
@@ -286,13 +286,13 @@
     const hasPrice = Number.isFinite(Number(market.price)) && Number(market.price) > 0;
     const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
-      ? `Vol ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
-      : `Vol ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Spot order entry' : 'Quote only')}`;
+      ? `24H 成交额 ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
+      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Spot order entry' : 'Quote only')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
       ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
       : '<span class="market-static-note">Quote pending</span>';
-    return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong>${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right">${changeCell}</td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
+    return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong class="notranslate" translate="no">${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right"><span class="notranslate" translate="no">${changeCell}</span></td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
 
   function render() {
@@ -342,7 +342,7 @@
       const hasPrice = Number.isFinite(Number(m.price)) && Number(m.price) > 0;
       const hasChange = m.change !== null && m.change !== undefined && Number.isFinite(Number(m.change));
       const change = hasChange ? Number(m.change) : 0;
-      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong>${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':''}">${change>0?'+':''}${change.toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
+      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong class="notranslate" translate="no">${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':''}">${change>0?'+':''}${change.toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
     }).join('');
   }
   function viewCount(value) { return value; }
@@ -516,6 +516,24 @@
       document.querySelectorAll('[data-market-filter]').forEach(b => b.classList.toggle('active', b === button));
       render();
     }));
+    function goToTrade(symbol, tvSymbol, label, item, tradeable) {
+      const pair = symbol === 'XAUUSD' ? 'XAU/USD' : symbol === 'XAGUSD' ? 'XAG/USD' : pairName(symbol);
+      A.state.selected = pair;
+      A.marketReference = { symbol:pair, label:label || pair, price:Number(item?.price), tradeable:Boolean(tradeable), tvSymbol };
+      A.chartSymbol = tvSymbol;
+      A._chartOrderPair = pair;
+      const select = A.el('trade-chart-symbol');
+      if (select && !Array.from(select.options).some(option => option.value === tvSymbol)) {
+        const option = document.createElement('option');
+        option.value = tvSymbol;
+        option.textContent = (label || pair) + ' · Public reference';
+        select.add(option, 0);
+      }
+      if (select) select.value = tvSymbol;
+      history.replaceState(null, '', '#trade');
+      A.setTab?.('trade');
+    }
+
     function openMarketDetail(symbol) {
       const spot = markets.find(item => item.symbol === symbol);
       const perpetual = perpetualMarkets.find(item => item.symbol === symbol);
@@ -599,6 +617,18 @@
       const pick=event.target.closest('[data-tv-symbol]');
       if (!pick) return;
       const symbol=pick.dataset.tvSymbol;
+      if (pick.classList.contains('market-pulse-card')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const map = {
+          'BINANCE:BTCUSDT': { symbol:'BTCUSDT', label:'BTC/USDT', item:markets.find(x=>x.symbol==='BTCUSDT'), tradeable:true },
+          'OANDA:XAUUSD': { symbol:'XAUUSD', label:'XAU/USD · Gold', item:macroMarkets.find(x=>x.symbol==='XAUUSD'), tradeable:false },
+          'NASDAQ:NVDA': { symbol:'NVDA', label:'NVDA · NVIDIA', item:rwaMarkets.find(x=>x.symbol==='NVDA'), tradeable:false }
+        };
+        const selected = map[symbol];
+        if (selected) goToTrade(selected.symbol, symbol, selected.label, selected.item, selected.tradeable);
+        return;
+      }
       const targetId=pick.closest('[data-rwa-panel="rwa"]') ? 'rwa-tv-chart-secondary' : pick.closest('#rwa-chart-picks,[data-view="rwa"]') ? 'rwa-tv-chart' : 'markets-tv-chart';
       document.querySelectorAll('.apex-chart-picks button').forEach(button=>button.classList.toggle('active',button===pick));
       if (A.mountTradingViewChart) {
@@ -620,18 +650,14 @@
       const symbol=row.dataset.symbol;
       const equity=rwaMarkets.find(item=>item.symbol===symbol);
       const macro=macroMarkets.find(item=>item.symbol===symbol);
-      const tvSymbol=equity ? equity.exchange+':'+equity.ticker : macro ? macro.tradingview : 'BINANCE:'+symbol+(type==='perpetual'?'.P':'');
-      document.querySelectorAll('#market-chart-picks button').forEach(button=>button.classList.toggle('active',button.dataset.tvSymbol===tvSymbol));
-      if (A.mountTradingViewChart) {
-        A.mountTradingViewChart(tvSymbol,'60','markets-tv-chart');
-        const tradeSelect=A.el('trade-chart-symbol');
-        if (tradeSelect && !Array.from(tradeSelect.options).some(option=>option.value===tvSymbol)) {
-          const option=document.createElement('option');option.value=tvSymbol;option.textContent=tvSymbol+' · Public reference';tradeSelect.add(option);
-        }
-        if (tradeSelect) tradeSelect.value=tvSymbol;
-        A.chartSymbol=tvSymbol;
-        A.mountTradingViewChart(tvSymbol,'60','trade-chart');
-      }
+      const spot=markets.find(item=>item.symbol===symbol);
+      const perpetual=perpetualMarkets.find(item=>item.symbol===symbol);
+      const isPerpetual=type==='perpetual' || (!spot && Boolean(perpetual));
+      const item=spot || perpetual || equity || macro;
+      const tvSymbol=equity ? equity.exchange+':'+equity.ticker : macro ? macro.tradingview : 'BINANCE:'+symbol+(isPerpetual?'.P':'');
+      const label=equity ? (equity.ticker+' · '+equity.name) : macro ? (symbol==='XAUUSD'?'XAU/USD · Gold':symbol==='XAGUSD'?'XAG/USD · Silver':macro.name) : pairName(symbol);
+      const canTrade=Boolean(spot && TRADEABLE.has(symbol) && !isPerpetual);
+      goToTrade(symbol,tvSymbol,label,item,canTrade);
     }, true);
   }
   // Deferred scripts run after parsing, so paint local fallback data immediately.
