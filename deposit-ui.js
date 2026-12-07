@@ -118,6 +118,24 @@
   let lastResolvedAddress = '';
   function databaseNetwork(network) { return network === 'BTC' ? 'Bitcoin' : network; }
   function displayNetwork(network) { return network === 'BTC' ? 'Bitcoin (BTC)' : network; }
+  function updateDepositCopy() {
+    const submit = A.el('deposit-request');
+    const note = A.el('deposit-address-note');
+    const ready = submit?.dataset.depositReady === 'true';
+    if (note) note.textContent = ready
+      ? (labels()
+        ? '请仅向上方显示的地址转入所选币种，并确认网络完全一致。提交申请不代表到账，资金须经独立核验后处理。'
+        : 'Send only the selected asset to the address shown above on the exact network selected. Submission is a request for review, not confirmation of funds received.')
+      : (labels()
+        ? '请勿转账，直到此币种和网络显示有效收款地址。需要帮助时请联系官方支持。'
+        : 'Do not transfer until a valid deposit address is displayed for this asset and network. Contact official support if needed.');
+    if (submit) {
+      submit.textContent = labels() ? '提交充值申请' : 'Submit deposit request';
+      submit.style.color = '#fff';
+      submit.style.opacity = '1';
+    }
+  }
+  A.updateDepositCopy = updateDepositCopy;
   let renderSequence = 0;
   async function fetchActiveAddresses() {
     const response = await fetch(A.API + '/api/deposit-addresses', {
@@ -196,11 +214,7 @@
     target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
     target.textContent = labels() ? '正在从安全配置表读取地址…' : 'Loading the configured deposit address…';
     const addressNode = A.el('deposit-address'), copy = A.el('copy-deposit-address'), submit = A.el('deposit-request');
-    const note = A.el('deposit-address-note');
-    if (note) note.textContent = labels()
-      ? '请仅向上方显示的地址转入所选币种，并确认网络完全一致。提交申请不代表到账，资金须经独立核验后处理。'
-      : 'Send only the selected asset to the address shown above on the exact network selected. Submission is a request for review, not confirmation of funds received.';
-    if (submit) { submit.textContent = labels() ? '提交充值申请' : 'Submit deposit request'; submit.style.color = '#fff'; submit.style.opacity = '1'; }
+    updateDepositCopy();
     lastResolvedAddress = '';
     if (addressNode) addressNode.textContent = labels() ? '正在读取地址…' : 'Loading address…';
     if (copy) copy.disabled = true;
@@ -222,9 +236,7 @@
     const { address, network, asset } = result;
     if (!validAddress(address, network)) {
       if (addressNode) addressNode.textContent = labels() ? '收款地址暂不可用' : 'Deposit address unavailable';
-      if (note) note.textContent = labels()
-        ? '请勿转账，直到此币种和网络显示有效收款地址。需要帮助时请联系官方支持。'
-        : 'Do not transfer until a valid deposit address is displayed for this asset and network. Contact official support if needed.';
+      updateDepositCopy();
       target.textContent = labels() ? '此币种与网络尚无启用的收款地址，请联系管理员配置。' : 'No active address is configured for this asset and network. Please contact the administrator.';
       return;
     }
@@ -242,6 +254,7 @@
     }
     if (copy) copy.disabled = false;
     if (submit) { submit.dataset.depositReady = 'true'; submit.disabled = false; }
+    updateDepositCopy();
     target.setAttribute('data-network', network);
     target.setAttribute('data-asset', asset);
   }
