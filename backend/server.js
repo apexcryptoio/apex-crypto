@@ -517,5 +517,23 @@ app.post('/api/admin/approve', requireAuth, requireAdmin, asyncRoute(async (req,
   const { data, error } = await req.db.rpc('admin_review_request', { p_entity_type: req.body.entityType, p_request_id: req.body.id, p_action: req.body.action, p_tx_hash: req.body.txHash || null });
   if (error) return rpcError(res, error); return res.json({ result: data });
 }));
+
+app.get('/api/admin/trade-orders', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const { data, error } = await req.db.rpc('admin_list_trade_orders');
+  if (error) return rpcError(res, error);
+  res.set('Cache-Control', 'no-store');
+  return res.json({ orders: data || [] });
+}));
+app.post('/api/admin/trade-orders/:id/review', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const id = String(req.params.id || '');
+  const action = String(req.body?.action || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !['approve', 'reject'].includes(action)) {
+    return sendError(res, 400, 'Invalid trade-order review request');
+  }
+  const { data, error } = await req.db.rpc('admin_review_trade_order', { p_order_id: id, p_action: action });
+  if (error) return rpcError(res, error);
+  res.set('Cache-Control', 'no-store');
+  return res.json({ order: data });
+}));
 app.use((err, _req, res, _next) => { console.error(err); if (!res.headersSent) sendError(res, 500, 'Internal server error'); });
 app.listen(port, () => console.log(`APEX API listening on port ${port}`));
