@@ -63,10 +63,10 @@ APEX.clearIdempotencyKey = scope => { try { localStorage.removeItem('apex.idempo
     } catch {}
   }
 })();
-APEX.state = { session: null, account: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
+APEX.state = { session: null, account: null, paperAccount: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
 APEX.notify = message => { const toast = APEX.el('toast'); if (!toast) return; toast.textContent = message; toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2600); };
-APEX.setSession = session => { APEX.state.session = session || null; try { session ? sessionStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(APEX.SESSION_KEY); } catch {} if (!session) { APEX.state.account = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); APEX.updatePortfolioValue?.(); } APEX.renderAuth?.(); };
+APEX.setSession = session => { APEX.state.session = session || null; try { session ? sessionStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(APEX.SESSION_KEY); } catch {} if (!session) { APEX.state.account = null; APEX.state.paperAccount = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); APEX.updatePortfolioValue?.(); } APEX.renderAuth?.(); };
 APEX.validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 APEX.authRequest = async (path, options = {}) => {
   const response = await fetch(`${APEX.SUPABASE_URL}${path}`, { ...options, headers: { apikey: APEX.SUPABASE_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) }, cache: 'no-store' });
@@ -154,9 +154,14 @@ APEX.updatePortfolioValue = () => {
     : (document.documentElement.lang === 'zh-CN' ? '按可用余额及公开行情估算 · 不含冻结余额' : 'Estimated from available balances and public quotes · excludes reserved funds');
   for (const id of ['portfolio-valuation-note','portfolio-valuation-home-note']) { const note=APEX.el(id); if(note) note.textContent=noteText; }
 };
+APEX.loadPaperAccount = async () => {
+  if (!APEX.state.session?.access_token) { APEX.state.paperAccount = null; return null; }
+  const data = await APEX.api('/api/paper/account'); APEX.state.paperAccount = data; return data;
+};
 APEX.loadAccount = async () => {
   if (!APEX.state.session?.access_token) return null;
   const data = await APEX.api('/api/accounts/me'); APEX.state.account = data;
+  try { await APEX.loadPaperAccount(); } catch (error) { APEX.state.paperAccount = null; console.warn('Paper account unavailable', error.message); }
   APEX.updatePortfolioValue(); APEX.renderAccountCenter?.();
   const email = APEX.el('assets-account'); if (email) email.textContent = `${data.profile?.email || ''}${data.profile?.role === 'admin' ? ' · Admin' : ''}`;
   const list = APEX.el('balances-list'); if (list) list.innerHTML = (data.balances?.length ? data.balances.map(row => `<div class="order-row"><span>${row.asset}</span><strong class="num">${APEX.format(row.available)}</strong></div>`).join('') : '<p class="muted">No funded balances. Initial USDT balance: 0.00.</p>');
