@@ -13,9 +13,9 @@
   const balanceFor=asset=>Number((A.state.paperAccount?.balances||[]).find(row=>row.wallet==='spot'&&String(row.asset||'').toUpperCase()===String(asset).toUpperCase())?.available||0);
   A.renderOrders=account=>{
     const target=el('orders-list');if(!target)return;
-    const paper=A.state.paperAccount,orders=paper?.orders||[],open=orders.filter(order=>String(order.status).toLowerCase()==='open'),history=orders.filter(order=>String(order.status).toLowerCase()!=='open');
+    const paper=A.state.paperAccount,orders=paper?.orders||[],open=orders.filter(order=>String(order.status).toLowerCase()==='pending'),history=orders.filter(order=>String(order.status).toLowerCase()!=='pending');
     if(el('trade-open-count'))el('trade-open-count').textContent=String(open.length);
-    const row=order=>'<article class="trade-order-row"><div><strong>'+String(order.symbol||'')+' · '+(order.side==='buy'?'买入':'卖出')+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(order.execution_price||order.limit_price||0,8)+' · '+(order.order_type==='market'?'市价单':'限价单')+' · 已成交</small></div></article>';
+    const row=order=>'<article class="trade-order-row"><div><strong>'+String(order.symbol||'')+' · '+(order.side==='buy'?'买入':'卖出')+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(order.execution_price||order.limit_price||0,8)+' · '+(order.order_type==='market'?'市价单':'限价单')+' · '+(order.status==='pending'?'待管理员审核':order.status==='filled'?'已审核成交':'已取消/驳回')+'</small></div></article>';
     target.innerHTML=A.state.session?.access_token?(open.length?open.map(row).join(''):'<p class="muted">暂无当前委托。</p>'):'<p class="muted">登录后查看模拟账户委托。</p>';
     const historyTarget=el('trade-history-list');if(historyTarget)historyTarget.innerHTML=A.state.session?.access_token?(history.length?history.map(row).join(''):'<p class="muted">暂无历史订单。</p>'):'<p class="muted">登录后查看模拟成交记录。</p>';
     renderAssets(paper);
@@ -23,7 +23,7 @@
   function renderAssets(account){
     const target=el('trade-assets-list');if(!target)return;
     const rows=(account?.balances||[]).filter(item=>item.wallet==='spot');
-    target.innerHTML=A.state.session?.access_token?(rows.length?rows.map(item=>'<div class="trade-asset-row"><strong>'+String(item.asset||'')+'</strong><span>模拟可用 '+fmt(item.available,8)+'</span><span>现货账户</span></div>').join(''):'<p class="muted">暂无模拟资产记录。</p>'):'<p class="muted">登录后查看模拟资产。</p>';
+    target.innerHTML=A.state.session?.access_token?(rows.length?rows.map(item=>'<div class="trade-asset-row"><strong>'+String(item.asset||'')+'</strong><span>可用资产 '+fmt(item.available,8)+'</span><span>冻结 '+fmt(item.locked||0,8)+'</span><span>现货账户</span></div>').join(''):'<p class="muted">暂无资产记录。</p>'):'<p class="muted">登录后查看资产。</p>';
   }
   function setLowerTab(tab){
     document.querySelectorAll('[data-trade-lower-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tradeLowerTab===tab));
@@ -180,7 +180,7 @@
       const result=await A.api('/api/paper/orders',{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(payload)});
       A.clearIdempotencyKey('paper-order');
       const order=result?.order,fill=Number(order?.execution_price||0);
-      A.notify((activeSide==='buy'?'模拟买入':'模拟卖出')+'已成交'+(fill>0?' · '+fmt(fill,8):''));
+      A.notify((activeSide==='buy'?'买入':'卖出')+'订单已提交，等待管理员审核'+(fill>0?' · 参考价格 '+fmt(fill,8):''));
       if(quantityInput)quantityInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
       await A.loadPaperAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'模拟订单提交失败');}
