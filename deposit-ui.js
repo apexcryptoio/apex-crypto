@@ -214,11 +214,11 @@
     target.style.cssText = 'display:grid;place-items:center;width:100%;min-height:54px;padding:10px;background:#101d30;border-radius:8px;color:#a9bad1;font-size:12px;line-height:1.5;text-align:center';
     target.textContent = labels() ? '正在从安全配置表读取地址…' : 'Loading the configured deposit address…';
     const addressNode = A.el('deposit-address'), copy = A.el('copy-deposit-address'), submit = A.el('deposit-request');
+    if (submit) { submit.dataset.depositReady = 'false'; submit.disabled = true; }
     updateDepositCopy();
     lastResolvedAddress = '';
     if (addressNode) addressNode.textContent = labels() ? '正在读取地址…' : 'Loading address…';
     if (copy) copy.disabled = true;
-    if (submit) { submit.dataset.depositReady = 'false'; submit.disabled = true; }
     let result;
     try {
       await syncNetworkOptions(A.el('deposit-asset')?.value || '');
