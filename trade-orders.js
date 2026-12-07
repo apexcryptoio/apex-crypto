@@ -44,7 +44,7 @@
     if(slider)slider.value=String(pct);
     if(el('trade-percent-value'))el('trade-percent-value').textContent=pct+'%';
     document.querySelectorAll('[data-order-percent]').forEach(button=>button.classList.toggle('active',Number(button.dataset.orderPercent)===pct));
-    const price=Number(el('order-price')?.value||selectedMarket()?.price||selectedReference()?.price||0);
+    const price=Number((el('trade-order-type')?.value==='market'?'':el('order-price')?.value)||selectedMarket()?.price||selectedReference()?.price||0);
     const asset=activeSide==='buy'?pairQuote():pairBase(),available=balanceFor(asset);
     const quantity=activeSide==='buy'?(price>0?available*pct/100/price:0):available*pct/100;
     const input=el('order-quantity');if(input&&Number.isFinite(quantity))input.value=quantity>0?String(Number(quantity.toFixed(8))):'';
