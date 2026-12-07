@@ -10,6 +10,7 @@
   let busy = false;
   let refreshPromise = null;
   let pendingMfa = null;
+  let tradeRefreshTimer = null;
   let adminAuthClient = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = value => Number(value || 0).toLocaleString(undefined, {maximumFractionDigits: 8});
@@ -37,15 +38,18 @@
       <section id="admin-dashboard" hidden>
         <div class="admin-heading"><div><p class="admin-eyebrow">OVERVIEW</p><h1>管理总览</h1><p id="admin-welcome" class="admin-muted"></p></div><div class="admin-head-actions"><button class="admin-secondary" id="admin-refresh">刷新数据</button><button class="admin-secondary" id="admin-logout">退出</button></div></div>
         <div class="admin-stats" id="admin-stats"></div>
-        <section class="admin-section"><div class="admin-section-head"><div><p class="admin-eyebrow">FUND OPERATIONS</p><h2>充提审核</h2></div><span class="admin-note">审核前请独立核验链上记录</span></div><div id="admin-requests" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
-        <section class="admin-section"><div class="admin-section-head"><div><p class="admin-eyebrow">ACCOUNT DIRECTORY</p><h2>注册用户与余额</h2></div><input id="admin-user-filter" class="admin-filter" placeholder="搜索邮箱 / 用户编号"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>注册时间</th><th>资产余额（按币种）</th></tr></thead><tbody id="admin-users"><tr><td colspan="3">正在加载…</td></tr></tbody></table></div></section>
-        <section class="admin-section"><div class="admin-section-head"><div><p class="admin-eyebrow">WALLET CONFIGURATION</p><h2>SafePal 收款地址</h2></div></div><div id="admin-addresses" class="admin-address-list"></div><form id="admin-address-new" class="admin-address-new"><input name="asset" placeholder="资产，例如 USDT" required maxlength="12"><input name="network" placeholder="网络，例如 TRC20" required maxlength="20"><input name="address" placeholder="收款地址" required maxlength="200"><label class="admin-active"><input name="active" type="checkbox" checked> 启用</label><button class="admin-primary" type="submit">新增地址</button></form></section>
+        <div class="admin-tabs" role="tablist" aria-label="管理员工作区"><button type="button" class="admin-tab active" data-admin-tab="funds">充提审核</button><button type="button" class="admin-tab" data-admin-tab="trades">交易订单审核</button><button type="button" class="admin-tab" data-admin-tab="accounts">账户管理</button><button type="button" class="admin-tab" data-admin-tab="config">收款地址</button></div>
+        <section class="admin-section" data-admin-section="funds"><div class="admin-section-head"><div><p class="admin-eyebrow">FUND OPERATIONS</p><h2>充提审核</h2></div><span class="admin-note">审核前请独立核验链上记录</span></div><div id="admin-requests" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
+        <section class="admin-section" data-admin-section="trades"><div class="admin-section-head"><div><p class="admin-eyebrow">TRADE ORDER AUDIT</p><h2>交易订单列表 / 交易审核</h2></div><button type="button" class="admin-secondary" id="admin-trade-refresh">刷新订单</button></div><p class="admin-note">待审核的正式限价委托可批准或驳回；驳回会在数据库事务中解冻并退回冻结资产。已成交及隔离账本记录仅供审计查看。</p><div id="admin-trade-orders" class="admin-list"><p class="admin-muted">正在加载交易订单…</p></div></section>
+        <section class="admin-section" data-admin-section="accounts"><div class="admin-section-head"><div><p class="admin-eyebrow">ACCOUNT DIRECTORY</p><h2>注册用户与余额</h2></div><input id="admin-user-filter" class="admin-filter" placeholder="搜索邮箱 / 用户编号"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>注册时间</th><th>资产余额（按币种）</th></tr></thead><tbody id="admin-users"><tr><td colspan="3">正在加载…</td></tr></tbody></table></div></section>
+        <section class="admin-section" data-admin-section="config"><div class="admin-section-head"><div><p class="admin-eyebrow">WALLET CONFIGURATION</p><h2>SafePal 收款地址</h2></div></div><div id="admin-addresses" class="admin-address-list"></div><form id="admin-address-new" class="admin-address-new"><input name="asset" placeholder="资产，例如 USDT" required maxlength="12"><input name="network" placeholder="网络，例如 TRC20" required maxlength="20"><input name="address" placeholder="收款地址" required maxlength="200"><label class="admin-active"><input name="active" type="checkbox" checked> 启用</label><button class="admin-primary" type="submit">新增地址</button></form></section>
         <p class="admin-footnote">余额以各币种原始单位显示。批准充币会记入客户余额；批准提现仅进入待打款状态，不会自动广播链上交易。只有完成链上转账并核实交易哈希后，才可标记为已支付。</p>
       </section>
       <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
     </main>`;
   function toast(message) { const node=document.getElementById('admin-toast'); if(!node)return; node.textContent=message; node.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove('show'),3200); }
   function showLogin(message='') {
+    if (tradeRefreshTimer) { clearInterval(tradeRefreshTimer); tradeRefreshTimer = null; }
     document.getElementById('admin-login').hidden=false;
     document.getElementById('admin-dashboard').hidden=true;
     document.getElementById('admin-login-form').hidden=false;
@@ -70,6 +74,7 @@
     document.getElementById('admin-login').hidden=true;
     document.getElementById('admin-dashboard').hidden=false;
     document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator';
+    if (!tradeRefreshTimer) tradeRefreshTimer = window.setInterval(() => { if (isAdminRoute() && !document.getElementById('admin-dashboard')?.hidden) loadTradeOrders().catch(() => {}); }, 15000);
   }
   function getAdminAuthClient() {
     if(!window.supabase?.createClient) throw new Error('安全验证组件尚未加载，请刷新页面重试');
@@ -256,13 +261,32 @@
       return '<article class="admin-request"><div class="admin-request-main"><div class="admin-request-title"><b>'+ (withdrawal?'提现':'充币') +' · '+esc(item.asset)+' '+money(item.amount)+'</b><span class="admin-status">'+esc(item.status)+'</span></div><p>'+esc(item.email||item.user_id)+' · '+esc(item.network)+'</p>'+details+'<small>'+esc(item.created_at?new Date(item.created_at).toLocaleString():'')+'</small></div><div class="admin-request-actions">'+actions+'</div></article>';
     }).join(''):'<div class="admin-empty">当前没有待处理的充提申请</div>';
   }
+
+  async function loadTradeOrders() {
+    const list=document.getElementById('admin-trade-orders');
+    if(!list)return;
+    const data=await api('/api/admin/trade-orders');
+    const orders=data.orders||[];
+    list.innerHTML=orders.length?orders.map(item=>{
+      const paper=item.source==='paper';
+      const pending=!paper&&item.review_status==='pending'&&item.status==='open';
+      const price=Number(item.price||0);
+      const amount=Number(item.quantity||0)*price;
+      const status=paper?'已成交 · 隔离账本审计':item.status==='filled'?'已成交':item.status==='cancelled'?'已撤单':item.status==='open'?'当前委托':String(item.status||'—');
+      const review=paper?'仅审计':item.review_status==='pending'?'待审核':item.review_status==='approved'?'已批准':item.review_status==='rejected'?'已驳回':String(item.review_status||'—');
+      const actions=pending
+        ?'<button class="admin-primary" data-trade-review="'+esc(item.id)+'" data-action="approve">审核确认</button><button class="admin-danger" data-trade-review="'+esc(item.id)+'" data-action="reject">驳回并退回冻结资产</button>'
+        :'<span class="admin-muted">'+(paper?'已成交订单仅查看':'无需操作')+'</span>';
+      return '<article class="admin-request admin-trade-request"><div class="admin-request-main"><div class="admin-request-title"><b>'+esc(item.symbol)+' · '+(item.side==='buy'?'买入':'卖出')+'</b><span class="admin-status">'+esc(status)+'</span></div><p>'+esc(item.email||'邮箱未设置')+' · 用户编号 '+esc(item.public_uid||item.user_id||'—')+'</p><div>订单来源：'+(paper?'隔离账本记录':'正式限价委托')+' · 审核状态：'+esc(review)+'</div><div>类型：'+(item.order_type==='market'?'市价单':'限价单')+' · 委托价格：'+money(price)+'</div><div>数量：'+money(item.quantity)+' · 成交数量：'+money(item.filled_quantity)+'</div><div>成交金额：'+money(item.notional)+' · 委托金额参考：'+money(amount)+'</div><small>下单时间：'+esc(item.created_at?new Date(item.created_at).toLocaleString():'—')+'</small></div><div class="admin-request-actions">'+actions+'</div></article>';
+    }).join(''):'<div class="admin-empty">目前没有交易订单记录</div>';
+  }
   async function loadAddresses() {
     const data=await api('/api/admin/deposit-addresses');
     document.getElementById('admin-addresses').innerHTML=(data.addresses||[]).map(row=>'<form class="admin-address-row" data-address-id="'+esc(row.id)+'"><div class="admin-address-fields"><label>资产<input name="asset" value="'+esc(row.asset)+'" required></label><label>网络<input name="network" value="'+esc(row.network)+'" required></label><label class="admin-address-value">收款地址<input name="address" value="'+esc(row.address)+'" required></label></div><div class="admin-address-actions"><label class="admin-active"><input name="active" type="checkbox" '+(row.active?'checked':'')+'> 启用</label><button class="admin-secondary" type="submit">保存</button><span class="admin-muted">'+(row.active?'生效中':'已停用')+'</span></div></form>').join('')||'<div class="admin-empty">尚未配置收款地址</div>';
   }
   async function loadAll() {
-    const nodes=['admin-requests','admin-users','admin-addresses']; nodes.forEach(id=>{const n=document.getElementById(id);if(n)n.style.opacity='.55';});
-    try { await Promise.all([loadOverview(),loadRequests(),loadAddresses()]); }
+    const nodes=['admin-requests','admin-trade-orders','admin-users','admin-addresses']; nodes.forEach(id=>{const n=document.getElementById(id);if(n)n.style.opacity='.55';});
+    try { await Promise.all([loadOverview(),loadRequests(),loadTradeOrders(),loadAddresses()]); }
     catch(error){toast(error.message);if(/administrator|admin role|401|403/i.test(error.message)){saveSession(null);showLogin('管理员会话已失效，请重新登录');}}
     finally{nodes.forEach(id=>{const n=document.getElementById(id);if(n)n.style.opacity='1';});}
   }
@@ -276,6 +300,23 @@
     busy=true;button.disabled=true;
     try{await api('/api/admin/approve',{method:'POST',body:JSON.stringify({entityType:type,id,action,txHash})});toast('审核操作已完成');await loadAll();}
     catch(error){toast(error.message);button.disabled=false;}
+    finally{busy=false;}
+  }
+
+  async function reviewTrade(button) {
+    if(busy)return;
+    const action=button.dataset.action,id=button.dataset.tradeReview;
+    if(!id||!['approve','reject'].includes(action))return;
+    const message=action==='approve'
+      ?'确认批准这笔待审核委托？批准后系统将按现有撮合规则处理可匹配数量。'
+      :'确认驳回这笔待审核委托？数据库事务将解冻并退回该订单冻结资产。';
+    if(!confirm(message))return;
+    busy=true;button.disabled=true;
+    try{
+      await api('/api/admin/trade-orders/'+encodeURIComponent(id)+'/review',{method:'POST',body:JSON.stringify({action})});
+      toast(action==='approve'?'交易委托已批准':'订单已驳回，冻结资产已按账本退回');
+      await Promise.all([loadTradeOrders(),loadOverview()]);
+    }catch(error){toast(error.message);button.disabled=false;}
     finally{busy=false;}
   }
   async function saveAddress(form,event) {
@@ -302,11 +343,19 @@
     document.getElementById('admin-mfa-verify').addEventListener('click',verifyAdminMfa);
     document.getElementById('admin-mfa-code').addEventListener('input',event=>{event.target.value=event.target.value.replace(/\D/g,'').slice(0,6);});
     document.getElementById('admin-refresh').addEventListener('click',()=>loadAll());
+    document.getElementById('admin-trade-refresh').addEventListener('click',()=>loadTradeOrders().catch(e=>toast(e.message)));
+    document.querySelectorAll('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>{
+      const tab=button.dataset.adminTab;
+      document.querySelectorAll('[data-admin-tab]').forEach(node=>node.classList.toggle('active',node===button));
+      document.querySelectorAll('[data-admin-section]').forEach(section=>{section.hidden=section.dataset.adminSection!==tab;});
+      if(tab==='trades')loadTradeOrders().catch(e=>toast(e.message));
+    }));
     document.getElementById('admin-logout').addEventListener('click',()=>{saveSession(null);showLogin();});
     document.getElementById('admin-user-filter').addEventListener('input',()=>loadOverview().catch(e=>toast(e.message)));
     document.getElementById('admin-address-new').addEventListener('submit',e=>saveAddress(e.currentTarget,e));
     document.getElementById('admin-addresses').addEventListener('submit',e=>{if(e.target.matches('[data-address-id]'))saveAddress(e.target,e);});
     document.getElementById('admin-requests').addEventListener('click',e=>{const button=e.target.closest('[data-review]');if(button)review(button);});
+    document.getElementById('admin-trade-orders').addEventListener('click',e=>{const button=e.target.closest('[data-trade-review]');if(button)reviewTrade(button);});
     readSession();
     if(session?.access_token){showDashboard();loadAll().catch(()=>{saveSession(null);showLogin('管理员会话已失效，请重新登录');});}else showLogin();
   }
