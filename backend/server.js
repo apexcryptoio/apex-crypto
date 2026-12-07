@@ -258,6 +258,8 @@ const macroReferenceSymbols = [
 ];
 let equityReferenceCache = { expiresAt: 0, quotes: [] };
 let macroReferenceCache = { expiresAt: 0, quotes: [] };
+const paperMarketQuoteCache = new Map();
+const PAPER_MARKET_QUOTE_TTL_MS = 60_000;
 async function fetchEquityReference(symbol, providerSymbol = symbol) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(providerSymbol)}?range=1d&interval=5m`;
   const response = await fetch(url, {
@@ -316,13 +318,26 @@ app.get('/api/paper/account', requireAuth, asyncRoute(async (req,res) => {
   res.set('Cache-Control','no-store');
   return res.json(data);
 }));
-async function fetchPaperExecutionPrice(symbol,side) {
+async function fetchPaperExecutionPrice(symbol,side,clientQuote) {
   const raw=String(symbol||'').replace('/','');
-  const response=await fetch('https://api.binance.com/api/v3/ticker/bookTicker?symbol='+encodeURIComponent(raw),{cache:'no-store',signal:AbortSignal.timeout(7000)});
-  if(!response.ok)throw new Error('A current public market quote is unavailable for this pair');
-  const quote=await response.json(),price=Number(side==='buy'?quote.askPrice:quote.bidPrice);
-  if(!Number.isFinite(price)||price<=0)throw new Error('The public bid/ask quote is invalid');
-  return price;
+  try {
+    const response=await fetch('https://api.binance.com/api/v3/ticker/bookTicker?symbol='+encodeURIComponent(raw),{cache:'no-store',signal:AbortSignal.timeout(7000)});
+    if(!response.ok)throw new Error('Public quote provider returned '+response.status);
+    const quote=await response.json(),bid=Number(quote.bidPrice),ask=Number(quote.askPrice);
+    if(!Number.isFinite(bid)||bid<=0||!Number.isFinite(ask)||ask<=0)throw new Error('The public bid/ask quote is invalid');
+    paperMarketQuoteCache.set(raw,{bid,ask,updatedAt:Date.now()});
+    return {price:side==='buy'?ask:bid,source:'server_live'};
+  } catch(error) {
+    const cached=paperMarketQuoteCache.get(raw);
+    if(cached&&Date.now()-cached.updatedAt<=PAPER_MARKET_QUOTE_TTL_MS) {
+      return {price:side==='buy'?cached.ask:cached.bid,source:'server_cache'};
+    }
+    const supplied=Number(clientQuote);
+    if(Number.isFinite(supplied)&&supplied>0) {
+      return {price:supplied,source:'client_reference_pending_review'};
+    }
+    throw new Error('A usable quote is unavailable. Refresh the market price and submit again.');
+  }
 }
 app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   const symbol=String(req.body?.symbol||'').toUpperCase(),side=String(req.body?.side||''),orderType=String(req.body?.orderType||'limit');
@@ -330,11 +345,16 @@ app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientOrderId||''))return sendError(res,400,'A valid Idempotency-Key header is required');
   if(!/^[A-Z0-9]{2,20}\/USDT$/.test(symbol)||!['buy','sell'].includes(side)||!['limit','market'].includes(orderType)||!validAmount(quantity))return sendError(res,400,'Invalid simulated spot order');
   if(orderType==='limit'&&(!limitPrice||!validAmount(limitPrice)))return sendError(res,400,'A positive limit price is required');
-  let executionPrice;
-  try{executionPrice=orderType==='market'?await fetchPaperExecutionPrice(symbol,side):Number(limitPrice);}catch(error){return sendError(res,503,error.message);}
+  let executionPrice,quoteSource=orderType==='limit'?'customer_limit':'';
+  try {
+    if(orderType==='market') {
+      const quote=await fetchPaperExecutionPrice(symbol,side,req.body?.quote_price??req.body?.price);
+      executionPrice=quote.price;quoteSource=quote.source;
+    } else executionPrice=Number(limitPrice);
+  } catch(error) { return sendError(res,503,error.message); }
   const {data,error}=await req.db.rpc('paper_place_order',{p_symbol:symbol,p_side:side,p_order_type:orderType,p_quantity:quantity,p_limit_price:limitPrice,p_execution_price:String(executionPrice),p_client_order_id:clientOrderId});
   if(error)return rpcError(res,error);
-  return res.status(201).json({mode:'paper',order:data,message:'Order submitted for administrator review; funds are reserved in the isolated ledger. No real funds or external exchange order were used.'});
+  return res.status(201).json({mode:'paper',order:data,quoteSource,message:'Order submitted for administrator review; funds are reserved in the isolated APEX ledger. Client reference quotes require administrator verification. No real funds or external exchange order were used.'});
 }));
 app.post('/api/paper/transfer', requireAuth, asyncRoute(async (req,res) => {
   const asset=String(req.body?.asset||'').trim().toUpperCase(),fromWallet=String(req.body?.fromWallet||''),toWallet=String(req.body?.toWallet||''),amount=String(req.body?.amount??'');
