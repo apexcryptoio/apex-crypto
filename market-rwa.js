@@ -28,7 +28,7 @@
     { symbol:'USDCNH', name:'USD / CNH', category:'FX', tradingview:'FX:USDCNH' }
   ];
   let macroMarkets = MACRO_REFERENCES.map(item => ({...item, price:null, changePercent:null, currency:'USD', referenceTicker:true}));
-  const TRADEABLE = new Set(['BTCUSDT','ETHUSDT','SOLUSDT','TONUSDT']);
+  const TRADEABLE = new Set(["BTCUSDT","ETHUSDT","SOLUSDT","TONUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","DOTUSDT","LTCUSDT","BCHUSDT","TRXUSDT","SUIUSDT","NEARUSDT","APTUSDT","UNIUSDT","ICPUSDT","ETCUSDT","FILUSDT","ARBUSDT","OPUSDT","INJUSDT","TIAUSDT","SEIUSDT","ATOMUSDT","AAVEUSDT","MKRUSDT","PEPEUSDT","SHIBUSDT","WIFUSDT","FETUSDT","RENDERUSDT","JUPUSDT","POLUSDT","XLMUSDT","HBARUSDT","VETUSDT","ALGOUSDT"]);
   const RWA_REFERENCES = EQUITY_REFERENCES.map(item => ({ symbol:item.ticker, ticker:item.ticker, name:item.name, exchange:item.exchange }));
   let rwaMarkets = RWA_REFERENCES.map(item => ({ ...item, price: null, changePercent: null, currency: 'USD' }));
   const PALETTE = {
@@ -241,7 +241,7 @@
     if (panel && !panel.querySelector('.market-filter-row')) {
       const filters = document.createElement('div');
       filters.className = 'market-filter-row';
-      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">全部</button><button type="button" data-market-filter="majors">主流币</button><button type="button" data-market-filter="gainers">热门涨幅</button><button type="button" data-market-filter="ai">AI 算力</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">美股 &amp; 黄金</button>';
+      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">全部</button><button type="button" data-market-filter="majors">主流币</button><button type="button" data-market-filter="gainers">热门涨幅</button><button type="button" data-market-filter="ai">人工智能</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">美股 &amp; 黄金</button>';
       const table = panel.querySelector('.table-scroll');
       panel.insertBefore(filters, table);
       const tableHead = panel.querySelector('thead');
@@ -303,10 +303,12 @@
     if (type === 'spot') {
       rows = markets.filter(m => !query || pairName(m.symbol).toLowerCase().includes(query));
       const baseOf = item => item.symbol.replace(/USDT$/,'');
-      if (sortMode === 'majors') rows = rows.filter(m => ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','TRX','AVAX','LINK'].includes(baseOf(m)));
-      else if (sortMode === 'gainers') rows = rows.filter(m => m.change !== null && m.change !== undefined).sort((a,b) => b.change - a.change);
-      else if (sortMode === 'ai') rows = rows.filter(m => ['FET','RENDER','TAO','NEAR','ICP','FIL','GRT','ARKM'].includes(baseOf(m)));
-      else if (sortMode === 'meme') rows = rows.filter(m => ['DOGE','PEPE','SHIB','WIF','BONK','FLOKI'].includes(baseOf(m)));
+      const bySymbol = new Map([...FALLBACK_SPOT,...markets].map(item => [item.symbol,item]));
+      const categoryRows = symbols => symbols.map(base => bySymbol.get(base+'USDT') || {symbol:base+'USDT',price:null,change:null,volume:0});
+      if (sortMode === 'majors') rows = categoryRows(['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','TRX','AVAX','LINK']);
+      else if (sortMode === 'gainers') rows = [...markets].filter(m => Number.isFinite(Number(m.change))).sort((a,b) => Number(b.change)-Number(a.change));
+      else if (sortMode === 'ai') rows = categoryRows(['FET','RENDER','TAO','NEAR','ICP','FIL','GRT','ARKM']);
+      else if (sortMode === 'meme') rows = categoryRows(['DOGE','PEPE','SHIB','WIF','BONK','FLOKI']);
       else if (sortMode === 'tradfi') rows = [...rwaMarkets,...macroMarkets.filter(m => ['XAUUSD','XAGUSD'].includes(m.symbol))];
       else if (sortMode === 'volume') rows.sort((a,b) => (b.volume||0) - (a.volume||0));
     } else if (type === 'favorites') {
@@ -497,7 +499,7 @@
     const activateMarketTab = button => {
       const raw = button.dataset.marketType;
       if (!['spot','perpetual','rwa','macro','favorites'].includes(raw)) return;
-      type = raw;
+      type = raw; sortMode = 'all'; marketFilter = ''; if (A.el('market-search')) A.el('market-search').value = '';
       document.querySelectorAll('[data-market-type]').forEach(b => b.classList.toggle('active', b === button));
       render();
     };
@@ -512,7 +514,7 @@
     favTab.addEventListener('click', () => activateMarketTab(favTab));
     A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
     document.querySelectorAll('[data-market-filter]').forEach(button => button.addEventListener('click', () => {
-      sortMode = button.dataset.marketFilter;
+      sortMode = button.dataset.marketFilter; marketFilter = ''; if (A.el('market-search')) A.el('market-search').value = '';
       document.querySelectorAll('[data-market-filter]').forEach(b => b.classList.toggle('active', b === button));
       render();
     }));
