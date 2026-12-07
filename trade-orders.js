@@ -120,7 +120,7 @@
   }
   async function loadMiniChart(interval){
     const request=++chartRequest,target=el('trade-mini-chart');if(!target)return;
-    const pair=pairRaw();
+    const pair=pairRaw();lastMiniChartKey=pair+'|'+interval;
     if(!/^[A-Z0-9]{5,20}$/.test(pair)||!pair.endsWith('USDT')){target.textContent='该参考品种暂不提供此 K 线数据源。';return;}
     chartLoading=true;target.textContent='正在读取公开 K 线…';
     try{
