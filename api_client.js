@@ -151,7 +151,7 @@ APEX.updatePortfolioValue = () => {
   for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = display; }
   const noteText = unpriced.length
     ? (document.documentElement.lang === 'zh-CN' ? '以下资产暂缺公开报价：' + [...new Set(unpriced)].join(', ') : 'No public quote for: ' + [...new Set(unpriced)].join(', '))
-    : (document.documentElement.lang === 'zh-CN' ? '按可用余额及公开行情估算 · 不含冻结余额' : 'Estimated from available balances and public quotes · excludes reserved funds');
+    : (document.documentElement.lang === 'zh-CN' ? '按可用资产及公开行情估算 · 不含冻结余额' : 'Estimated from available balances and public quotes · excludes reserved funds');
   for (const id of ['portfolio-valuation-note','portfolio-valuation-home-note']) { const note=APEX.el(id); if(note) note.textContent=noteText; }
 };
 APEX.loadPaperAccount = async () => {
