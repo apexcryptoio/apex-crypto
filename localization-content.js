@@ -1647,7 +1647,11 @@
     A.APEX_I18N.apply = lang => {
       previousApply?.(lang);
       translateDOM(lang);
-      requestAnimationFrame(() => translateDOM(lang));
+      A.updateDepositCopy?.();
+      requestAnimationFrame(() => {
+        translateDOM(lang);
+        A.updateDepositCopy?.();
+      });
     };
     const previousT = A.APEX_I18N.t;
     A.APEX_I18N.t = key => {
