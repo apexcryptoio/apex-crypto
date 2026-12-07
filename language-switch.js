@@ -16,7 +16,6 @@
     localStorage.setItem('apex.ui.language', code);
     A.APEX_I18N?.apply?.(code);
     labels();
-    A.updateDepositCopy?.();
     A.renderAccountCenter?.();
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labels, { once: true }); else labels();
