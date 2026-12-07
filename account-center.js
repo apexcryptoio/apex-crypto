@@ -94,9 +94,9 @@
         </div>
         <label>${l('Asset','币种')}<select id="transfer-asset">${["USDT","BTC","ETH","SOL","TON","BNB","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC","BCH","TRX","SUI","NEAR","APT","UNI","ICP","ETC","FIL","ARB","OP","INJ","TIA","SEI","ATOM","AAVE","MKR","PEPE","SHIB","WIF","FET","RENDER","JUP","POL","XLM","HBAR","VET","ALGO","TAO","GRT","ARKM","BONK","FLOKI"].map(asset=>'<option value="'+asset+'">'+asset+'</option>').join('')}</select></label>
         <label>${l('Amount','划转数量')}<div class="apex-transfer-amount"><input id="transfer-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"><button type="button" class="button quiet" id="transfer-max">Max</button></div></label>
-        <p class="fine-print" id="transfer-available">${l('Available balance','可用余额')}: —</p>
+        <p class="fine-print" id="transfer-available">${l('Available assets','可用资产')}: —</p>
         <button type="button" class="button primary full" id="transfer-submit">${l('Confirm transfer','确认划转')}</button>
-        <p class="fine-print apex-transfer-notice">${l('Instant transfers between paper accounts, with zero fees.','模拟账户内支持账户间资金实时划转，0 手续费。')}</p>
+        <p class="fine-print apex-transfer-notice">${l('Internal ledger transfers between account types, with zero fees; no on-chain transfer is made.','不同账户账本之间支持实时内部划转，0 手续费；此操作不代表链上转账。')}</p>
       </section>`;
     if (false && key === 'referral') body = `<p>${l('Referral overview. Referral attribution and commission credits are shown only after they are recorded by the account service.','邀请计划概览。只有账户服务实际记录后，才会显示邀请归属和佣金入账。')}</p><p class="fine-print">${l('No referral code or commission is currently recorded for this account.','当前账户暂无已记录的邀请码或佣金。')}</p>`;
     if (key === 'proof') body = `<p>${l('Reserve data must be independently verifiable. This page does not claim an audit or a 100% reserve ratio.', '储备数据必须能够独立核验。本页面不宣称已审计或储备率为 100%。')}</p>`;
@@ -240,7 +240,7 @@
   }
 
   function paperTransferBalance(wallet,asset) { return Number((A.state.paperAccount?.balances||[]).find(row=>row.wallet===wallet&&String(row.asset||'').toUpperCase()===String(asset||'').toUpperCase())?.available||0); }
-  function updatePaperTransferAvailable() { const asset=A.el('transfer-asset')?.value||'USDT',wallet=A.el('transfer-from')?.value||'spot',node=A.el('transfer-available'); if(node)node.textContent=l('Available balance','可用余额')+': '+paperTransferBalance(wallet,asset).toLocaleString(undefined,{maximumFractionDigits:8})+' '+asset; }
+  function updatePaperTransferAvailable() { const asset=A.el('transfer-asset')?.value||'USDT',wallet=A.el('transfer-from')?.value||'spot',node=A.el('transfer-available'); if(node)node.textContent=l('Available assets','可用资产')+': '+paperTransferBalance(wallet,asset).toLocaleString(undefined,{maximumFractionDigits:8})+' '+asset; }
   function show(key) {
     const root = content();
     if (!root) return;
@@ -254,7 +254,7 @@
     mountAssetTool(key);
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
-    if (key === 'transfer') { const names={spot:l('Spot account','现货账户'),perpetual:l('Perpetual account','合约账户'),earn:l('Earn account','理财账户')}; ['transfer-from','transfer-to'].forEach(id=>A.el(id)?.querySelectorAll('option').forEach(option=>{option.textContent=names[option.value]||option.value;})); A.loadPaperAccount?.().then(updatePaperTransferAvailable).catch(error=>A.notify?.(error.message||'模拟账户加载失败')); updatePaperTransferAvailable(); }
+    if (key === 'transfer') { const names={spot:l('Spot account','现货账户'),perpetual:l('Trading account','交易账户'),earn:l('Earn account','理财账户')}; ['transfer-from','transfer-to'].forEach(id=>A.el(id)?.querySelectorAll('option').forEach(option=>{option.textContent=names[option.value]||option.value;})); A.loadPaperAccount?.().then(updatePaperTransferAvailable).catch(error=>A.notify?.(error.message||'模拟账户加载失败')); updatePaperTransferAvailable(); }
     A.onFullPage?.(key);
     if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
     if (key === 'tradfi') renderTradfiQuotes();
@@ -380,7 +380,7 @@
       if(!A.state.session?.access_token){A.showAuth?.('login');return;}
       if(fromWallet===toWallet||!amount||!Number.isFinite(Number(amount))||Number(amount)<=0){A.notify?.('请选择不同账户并输入有效划转数量。');return;}
       if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-      A.api('/api/paper/transfer',{method:'POST',body:JSON.stringify({asset,fromWallet,toWallet,amount})}).then(async()=>{await A.loadPaperAccount?.();if(A.el('transfer-amount'))A.el('transfer-amount').value='';updatePaperTransferAvailable();A.notify?.('模拟资金划转成功 · 0 手续费');}).catch(error=>A.notify?.(error.message||'资金划转失败')).finally(()=>{if(button){button.disabled=false;button.removeAttribute('aria-busy');}});
+      A.api('/api/paper/transfer',{method:'POST',body:JSON.stringify({asset,fromWallet,toWallet,amount})}).then(async()=>{await A.loadPaperAccount?.();if(A.el('transfer-amount'))A.el('transfer-amount').value='';updatePaperTransferAvailable();A.notify?.('账户内部划转记录已更新 · 0 手续费');}).catch(error=>A.notify?.(error.message||'资金划转失败')).finally(()=>{if(button){button.disabled=false;button.removeAttribute('aria-busy');}});
       return;
     }
     if (event.target.closest('#transfer-swap')) {
