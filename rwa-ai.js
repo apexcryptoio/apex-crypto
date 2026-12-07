@@ -74,7 +74,7 @@
   bindTabs();setLanguage();
   A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart');
   A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart-secondary');
-  q('[data-tv-symbol="NASDAQ:NVDA"]')?.classList.add('active');
+  q('[data-view="rwa"] [data-tv-symbol="NASDAQ:NVDA"]')?.classList.add('active');
   new MutationObserver(setLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   q('#language-switch')?.addEventListener('change',setLanguage);
   document.addEventListener('DOMContentLoaded',setLanguage,{once:true});
