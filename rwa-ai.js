@@ -161,8 +161,8 @@
   A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart');
   A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart-secondary');
   q('[data-view="rwa"] [data-tv-symbol="NASDAQ:NVDA"]')?.classList.add('active');
-  const rwaPage=q('[data-view="rwa"]');
-  if(rwaPage)new MutationObserver(()=>{if(rwaPage.classList.contains('active'))A.mountTradingViewChart(A.rwaChartSymbol||'NASDAQ:NVDA','60','rwa-tv-chart');}).observe(rwaPage,{attributes:true,attributeFilter:['class']});
+  const rwaRoot=q('[data-view="rwa"]');
+  if(rwaRoot)new MutationObserver(()=>{if(rwaRoot.classList.contains('active'))A.mountTradingViewChart(A.rwaChartSymbol||'NASDAQ:NVDA','60','rwa-tv-chart');}).observe(rwaRoot,{attributes:true,attributeFilter:['class']});
   new MutationObserver(setLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   q('#language-switch')?.addEventListener('change',setLanguage);
   document.addEventListener('DOMContentLoaded',setLanguage,{once:true});
