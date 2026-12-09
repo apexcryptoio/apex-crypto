@@ -56,25 +56,25 @@
     const network = A.el('deposit-network')?.value.trim().toUpperCase();
     const amount = A.el('deposit-amount')?.value.trim();
     const txHash = A.el('deposit-hash')?.value.trim() || A.el('deposit-tx-hash')?.value.trim();
-    if (!asset || !network || !amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || !txHash) {
-      A.notify?.(text('Enter asset, network, a positive amount, and the on-chain transaction hash.', '请填写币种、网络、正数金额和链上交易哈希。'));
+    if (!asset || !network || !amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+      A.notify?.(text('Enter an asset, network and positive amount.', '请填写币种、网络和有效金额。'));
       return;
     }
-    if (!/^(0x[a-f0-9]{64}|[a-f0-9]{64})$/i.test(txHash)) {
-      A.notify?.(text('Enter a 32-byte transaction hash.', '请输入 32 字节交易哈希。'));
+    if (txHash && !/^(0x[a-f0-9]{64}|[a-f0-9]{64})$/i.test(txHash)) {
+      A.notify?.(text('Enter a valid 32-byte transaction hash.', '请输入有效的 32 字节交易哈希。'));
       return;
     }
     button.disabled = true;
     try {
-      const userId = A.state.session.user.id;
-      // tx_hash is protected by the database's unique constraint; the database
-      // remains authoritative for duplicate and RLS checks.
-      await rest('deposit_requests', { method: 'POST', body: JSON.stringify({ user_id: userId, asset, network, amount, tx_hash: txHash }) });
+      const payload = { asset, network, amount, tx_hash: txHash || null };
+      const idempotencyKey = await A.idempotencyKey('deposit', payload);
+      await A.api('/api/deposits', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(payload) });
+      A.clearIdempotencyKey?.('deposit');
       A.notify?.(text('Deposit request submitted and is pending review.', '存款申请已提交，正在审核中'));
       if (A.el('deposit-amount')) A.el('deposit-amount').value = '';
       if (A.el('deposit-hash')) A.el('deposit-hash').value = '';
       if (A.el('deposit-tx-hash')) A.el('deposit-tx-hash').value = '';
-      await loadDepositHistory();
+      await A.loadAccount?.();
     } catch (error) { A.notify?.(error.message); }
     finally { button.disabled = false; }
   }
