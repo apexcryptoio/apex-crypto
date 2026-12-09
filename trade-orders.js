@@ -204,7 +204,7 @@
     if(quantityField)quantityField.hidden=inputMode==='quote';if(amountField)amountField.hidden=inputMode!=='quote';
     if(amountInput)amountInput.disabled=!orderable;
     updateOrderModeLabels();updateAmountEstimate(price);
-    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入管理员审核队列；审核结果与账户持仓将同步更新。':'当前交易对暂不支持该现货委托。';
+    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入 APEX 管理审核队列；审核通过后更新 APEX 内部账户持仓。':'当前交易对暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
@@ -217,7 +217,7 @@
     }
   };
   A.placeLimitOrder=async()=>{
-    if(!canOrder()){A.notify('该品种暂不支持模拟现货下单。');return;}
+    if(!canOrder()){A.notify('当前交易对暂未纳入现货委托范围，请选择支持的交易对。');return;}
     if(!A.state.session?.access_token){A.showAuth('login');return;}
     if(orderSubmitting)return;
     const quantityInput=el('order-quantity'),amountInput=el('order-quote-amount'),priceInput=el('order-price'),submit=el('place-order'),orderType=el('trade-order-type')?.value||'limit',price=priceInput?.value.trim();
@@ -240,7 +240,7 @@
       A.notify((activeSide==='buy'?'买入':'卖出')+'订单已提交，等待管理员审核'+(fill>0?' · 参考价格 '+fmt(fill,8):''));
       if(quantityInput)quantityInput.value='';if(amountInput)amountInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
       await A.loadPaperAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
-    }catch(error){A.notify(error.message||'模拟订单提交失败');}
+    }catch(error){A.notify(error.message||'订单提交失败');}
     finally{orderSubmitting=false;if(submit){submit.removeAttribute('aria-busy');updateSubmitLabel();if(submit.textContent==='提交中…')submit.textContent=original;}}
   };
   A.cancelOrder=async id=>{
