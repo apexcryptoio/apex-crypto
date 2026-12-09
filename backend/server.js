@@ -576,7 +576,7 @@ app.post('/api/kyc',requireAuth,asyncRoute(async(req,res)=>{
   const documentType=String(body.documentType||''), documentLast4=String(body.documentLast4||'').trim();
   const front=String(body.frontObjectPath||''), back=body.backObjectPath?String(body.backObjectPath):null;
   const dob=String(body.dateOfBirth||'');
-  if(legalName.length<2||legalName.length>120||!/^[A-Z]{2}$/.test(country)||!['passport','national_id','drivers_license'].includes(documentType)||!/^[A-Za-z0-9]{2,8}$/.test(documentLast4)||!/^\d{4}-\d{2}-\d{2}$/.test(dob))return sendError(res,400,'Please complete all required identity fields');
+  if(legalName.length<2||legalName.length>120||!/^[A-Z]{2}$/.test(country)||!['passport','national_id','drivers_license'].includes(documentType)||!/^[A-Za-z0-9]{4}$/.test(documentLast4)||!/^\d{4}-\d{2}-\d{2}$/.test(dob))return sendError(res,400,'Please complete all required identity fields');
   if(!front.startsWith(uid+'/')||(back&&!back.startsWith(uid+'/'))||front.length>300||(back&&back.length>300))return sendError(res,400,'Invalid private document path');
   const {data:pending,error:pendingError}=await privilegedClient.from('kyc_submissions').select('id').eq('user_id',uid).eq('status','pending').limit(1);
   if(pendingError)return rpcError(res,pendingError);
