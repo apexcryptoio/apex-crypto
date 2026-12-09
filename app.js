@@ -67,7 +67,7 @@ function renderMarkets() {
   const rows = state.category === 'spot' ? state.markets.filter(m => !query || m.symbol.includes(query)) : (state.category === 'perpetual' ? perps : equities).filter(symbol => !query || symbol.includes(query)).map(symbol => ({ symbol, unavailable: true }));
   el('market-count').textContent = state.category === 'spot' ? String(rows.length) : 'Watchlist';
   el('markets').innerHTML = rows.length ? rows.map(m => m.unavailable
-    ? `<tr class="market-row unavailable"><td>${m.symbol}</td><td class="right muted" colspan="2">Feed not connected</td></tr>`
+    ? `<tr class="market-row unavailable"><td>${m.symbol}</td><td class="right muted" colspan="2">Quote data loading</td></tr>`
     : `<tr class="market-row ${m.symbol === state.selected.replace('/','') ? 'chosen' : ''}" data-symbol="${m.symbol}"><td><strong>${m.symbol.replace(/USDT$/, '/USDT')}</strong></td><td class="right">${formatPrice(m.price)}</td><td class="right ${m.change >= 0 ? 'positive' : 'negative'}">${m.change >= 0 ? '+' : ''}${Number(m.change).toFixed(2)}%</td></tr>`).join('') : '<tr><td colspan="3" class="empty">No matching markets.</td></tr>';
 }
 async function loadMarkets() {
