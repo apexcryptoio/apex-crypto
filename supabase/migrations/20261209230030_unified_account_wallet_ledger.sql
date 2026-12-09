@@ -238,7 +238,11 @@ begin
     or p_from_wallet=p_to_wallet or p_amount is null or p_amount<=0 then
     raise exception 'Invalid transfer parameters';
   end if;
-  if not exists(select 1 from private.paper_assets where code=v_asset and active) then
+  if not exists(
+    select 1 from private.paper_assets pa
+    join public.assets a on a.code=pa.code and a.active
+    where pa.code=v_asset
+  ) then
     raise exception 'Unsupported asset';
   end if;
 
