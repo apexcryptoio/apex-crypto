@@ -223,20 +223,32 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   return res.json({ user: data.user, session: data.session });
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
-  const [profile, balances, orders, deposits, withdrawals, donations, ledger] = await Promise.all([
+  const [profile, walletSnapshot, orders, deposits, withdrawals, donations, ledger] = await Promise.all([
     req.db.from('profiles').select('*').eq('id', req.user.id).maybeSingle(),
-    req.db.from('balances').select('asset,available,locked,updated_at').eq('user_id', req.user.id).order('asset'),
+    req.db.rpc('paper_account_snapshot'),
     req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('deposits').select('id,asset,network,amount,tx_hash,status,created_at,reviewed_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('withdrawals').select('id,asset,network,amount,fee_amount,payout_amount,destination,tx_hash,status,created_at,reviewed_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('charity_donations').select('id,project_id,amount,certificate_no,created_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     req.db.from('ledger_entries').select('id,asset,available_delta,locked_delta,reference_type,reference_id,created_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100)
   ]);
-  const failure = [profile, balances, orders, deposits, withdrawals, donations, ledger].find(r => r.error);
+  const failure = [profile, walletSnapshot, orders, deposits, withdrawals, donations, ledger].find(r => r.error);
   if (failure) return rpcError(res, failure.error);
+  const walletBalances = Array.isArray(walletSnapshot.data?.balances) ? walletSnapshot.data.balances : [];
+  const totals = new Map();
+  for (const row of walletBalances) {
+    const asset = String(row.asset || '').toUpperCase();
+    if (!asset) continue;
+    const current = totals.get(asset) || { asset, available: 0, locked: 0 };
+    current.available += Number(row.available || 0);
+    current.locked += Number(row.locked || 0);
+    totals.set(asset, current);
+  }
+  const balances = [...totals.values()].sort((a,b) => a.asset.localeCompare(b.asset));
   const controlResult=privilegedClient?await privilegedClient.from('user_account_controls').select('is_frozen,freeze_message,updated_at').eq('user_id',req.user.id).maybeSingle():{data:null,error:null};
   if(controlResult.error)return rpcError(res,controlResult.error);
-  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data, control: controlResult.data || {is_frozen:false,freeze_message:''} });
+  res.set('Cache-Control','no-store');
+  return res.json({ profile: profile.data, balances, walletBalances, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data, control: controlResult.data || {is_frozen:false,freeze_message:''} });
 }));
 app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   const avatarPath = req.body?.avatar_path;
@@ -345,7 +357,7 @@ app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   const symbol=String(req.body?.symbol||'').toUpperCase(),side=String(req.body?.side||''),orderType=String(req.body?.orderType||'limit');
   const quantity=String(req.body?.quantity??''),limitPrice=req.body?.limitPrice==null?null:String(req.body.limitPrice),clientOrderId=req.get('Idempotency-Key');
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientOrderId||''))return sendError(res,400,'A valid Idempotency-Key header is required');
-  if(!/^[A-Z0-9]{2,20}\/USDT$/.test(symbol)||!['buy','sell'].includes(side)||!['limit','market'].includes(orderType)||!validAmount(quantity))return sendError(res,400,'Invalid simulated spot order');
+  if(!/^[A-Z0-9]{2,20}\/USDT$/.test(symbol)||!['buy','sell'].includes(side)||!['limit','market'].includes(orderType)||!validAmount(quantity))return sendError(res,400,'Invalid spot order');
   if(orderType==='limit'&&(!limitPrice||!validAmount(limitPrice)))return sendError(res,400,'A positive limit price is required');
   let executionPrice,quoteSource=orderType==='limit'?'customer_limit':'';
   try {
@@ -356,14 +368,14 @@ app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   } catch(error) { return sendError(res,503,error.message); }
   const {data,error}=await req.db.rpc('paper_place_order',{p_symbol:symbol,p_side:side,p_order_type:orderType,p_quantity:quantity,p_limit_price:limitPrice,p_execution_price:String(executionPrice),p_client_order_id:clientOrderId});
   if(error)return rpcError(res,error);
-  return res.status(201).json({mode:'paper',order:data,quoteSource,message:'Order submitted for administrator review; funds are reserved in the isolated APEX ledger. Client reference quotes require administrator verification. No real funds or external exchange order were used.'});
+  return res.status(201).json({mode:'account',order:data,quoteSource,message:'Order submitted for administrator review; the reserved amount is held in your Spot account until review is complete.'});
 }));
 app.post('/api/paper/transfer', requireAuth, asyncRoute(async (req,res) => {
   const asset=String(req.body?.asset||'').trim().toUpperCase(),fromWallet=String(req.body?.fromWallet||''),toWallet=String(req.body?.toWallet||''),amount=String(req.body?.amount??'');
-  if(!/^[A-Z0-9]{2,12}$/.test(asset)||!['spot','perpetual','earn'].includes(fromWallet)||!['spot','perpetual','earn'].includes(toWallet)||fromWallet===toWallet||!validAmount(amount))return sendError(res,400,'Invalid simulated transfer');
+  if(!/^[A-Z0-9]{2,12}$/.test(asset)||!['spot','perpetual','earn'].includes(fromWallet)||!['spot','perpetual','earn'].includes(toWallet)||fromWallet===toWallet||!validAmount(amount))return sendError(res,400,'Invalid account transfer');
   const {data,error}=await req.db.rpc('paper_transfer',{p_asset:asset,p_from_wallet:fromWallet,p_to_wallet:toWallet,p_amount:amount});
   if(error)return rpcError(res,error);
-  return res.status(201).json({mode:'paper',transfer:data,message:'Simulated internal transfer completed with zero fees.'});
+  return res.status(201).json({mode:'account',transfer:data,message:'Account transfer completed. No fee was charged.'});
 }));
 app.get('/api/orders', requireAuth, asyncRoute(async (req, res) => {
   let query = req.db.from('orders').select('id,symbol,side,quantity,filled_quantity,limit_price,status,created_at,updated_at').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(100);
