@@ -610,14 +610,8 @@ app.get('/api/admin/kyc',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
 app.patch('/api/admin/kyc/:id/review',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
   const id=String(req.params.id||''),status=String(req.body?.status||''),note=String(req.body?.note||'').trim().slice(0,500);
   if(!validUuid(id)||!['approved','rejected'].includes(status))return sendError(res,400,'Invalid KYC review request');
-  const {data:existing,error:readError}=await privilegedClient.from('kyc_submissions').select('id,user_id,status').eq('id',id).maybeSingle();
-  if(readError)return rpcError(res,readError);
-  if(!existing||existing.status!=='pending')return sendError(res,409,'KYC submission is no longer pending');
-  const {data,error}=await privilegedClient.from('kyc_submissions').update({status,review_note:note,reviewed_by:req.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select('id,status,review_note,reviewed_at').maybeSingle();
+  const {data,error}=await req.db.rpc('admin_review_kyc_submission',{p_id:id,p_status:status,p_note:note});
   if(error)return rpcError(res,error);
-  if(!data)return sendError(res,409,'KYC submission was already reviewed');
-  const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,target_user_id:existing.user_id,action:'kyc_'+status,details:{submission_id:id,note}});
-  if(audit.error)return rpcError(res,audit.error);
   return res.json({submission:data});
 }));
 app.get('/api/admin/user-controls',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
