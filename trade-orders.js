@@ -217,7 +217,7 @@
     }
   };
   A.placeLimitOrder=async()=>{
-    if(!canOrder()){A.notify('当前交易对暂未纳入现货委托范围，请选择支持的交易对。');return;}
+    if(!canOrder()){A.notify('请选择交易页面支持的现货交易对。');return;}
     if(!A.state.session?.access_token){A.showAuth('login');return;}
     if(orderSubmitting)return;
     const quantityInput=el('order-quantity'),amountInput=el('order-quote-amount'),priceInput=el('order-price'),submit=el('place-order'),orderType=el('trade-order-type')?.value||'limit',price=priceInput?.value.trim();
