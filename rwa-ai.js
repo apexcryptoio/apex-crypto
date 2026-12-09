@@ -60,9 +60,53 @@
     const market=q('[data-view="markets"]');if(market){const h=market.querySelector('.page-heading h1');if(h)h.textContent=t[0];const input=market.querySelector('#market-search');if(input)input.placeholder=t[1];market.querySelectorAll('.market-pulse-card small').forEach((node,i)=>node.textContent=t[4][i]);}
     const rwa=q('[data-view="rwa"]');if(rwa){rwa.querySelectorAll('[data-rwa-section]').forEach((node,i)=>node.textContent=t[2][i]);rwa.querySelectorAll('[data-rwa-legal]').forEach(node=>node.textContent=t[3]);}
   }
+
+  async function loadAiStockHistory(){
+    const node=q('#ai-stock-application-history');if(!node)return;
+    if(!A.state.session?.access_token){node.textContent='登录后查看申请记录与内部持仓。';return;}
+    try{
+      const results=await Promise.all([A.api('/api/ai/stock-applications'),A.api('/api/ai/stock-positions')]);
+      const applications=results[0].applications||[],positions=results[1].positions||[];
+      node.replaceChildren();
+      if(positions.length){
+        const heading=document.createElement('h3');heading.textContent='内部股票持仓';node.appendChild(heading);
+        positions.forEach(item=>{
+          const row=document.createElement('div');row.className='order-row';
+          const label=document.createElement('span');label.textContent=String(item.symbol)+' · '+Number(item.quantity).toLocaleString(undefined,{maximumFractionDigits:8})+' 股';
+          const note=document.createElement('small');note.textContent='申请参考均价 $'+Number(item.average_reference_price).toLocaleString(undefined,{maximumFractionDigits:4});
+          row.append(label,note);node.appendChild(row);
+        });
+      }
+      const heading=document.createElement('h3');heading.textContent='申请记录';node.appendChild(heading);
+      if(!applications.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='暂无 AI 选股申请。';node.appendChild(empty);}
+      applications.forEach(item=>{
+        const row=document.createElement('div');row.className='order-row';
+        const label=document.createElement('span');label.textContent=String(item.symbol)+' · '+Number(item.amount_usdt).toLocaleString()+' USDT · '+(item.status==='pending'?'待审核':item.status==='approved'?'已批准 · 内部持仓已更新':'已拒绝 · 余额已解冻');
+        const note=document.createElement('small');note.textContent=new Date(item.created_at).toLocaleString();
+        row.append(label,note);node.appendChild(row);
+      });
+    }catch(error){node.textContent=String(error.message||'申请记录暂不可用');}
+  }
   function bindTabs() {
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
     root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
+    root.addEventListener('submit',async event=>{
+      const form=event.target.closest('#ai-stock-application-form');if(!form)return;
+      event.preventDefault();
+      if(!A.state.session?.access_token){A.showAuth?.('login');return;}
+      const button=form.querySelector('button[type="submit"]'),message=root.querySelector('#ai-stock-application-message');
+      const values=Object.fromEntries(new FormData(form).entries());
+      const requestId=window.crypto?.randomUUID?.()||('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);}));
+      button.disabled=true;button.textContent='正在提交…';
+      try{
+        const result=await A.api('/api/ai/stock-applications',{method:'POST',body:JSON.stringify({symbol:values.symbol,strategy:values.strategy,amount:values.amount,clientRequestId:requestId})});
+        message.textContent='申请已提交并进入管理员审核队列。冻结金额：'+values.amount+' USDT。参考价格：'+Number(result.reference?.price||0).toLocaleString(undefined,{maximumFractionDigits:4})+' USD。批准后仅更新 APEX 内部账本，不代表真实券商成交或证券托管。';
+        A.notify?.('AI 选股申请已提交');
+        form.reset();await loadAiStockHistory();
+      }catch(error){message.textContent=error.message||'申请提交失败，请检查内部账本可用余额后重试。';A.notify?.(message.textContent);}
+      finally{button.disabled=false;button.textContent='提交建仓申请';}
+    });
+
   }
   A.rwaChartSymbol='NASDAQ:NVDA';
   A.mountTradingViewChart=(symbol,interval='60',targetId='rwa-tv-chart')=>{
@@ -73,12 +117,52 @@
     target.style.display='block';target.style.height='390px';target.style.padding='0';target.style.overflow='hidden';
     target.innerHTML='<iframe title="TradingView '+chartSymbol+' market chart" src="https://www.tradingview.com/widgetembed/?'+params.toString()+'" style="display:block;width:100%;height:100%;border:0" allowfullscreen loading="eager"></iframe>';
   };
-  bindTabs();setLanguage();
+  bindTabs();setLanguage();loadAiStockHistory();
   A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart');
   A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart-secondary');
   q('[data-view="rwa"] [data-tv-symbol="NASDAQ:NVDA"]')?.classList.add('active');
   const rwaPage=q('[data-view="rwa"]');
   if(rwaPage)new MutationObserver(()=>{if(rwaPage.classList.contains('active'))A.mountTradingViewChart(A.rwaChartSymbol||'NASDAQ:NVDA','60','rwa-tv-chart');}).observe(rwaPage,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(setLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  q('#language-switch')?.addEventListener('change',setLanguage);
+  document.addEventListener('DOMContentLoaded',setLanguage,{once:true});
+  refresh();window.setInterval(refresh,60000);
+  function bindTabs() {
+    const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
+    root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
+    root.addEventListener('submit',async event=>{
+      const form=event.target.closest('#ai-stock-application-form');if(!form)return;
+      event.preventDefault();
+      if(!A.state.session?.access_token){A.showAuth?.('login');return;}
+      const button=form.querySelector('button[type="submit"]'),message=root.querySelector('#ai-stock-application-message');
+      const values=Object.fromEntries(new FormData(form).entries());
+      const requestId=window.crypto?.randomUUID?.()||('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);}));
+      button.disabled=true;button.textContent='正在提交…';
+      try{
+        const result=await A.api('/api/ai/stock-applications',{method:'POST',body:JSON.stringify({symbol:values.symbol,strategy:values.strategy,amount:values.amount,clientRequestId:requestId})});
+        message.textContent='申请已提交并进入管理员审核队列。冻结金额：'+values.amount+' USDT。参考价格：'+Number(result.reference?.price||0).toLocaleString(undefined,{maximumFractionDigits:4})+' USD。批准后仅更新 APEX 内部账本，不代表真实券商成交或证券托管。';
+        A.notify?.('AI 选股申请已提交');
+        form.reset();await loadAiStockHistory();
+      }catch(error){message.textContent=error.message||'申请提交失败，请检查内部账本可用余额后重试。';A.notify?.(message.textContent);}
+      finally{button.disabled=false;button.textContent='提交建仓申请';}
+    });
+
+  }
+  A.rwaChartSymbol='NASDAQ:NVDA';
+  A.mountTradingViewChart=(symbol,interval='60',targetId='rwa-tv-chart')=>{
+    const target=q('#'+targetId);if(!target)return;
+    const chartSymbol=String(symbol||'NASDAQ:NVDA');
+    if(targetId==='rwa-tv-chart'||targetId==='rwa-tv-chart-secondary')A.rwaChartSymbol=chartSymbol;
+    const params=new URLSearchParams({symbol:chartSymbol,interval:String(interval||'60'),theme:'dark',style:'1',locale:'en',toolbarbg:'#070D19',enable_publishing:'0',hide_top_toolbar:'0',hide_side_toolbar:'1',allow_symbol_change:'0',saveimage:'0',calendar:'0',details:'0',hotlist:'0',withdateranges:'1',hideideas:'1'});
+    target.style.display='block';target.style.height='390px';target.style.padding='0';target.style.overflow='hidden';
+    target.innerHTML='<iframe title="TradingView '+chartSymbol+' market chart" src="https://www.tradingview.com/widgetembed/?'+params.toString()+'" style="display:block;width:100%;height:100%;border:0" allowfullscreen loading="eager"></iframe>';
+  };
+  bindTabs();setLanguage();loadAiStockHistory();
+  A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart');
+  A.mountTradingViewChart('NASDAQ:NVDA','60','rwa-tv-chart-secondary');
+  q('[data-view="rwa"] [data-tv-symbol="NASDAQ:NVDA"]')?.classList.add('active');
+  const rwaRoot=q('[data-view="rwa"]');
+  if(rwaRoot)new MutationObserver(()=>{if(rwaRoot.classList.contains('active'))A.mountTradingViewChart(A.rwaChartSymbol||'NASDAQ:NVDA','60','rwa-tv-chart');}).observe(rwaRoot,{attributes:true,attributeFilter:['class']});
   new MutationObserver(setLanguage).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   q('#language-switch')?.addEventListener('change',setLanguage);
   document.addEventListener('DOMContentLoaded',setLanguage,{once:true});
