@@ -124,11 +124,11 @@
     const ready = submit?.dataset.depositReady === 'true';
     if (note) note.textContent = ready
       ? (labels()
-        ? '请仅向上方显示的地址转入所选币种，并确认网络完全一致。提交申请不代表到账，资金须经独立核验后处理。'
-        : 'Send only the selected asset to the address shown above on the exact network selected. Submission is a request for review, not confirmation of funds received.')
+        ? '请向上方显示的地址转入所选币种，并确认网络完全一致。充值申请提交后进入交易核验流程，核验完成后更新账户余额。'
+        : 'Send the selected asset to the address shown above using the exact network selected. Your deposit request enters transaction verification, and the account balance is updated after confirmation.')
       : (labels()
-        ? '请勿转账，直到此币种和网络显示有效收款地址。需要帮助时请联系官方支持。'
-        : 'Do not transfer until a valid deposit address is displayed for this asset and network. Contact official support if needed.');
+        ? '请先选择支持的币种与网络，系统显示有效收款地址后再进行转账。如需协助，请联系官方客服。'
+        : 'Select a supported asset and network first. Transfer funds after the valid deposit address is displayed. Contact official support if you need assistance.');
     if (submit) {
       submit.textContent = labels() ? '提交充值申请' : 'Submit deposit request';
       submit.style.color = '#fff';
