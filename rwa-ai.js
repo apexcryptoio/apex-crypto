@@ -127,12 +127,6 @@
   q('#language-switch')?.addEventListener('change',setLanguage);
   document.addEventListener('DOMContentLoaded',setLanguage,{once:true});
   refresh();window.setInterval(refresh,60000);
-})();+Number(x.average_reference_price).toLocaleString(undefined,{maximumFractionDigits:4})+'</small></div>').join(''):'';
-      const applicationHtml=rows.length?'<h3>申请记录</h3>'+rows.map(x=>'<div class="order-row"><span>'+String(x.symbol)+' · '+Number(x.amount_usdt).toLocaleString()+' USDT · '+(x.status==='pending'?'待审核':x.status==='approved'?'已批准 · 内部持仓已更新':'已拒绝 · 余额已解冻')+'</span><small>'+new Date(x.created_at).toLocaleString()+'</small></div>').join(''):'<p class="muted">暂无 AI 选股申请。</p>';
-      node.innerHTML=holdingHtml+applicationHtml;
-    }catch(error){node.innerHTML='<p class="muted">'+String(error.message||'申请记录暂不可用')+'</p>';}
-  }
-
   function bindTabs() {
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
     root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
