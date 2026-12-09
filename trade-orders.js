@@ -43,7 +43,7 @@
   function renderAssets(account){
     const target=el('trade-assets-list');if(!target)return;
     const rows=(account?.balances||[]).filter(item=>item.wallet==='spot');
-    target.innerHTML=A.state.session?.access_token?(rows.length?rows.map(item=>'<div class="trade-asset-row"><strong>'+String(item.asset||'')+'</strong><span>可用资产 '+fmt(item.available,8)+'</span><span>冻结 '+fmt(item.locked||0,8)+'</span><span>现货账户</span></div>').join(''):'<p class="muted">暂无资产记录。</p>'):'<p class="muted">登录后查看资产。</p>';
+    target.innerHTML=A.state.session?.access_token?(rows.length?rows.map(item=>'<div class="trade-asset-row"><strong>'+String(item.asset||'')+'</strong><span>可用资产 '+fmt(item.available,2)+'</span><span>冻结 '+fmt(item.locked||0,2)+'</span><span>现货账户</span></div>').join(''):'<p class="muted">暂无资产记录。</p>'):'<p class="muted">登录后查看资产。</p>';
   }
   function setLowerTab(tab){
     document.querySelectorAll('[data-trade-lower-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tradeLowerTab===tab));
