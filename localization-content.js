@@ -141,6 +141,9 @@
     'Order cancelled; remaining reserved balance released.',
     'Cancellation request completed.',
     'Order cancellation failed'
+  ,
+    'Organize frequently used withdrawal addresses by asset, network and label. Saved entries stay in this browser for quick reference; verify each destination before withdrawal.',
+    'Address records are saved in this browser for quick reference. Check the destination and network before each withdrawal.'
   ];
   const translations = {
     'zh-CN': [
@@ -282,7 +285,10 @@
       '订单已取消，剩余冻结余额已释放。',
       '取消请求已完成。',
       '订单取消失败'
-    ],
+    ,
+    '便捷管理常用提币地址，按币种与网络分类并添加备注标签，方便快速查找。地址记录保存在当前浏览器，提现前请核对收款地址与网络。',
+    '地址记录保存在当前浏览器，便于快速查阅；每次提现前请核对收款地址与网络。'
+  ],
     'zh-TW': [
       '請使用此頁面提供的帳戶工具和已核實的服務資訊。',
       '管理常用提幣地址，依幣種與網路分類並新增備註標籤，方便快速查找；提交提現前請再次核對收款資訊。',
@@ -422,7 +428,10 @@
       '訂單已取消，剩餘凍結餘額已釋放。',
       '取消請求已完成。',
       '訂單取消失敗'
-    ],
+    ,
+    '便捷管理常用提幣地址，依幣種與網路分類並新增備註標籤，方便快速查找。地址記錄保存在目前瀏覽器，提現前請核對收款地址與網路。',
+    '地址記錄保存在目前瀏覽器，方便快速查閱；每次提現前請核對收款地址與網路。'
+  ],
     ja: [
       'このページで利用できるアカウント機能と確認済みのサービス情報をご利用ください。',
       'よく使う出金先を資産とネットワーク別に整理し、ラベルを付けて保存できます。出金申請前に宛先情報をご確認ください。',
@@ -562,7 +571,10 @@
       '注文を取り消し、残りの予約残高を解放しました。',
       '取消リクエストが完了しました。',
       '注文取消に失敗しました'
-    ],
+    ,
+    'よく使う出金先を資産・ネットワーク・ラベル別に整理できます。保存内容はこのブラウザーで参照でき、出金前に宛先とネットワークをご確認ください。',
+    'アドレスはこのブラウザーに保存されます。出金前に宛先とネットワークをご確認ください。'
+  ],
     ko: [
       '이 페이지에서 제공하는 계정 도구와 확인된 서비스 정보를 이용하세요.',
       '자주 사용하는 출금 주소를 자산과 네트워크별로 정리하고 라벨을 추가해 빠르게 찾을 수 있습니다. 출금 신청 전 수취 정보를 확인하세요.',
@@ -702,7 +714,10 @@
       '주문이 취소되었고 남은 예약 잔액이 해제되었습니다.',
       '취소 요청이 완료되었습니다.',
       '주문 취소 실패'
-    ],
+    ,
+    '자주 사용하는 출금 주소를 자산·네트워크·라벨별로 정리할 수 있습니다. 저장 항목은 이 브라우저에서 빠르게 확인하고 출금 전 주소와 네트워크를 확인하세요.',
+    '주소 기록은 이 브라우저에 저장됩니다. 출금 전 수취 주소와 네트워크를 확인하세요.'
+  ],
     vi: [
       'Vui lòng sử dụng các công cụ tài khoản và thông tin dịch vụ đã xác minh trên trang này.',
       'Quản lý địa chỉ rút tiền thường dùng theo tài sản và mạng lưới, thêm nhãn để tra cứu nhanh. Vui lòng kiểm tra thông tin nhận trước mỗi yêu cầu rút.',
@@ -842,7 +857,10 @@
       'Đã hủy lệnh; số dư dự trữ còn lại đã được giải phóng.',
       'Yêu cầu hủy đã hoàn tất.',
       'Hủy lệnh thất bại'
-    ],
+    ,
+    'Sắp xếp địa chỉ rút tiền thường dùng theo tài sản, mạng lưới và nhãn. Mục đã lưu được tra cứu nhanh trong trình duyệt này; hãy kiểm tra địa chỉ trước khi rút.',
+    'Địa chỉ được lưu trong trình duyệt này để tra cứu nhanh. Hãy kiểm tra địa chỉ và mạng trước mỗi lần rút.'
+  ],
     th: [
       'โปรดใช้เครื่องมือบัญชีและข้อมูลบริการที่ตรวจสอบแล้วบนหน้านี้',
       'จัดการที่อยู่ถอนเงินที่ใช้บ่อยแยกตามสินทรัพย์และเครือข่าย พร้อมเพิ่มป้ายกำกับเพื่อค้นหาได้รวดเร็ว โปรดตรวจสอบข้อมูลปลายทางก่อนส่งคำขอถอนทุกครั้ง',
@@ -982,7 +1000,10 @@
       'ยกเลิกคำสั่งแล้วและคืนยอดเงินสำรองที่เหลือ',
       'ดำเนินการคำขอยกเลิกแล้ว',
       'ยกเลิกคำสั่งไม่สำเร็จ'
-    ],
+    ,
+    'จัดระเบียบที่อยู่ถอนเงินที่ใช้บ่อยตามสินทรัพย์ เครือข่าย และป้ายกำกับ รายการที่บันทึกไว้ค้นหาได้ในเบราว์เซอร์นี้ โปรดตรวจสอบปลายทางก่อนถอน',
+    'บันทึกที่อยู่ไว้ในเบราว์เซอร์นี้เพื่อค้นหาได้รวดเร็ว โปรดตรวจสอบที่อยู่และเครือข่ายก่อนถอนทุกครั้ง'
+  ],
     id: [
       'Gunakan alat akun dan informasi layanan terverifikasi yang tersedia di halaman ini.',
       'Kelola alamat penarikan yang sering digunakan berdasarkan aset dan jaringan, lalu tambahkan label agar mudah ditemukan. Periksa kembali tujuan sebelum mengajukan penarikan.',
@@ -1122,7 +1143,10 @@
       'Pesanan dibatalkan; sisa saldo yang dicadangkan telah dilepaskan.',
       'Permintaan pembatalan selesai.',
       'Pembatalan pesanan gagal'
-    ],
+    ,
+    'Atur alamat penarikan yang sering digunakan berdasarkan aset, jaringan, dan label. Entri tersimpan dapat dilihat cepat di browser ini; periksa tujuan sebelum penarikan.',
+    'Alamat disimpan di browser ini agar mudah ditemukan. Periksa alamat dan jaringan sebelum setiap penarikan.'
+  ],
     es: [
       'Utiliza las herramientas de cuenta y la información de servicio verificada disponible en esta página.',
       'Gestiona direcciones de retiro frecuentes por activo y red, y añade etiquetas para encontrarlas rápidamente. Verifica el destino antes de cada solicitud de retiro.',
@@ -1262,7 +1286,10 @@
       'Orden cancelada; se liberó el saldo reservado restante.',
       'La solicitud de cancelación se completó.',
       'Error al cancelar la orden'
-    ],
+    ,
+    'Organiza las direcciones de retiro frecuentes por activo, red y etiqueta. Los registros se guardan en este navegador para consultarlos rápidamente; verifica el destino antes de retirar.',
+    'Las direcciones se guardan en este navegador para consultarlas rápidamente. Verifica el destino y la red antes de cada retiro.'
+  ],
     ru: [
       'Используйте доступные инструменты аккаунта и проверенную информацию об услугах на этой странице.',
       'Управляйте часто используемыми адресами вывода по активам и сетям, добавляйте метки для быстрого поиска. Перед каждой заявкой проверяйте данные получателя.',
@@ -1402,7 +1429,10 @@
       'Ордер отменён; оставшийся резервный баланс разблокирован.',
       'Запрос на отмену выполнен.',
       'Не удалось отменить ордер'
-    ],
+    ,
+    'Сортируйте часто используемые адреса вывода по активу, сети и метке. Сохранённые записи доступны в этом браузере; проверяйте адрес перед выводом.',
+    'Адреса сохраняются в этом браузере для быстрого доступа. Проверяйте адрес и сеть перед каждым выводом.'
+  ],
     ar: [
       'استخدم أدوات الحساب ومعلومات الخدمة التي تم التحقق منها والمتاحة في هذه الصفحة.',
       'أدر عناوين السحب المستخدمة بشكل متكرر حسب الأصل والشبكة، وأضف تسميات لتسهيل العثور عليها. تحقق من بيانات الوجهة قبل كل طلب سحب.',
@@ -1542,7 +1572,10 @@
       'تم إلغاء الأمر وتحرير الرصيد المحجوز المتبقي.',
       'اكتمل طلب الإلغاء.',
       'فشل إلغاء الأمر'
-    ]
+    ,
+    'نظّم عناوين السحب المتكررة حسب الأصل والشبكة والتسمية. تُحفظ السجلات في هذا المتصفح لسهولة الرجوع إليها؛ تحقق من الوجهة قبل السحب.',
+    'تُحفظ العناوين في هذا المتصفح للرجوع السريع. تحقق من العنوان والشبكة قبل كل عملية سحب.'
+  ]
   };
   const dictionaries = {};
   for (const lang of LANGS) {
