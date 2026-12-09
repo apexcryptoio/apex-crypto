@@ -1619,13 +1619,13 @@
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfers between supported accounts are recorded in the platform ledger with zero fees.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
     },
-    zh-CN: {
+    'zh-CN': {
       "Market depth & order details": "市场深度与委托明细",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "订单将进入账户审核与结算流程；处理完成后同步更新账户持仓。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支持账户间划转，相关变动记录于平台账本，0 手续费。",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
     },
-    zh-TW: {
+    'zh-TW': {
       "Market depth & order details": "市場深度與委託明細",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "訂單將進入帳戶審核與結算流程；處理完成後同步更新帳戶持倉。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支援帳戶間劃轉，相關變動記錄於平台帳本，0 手續費。",
