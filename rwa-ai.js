@@ -63,6 +63,23 @@
   function bindTabs() {
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
     root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
+    root.addEventListener('submit',async event=>{
+      const form=event.target.closest('#ai-stock-application-form');if(!form)return;
+      event.preventDefault();
+      if(!A.state.session?.access_token){A.showAuth?.('login');return;}
+      const button=form.querySelector('button[type="submit"]'),message=root.querySelector('#ai-stock-application-message');
+      const values=Object.fromEntries(new FormData(form).entries());
+      const requestId=window.crypto?.randomUUID?.()||('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);}));
+      button.disabled=true;button.textContent='正在提交…';
+      try{
+        const result=await A.api('/api/ai/stock-applications',{method:'POST',body:JSON.stringify({symbol:values.symbol,strategy:values.strategy,amount:values.amount,clientRequestId:requestId})});
+        message.textContent='申请已提交并进入管理员审核队列。冻结金额：'+values.amount+' USDT。参考价格：'+Number(result.reference?.price||0).toLocaleString(undefined,{maximumFractionDigits:4})+' USD。批准后仅更新 APEX 内部账本，不代表真实券商成交或证券托管。';
+        A.notify?.('AI 选股申请已提交');
+        form.reset();
+      }catch(error){message.textContent=error.message||'申请提交失败，请检查内部账本可用余额后重试。';A.notify?.(message.textContent);}
+      finally{button.disabled=false;button.textContent='提交建仓申请';}
+    });
+
   }
   A.rwaChartSymbol='NASDAQ:NVDA';
   A.mountTradingViewChart=(symbol,interval='60',targetId='rwa-tv-chart')=>{
