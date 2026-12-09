@@ -1588,44 +1588,99 @@
   }
   const supplemental = {
     ja: {
+      "Spot trading · live market data": "現物取引 · リアルタイム相場",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "本人確認のため、正確な本人情報と証明書類の画像を提出してください。確認状況と所要期間はアカウント内でお知らせします。",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "寄付額は利用可能なUSDT口座残高から差し引かれます。受取先と資金の流れをご確認ください。口座記録だけでは、オンチェーン送金や外部慈善団体による受領を証明しません。",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "出金申請後、口座および取引の安全確認を行います。実際の送金状況は検証可能なオンチェーン取引記録でご確認ください。",
+
       'Guest':'ゲスト','Sign in':'ログイン','Create account':'アカウント作成','PERSONAL CENTER':'マイページ','Sign in to view account':'ログインしてアカウントを表示','Account ID':'アカウントID','VIP 0':'VIP 0','Current membership tier':'現在の会員ランク','VIP BENEFITS':'VIP特典','Available USDT':'利用可能なUSDT','Orders':'注文','Deposits':'入金','Withdrawals':'出金','All 21 Account Services':'21種類のアカウントサービス','Language':'言語','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'マイページ','Choose a JPG, PNG or WebP image.':'JPG、PNG、WebP画像を選択してください。','Image must be 3 MB or smaller.':'画像は3MB以下にしてください。','Profile photo updated.':'プロフィール写真を更新しました。','Avatar upload failed.':'アバターのアップロードに失敗しました。','Email verified':'メール認証済み','UID copied':'UIDをコピーしました'
     },
     ko: {
+      "Spot trading · live market data": "현물 거래 · 실시간 시세",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "계정 확인을 위해 정확한 신원 정보와 신분증 이미지를 제출해 주세요. 확인 상태와 일정은 계정 알림으로 안내됩니다.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "기부 금액은 사용 가능한 USDT 계정 잔액에서 차감됩니다. 수령 기관과 자금 흐름을 확인해 주세요. 계정 기록만으로 온체인 송금이나 외부 자선단체의 수령이 확인되는 것은 아닙니다.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "출금 신청 후 계정 및 거래 보안 확인이 진행됩니다. 실제 송금 상태는 확인 가능한 온체인 거래 기록으로 확인해 주세요.",
+
       'Guest':'게스트','Sign in':'로그인','Create account':'계정 만들기','PERSONAL CENTER':'개인 센터','Sign in to view account':'로그인하여 계정 보기','Account ID':'계정 ID','VIP 0':'VIP 0','Current membership tier':'현재 멤버십 등급','VIP BENEFITS':'VIP 혜택','Available USDT':'사용 가능 USDT','Orders':'주문','Deposits':'입금','Withdrawals':'출금','All 21 Account Services':'전체 21개 계정 서비스','Language':'언어','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'개인 센터','Choose a JPG, PNG or WebP image.':'JPG, PNG 또는 WebP 이미지를 선택하세요.','Image must be 3 MB or smaller.':'이미지는 3MB 이하여야 합니다.','Profile photo updated.':'프로필 사진이 업데이트되었습니다.','Avatar upload failed.':'아바타 업로드에 실패했습니다.','Email verified':'이메일 인증 완료','UID copied':'UID가 복사되었습니다'
     },
     vi: {
+      "Spot trading · live market data": "Giao dịch Spot · giá thị trường trực tiếp",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Vui lòng gửi thông tin nhận dạng chính xác và ảnh giấy tờ để xác minh tài khoản. Trạng thái và thời gian xác minh sẽ được thông báo trong tài khoản.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Khoản quyên góp được khấu trừ từ số dư USDT khả dụng của bạn. Vui lòng kiểm tra đơn vị nhận và luồng tiền; bản ghi tài khoản không tự xác nhận giao dịch on-chain hoặc việc tổ chức từ thiện bên ngoài đã nhận tiền.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Yêu cầu rút tiền sẽ trải qua kiểm tra bảo mật tài khoản và giao dịch. Trạng thái chi trả thực tế được xác nhận bằng bản ghi giao dịch on-chain có thể kiểm chứng.",
+
       'Guest':'Khách','Sign in':'Đăng nhập','Create account':'Tạo tài khoản','PERSONAL CENTER':'TRUNG TÂM CÁ NHÂN','Sign in to view account':'Đăng nhập để xem tài khoản','Account ID':'ID tài khoản','VIP 0':'VIP 0','Current membership tier':'Cấp thành viên hiện tại','VIP BENEFITS':'ĐẶC QUYỀN VIP','Available USDT':'USDT khả dụng','Orders':'Lệnh','Deposits':'Nạp tiền','Withdrawals':'Rút tiền','All 21 Account Services':'Toàn bộ 21 dịch vụ tài khoản','Language':'Ngôn ngữ','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Trung tâm cá nhân','Choose a JPG, PNG or WebP image.':'Chọn ảnh JPG, PNG hoặc WebP.','Image must be 3 MB or smaller.':'Ảnh phải có dung lượng tối đa 3 MB.','Profile photo updated.':'Đã cập nhật ảnh hồ sơ.','Avatar upload failed.':'Tải ảnh đại diện thất bại.','Email verified':'Email đã xác minh','UID copied':'Đã sao chép UID'
     },
     th: {
+      "Spot trading · live market data": "ซื้อขาย Spot · ราคาตลาดเรียลไทม์",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "โปรดส่งข้อมูลประจำตัวที่ถูกต้องและภาพเอกสารเพื่อยืนยันบัญชี สถานะและระยะเวลาการตรวจสอบจะแจ้งให้ทราบในบัญชีของคุณ",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "เงินบริจาคจะถูกหักจากยอด USDT ที่ใช้ได้ในบัญชี โปรดตรวจสอบผู้รับและเส้นทางเงิน บันทึกในบัญชีเพียงอย่างเดียวไม่ได้ยืนยันการโอนบนเชนหรือการรับเงินโดยองค์กรการกุศลภายนอก",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "คำขอถอนเงินจะผ่านการตรวจสอบความปลอดภัยของบัญชีและธุรกรรม สถานะการจ่ายเงินจริงยืนยันได้จากบันทึกธุรกรรมบนเชนที่ตรวจสอบได้",
+
       'Guest':'ผู้เยี่ยมชม','Sign in':'เข้าสู่ระบบ','Create account':'สร้างบัญชี','PERSONAL CENTER':'ศูนย์บัญชีส่วนตัว','Sign in to view account':'เข้าสู่ระบบเพื่อดูบัญชี','Account ID':'รหัสบัญชี','VIP 0':'VIP 0','Current membership tier':'ระดับสมาชิกปัจจุบัน','VIP BENEFITS':'สิทธิประโยชน์ VIP','Available USDT':'USDT ที่ใช้ได้','Orders':'คำสั่ง','Deposits':'ฝากเงิน','Withdrawals':'ถอนเงิน','All 21 Account Services':'บริการบัญชีทั้งหมด 21 รายการ','Language':'ภาษา','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'ศูนย์ส่วนตัว','Choose a JPG, PNG or WebP image.':'เลือกภาพ JPG, PNG หรือ WebP','Image must be 3 MB or smaller.':'รูปภาพต้องมีขนาดไม่เกิน 3 MB','Profile photo updated.':'อัปเดตรูปโปรไฟล์แล้ว','Avatar upload failed.':'อัปโหลดรูปโปรไฟล์ไม่สำเร็จ','Email verified':'ยืนยันอีเมลแล้ว','UID copied':'คัดลอก UID แล้ว'
     },
     id: {
+      "Spot trading · live market data": "Perdagangan Spot · harga pasar langsung",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Kirimkan data identitas yang akurat dan foto dokumen untuk verifikasi akun. Status dan waktu verifikasi akan diberitahukan melalui akun Anda.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Donasi dipotong dari saldo USDT tersedia di akun Anda. Periksa penerima dan aliran dana; catatan akun saja tidak membuktikan transfer on-chain atau penerimaan oleh badan amal eksternal.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Permintaan penarikan akan melalui pemeriksaan keamanan akun dan transaksi. Status pembayaran sebenarnya dikonfirmasi melalui catatan transaksi on-chain yang dapat diverifikasi.",
+
       'Guest':'Tamu','Sign in':'Masuk','Create account':'Buat akun','PERSONAL CENTER':'PUSAT AKUN','Sign in to view account':'Masuk untuk melihat akun','Account ID':'ID akun','VIP 0':'VIP 0','Current membership tier':'Tingkat keanggotaan saat ini','VIP BENEFITS':'MANFAAT VIP','Available USDT':'USDT tersedia','Orders':'Pesanan','Deposits':'Deposit','Withdrawals':'Penarikan','All 21 Account Services':'Semua 21 layanan akun','Language':'Bahasa','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Pusat akun','Choose a JPG, PNG or WebP image.':'Pilih gambar JPG, PNG, atau WebP.','Image must be 3 MB or smaller.':'Ukuran gambar maksimal 3 MB.','Profile photo updated.':'Foto profil diperbarui.','Avatar upload failed.':'Gagal mengunggah avatar.','Email verified':'Email terverifikasi','UID copied':'UID disalin'
     },
     es: {
+      "Spot trading · live market data": "Operaciones Spot · cotizaciones en tiempo real",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Envía datos de identidad correctos e imágenes de tus documentos para verificar la cuenta. El estado y el plazo se comunicarán en tu cuenta.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "La donación se descuenta de tu saldo USDT disponible. Revisa el destinatario y el flujo de fondos; un registro de cuenta por sí solo no confirma una transferencia on-chain ni la recepción por una entidad benéfica externa.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Las solicitudes de retiro pasan por controles de seguridad de cuenta y transacción. El pago efectivo se confirma mediante un registro on-chain verificable.",
+
       'Guest':'Invitado','Sign in':'Iniciar sesión','Create account':'Crear cuenta','PERSONAL CENTER':'CENTRO PERSONAL','Sign in to view account':'Inicia sesión para ver tu cuenta','Account ID':'ID de cuenta','VIP 0':'VIP 0','Current membership tier':'Nivel de membresía actual','VIP BENEFITS':'VENTAJAS VIP','Available USDT':'USDT disponible','Orders':'Órdenes','Deposits':'Depósitos','Withdrawals':'Retiros','All 21 Account Services':'Los 21 servicios de cuenta','Language':'Idioma','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Centro personal','Choose a JPG, PNG or WebP image.':'Elige una imagen JPG, PNG o WebP.','Image must be 3 MB or smaller.':'La imagen debe pesar 3 MB o menos.','Profile photo updated.':'Foto de perfil actualizada.','Avatar upload failed.':'No se pudo cargar el avatar.','Email verified':'Correo verificado','UID copied':'UID copiado'
     },
     ru: {
+      "Spot trading · live market data": "Спотовая торговля · рыночные котировки в реальном времени",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Предоставьте достоверные персональные данные и изображения документов для проверки аккаунта. Статус и сроки проверки будут указаны в аккаунте.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Пожертвование списывается с доступного баланса USDT вашего аккаунта. Проверьте получателя и движение средств; запись в аккаунте сама по себе не подтверждает перевод в блокчейне или получение средств внешней благотворительной организацией.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Заявка на вывод проходит проверки безопасности аккаунта и транзакции. Фактическое перечисление подтверждается проверяемой записью транзакции в блокчейне.",
+
       'Guest':'Гость','Sign in':'Войти','Create account':'Создать аккаунт','PERSONAL CENTER':'ЛИЧНЫЙ КАБИНЕТ','Sign in to view account':'Войдите, чтобы просмотреть аккаунт','Account ID':'ID аккаунта','VIP 0':'VIP 0','Current membership tier':'Текущий уровень участника','VIP BENEFITS':'ПРЕИМУЩЕСТВА VIP','Available USDT':'Доступно USDT','Orders':'Ордера','Deposits':'Депозиты','Withdrawals':'Выводы','All 21 Account Services':'Все 21 сервис аккаунта','Language':'Язык','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Личный кабинет','Choose a JPG, PNG or WebP image.':'Выберите изображение JPG, PNG или WebP.','Image must be 3 MB or smaller.':'Размер изображения не должен превышать 3 МБ.','Profile photo updated.':'Фото профиля обновлено.','Avatar upload failed.':'Не удалось загрузить аватар.','Email verified':'Электронная почта подтверждена','UID copied':'UID скопирован'
     },
     ar: {
+      "Spot trading · live market data": "تداول فوري · أسعار السوق المباشرة",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "يرجى تقديم بيانات هوية صحيحة وصور المستندات للتحقق من الحساب. سيتم إشعارك بحالة التحقق ومدته داخل حسابك.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "يُخصم التبرع من رصيد USDT المتاح في حسابك. يرجى مراجعة الجهة المستفيدة ومسار الأموال؛ فسجل الحساب وحده لا يؤكد تنفيذ تحويل على السلسلة أو استلام جهة خيرية خارجية للأموال.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "تخضع طلبات السحب لفحوصات أمان الحساب والمعاملات. ويتم تأكيد حالة الدفع الفعلية من خلال سجل معاملة على السلسلة قابل للتحقق.",
+
       'Guest':'زائر','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','PERSONAL CENTER':'المركز الشخصي','Sign in to view account':'سجّل الدخول لعرض الحساب','Account ID':'معرّف الحساب','VIP 0':'VIP 0','Current membership tier':'مستوى العضوية الحالي','VIP BENEFITS':'مزايا VIP','Available USDT':'USDT المتاح','Orders':'الطلبات','Deposits':'الإيداعات','Withdrawals':'السحوبات','All 21 Account Services':'جميع خدمات الحساب الـ21','Language':'اللغة','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'المركز الشخصي','Choose a JPG, PNG or WebP image.':'اختر صورة JPG أو PNG أو WebP.','Image must be 3 MB or smaller.':'يجب ألا يتجاوز حجم الصورة 3 ميغابايت.','Profile photo updated.':'تم تحديث صورة الملف الشخصي.','Avatar upload failed.':'تعذر تحميل الصورة الرمزية.','Email verified':'تم التحقق من البريد الإلكتروني','UID copied':'تم نسخ UID'
     }
   };
   const supplementalPhrases = {
     en: {
+      "Spot trading · live market data": "Spot trading · live market data",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.",
+
       "Market depth & order details": "Market depth & order details",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Orders enter the account review and settlement workflow. Account positions update after processing is complete.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfers between supported accounts are recorded in the platform ledger with zero fees.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
     },
     'zh-CN': {
+      "Spot trading · live market data": "现货交易 · 实时行情",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "请提交真实身份资料与证件照片以进行账户核验；认证结果及进度以账户通知为准。",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "捐赠金额将从您的可用 USDT 账户余额中扣除。请先查看受赠方及资金流向说明；账户记录本身不代表已完成链上转账或外部慈善机构收款。",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "提币申请提交后将进行账户及交易安全核验；实际汇出状态以可核验的链上交易记录为准。",
+
       "Market depth & order details": "市场深度与委托明细",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "订单将进入账户审核与结算流程；处理完成后同步更新账户持仓。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支持账户间划转，相关变动记录于平台账本，0 手续费。",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
     },
     'zh-TW': {
+      "Spot trading · live market data": "現貨交易 · 即時行情",
+      "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "請提交真實身分資料與證件照片以進行帳戶核驗；認證結果及進度以帳戶通知為準。",
+      "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "捐贈金額將從您的可用 USDT 帳戶餘額中扣除。請先查看受贈方及資金流向說明；帳戶記錄本身不代表已完成鏈上轉帳或外部慈善機構收款。",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "提幣申請提交後將進行帳戶及交易安全核驗；實際匯出狀態以可核驗的鏈上交易記錄為準。",
+
       "Market depth & order details": "市場深度與委託明細",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "訂單將進入帳戶審核與結算流程；處理完成後同步更新帳戶持倉。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支援帳戶間劃轉，相關變動記錄於平台帳本，0 手續費。",
