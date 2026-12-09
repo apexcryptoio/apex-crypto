@@ -43,7 +43,7 @@
       <section class="panel ac-form"><form id="ac-kyc-form" enctype="multipart/form-data">
         <label>${l('Full legal name','法定姓名')}<input name="legalName" required minlength="2" maxlength="120" autocomplete="name"></label>
         <div class="ac-form-grid"><label>${l('Date of birth','出生日期')}<input name="dateOfBirth" type="date" required></label><label>${l('Country code (2 letters)','国家代码（两位字母）')}<input name="countryCode" required maxlength="2" pattern="[A-Za-z]{2}" placeholder="US"></label></div>
-        <div class="ac-form-grid"><label>${l('Document type','证件类型')}<select name="documentType" required><option value="passport">${l('Passport','护照')}</option><option value="national_id">${l('National ID','身份证')}</option><option value="drivers_license">${l('Driver license','驾驶证')}</option></select></label><label>${l('Document number · last 4 only','证件号码 · 仅填写末 4 位')}<input name="documentLast4" required maxlength="8" pattern="[A-Za-z0-9]{2,8}" autocomplete="off"></label></div>
+        <div class="ac-form-grid"><label>${l('Document type','证件类型')}<select name="documentType" required><option value="passport">${l('Passport','护照')}</option><option value="national_id">${l('National ID','身份证')}</option><option value="drivers_license">${l('Driver license','驾驶证')}</option></select></label><label>${l('Document number · last 4 only','证件号码 · 仅填写末 4 位')}<input name="documentLast4" required maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off"></label></div>
         <label>${l('Document front image (JPG, PNG, WebP or PDF)','证件正面（JPG、PNG、WebP 或 PDF）')}<input name="frontDocument" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
         <label>${l('Document back image (if applicable)','证件背面（如适用）')}<input name="backDocument" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
         <button class="button primary full" type="submit">${l('Submit KYC for review','提交实名认证审核')}</button><p class="fine-print">${l('Only the last few document-number characters are stored in the profile record. Uploaded files are held in a private storage bucket. Do not upload unrelated documents.','账户资料仅保存证件号码末几位；证件文件存放在私有存储空间。请勿上传无关资料。')}</p>
@@ -266,7 +266,7 @@
     mountAssetTool(key);
     page().dataset.key = key; page().classList.add('open'); page().setAttribute('aria-hidden','false'); document.body.classList.add('apex-full-page-open');
     syncLanguage();
-    if (key === 'transfer') { const names={spot:l('Spot account','现货账户'),perpetual:l('Perpetual account','合约账户'),earn:l('Earn account','理财账户')}; ['transfer-from','transfer-to'].forEach(id=>A.el(id)?.querySelectorAll('option').forEach(option=>{option.textContent=names[option.value]||option.value;})); A.loadPaperAccount?.().then(updatePaperTransferAvailable).catch(error=>A.notify?.(error.message||'模拟账户加载失败')); updatePaperTransferAvailable(); }
+    if (key === 'transfer') { const names={spot:l('Spot account','现货账户'),perpetual:l('Perpetual account','合约账户'),earn:l('Earn account','理财账户')}; ['transfer-from','transfer-to'].forEach(id=>A.el(id)?.querySelectorAll('option').forEach(option=>{option.textContent=names[option.value]||option.value;})); A.loadPaperAccount?.().then(updatePaperTransferAvailable).catch(error=>A.notify?.(error.message||'内部账本账户加载失败')); updatePaperTransferAvailable(); }
     A.onFullPage?.(key);
     if (key === 'profile') { ensureProfileAfterAdmin(); loadProfileAvatar(root); A.renderAdmin?.(A.state.account); }
     if (key === 'tradfi') renderTradfiQuotes();
