@@ -649,6 +649,21 @@ app.post('/api/admin/users/:id/password-reset',requireAuth,requireAdmin,asyncRou
   if(audit.error)return rpcError(res,audit.error);
   return res.json({sent:true});
 }));
+
+app.get('/api/admin/users/:id/details',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||'');
+  if(!validUuid(id))return sendError(res,400,'Invalid user ID');
+  const {data,error}=await req.db.rpc('admin_user_details',{p_user_id:id});
+  if(error)return rpcError(res,error);
+  return res.json({details:data});
+}));
+app.post('/api/admin/users/:id/stock-adjustment',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),symbol=String(req.body?.symbol||'').toUpperCase(),delta=String(req.body?.delta??''),reason=String(req.body?.reason||'').trim();
+  if(!validUuid(id)||!['NVDA','AAPL','MSFT','TSLA'].includes(symbol)||!/^[-+]?(?:0|[1-9]\d{0,8})(?:\.\d{1,12})?$/.test(delta)||Number(delta)===0||reason.length<5||reason.length>500)return sendError(res,400,'Invalid stock adjustment');
+  const {data,error}=await req.db.rpc('admin_adjust_stock_position',{p_user_id:id,p_symbol:symbol,p_delta:delta,p_reason:reason});
+  if(error)return rpcError(res,error);
+  return res.json({position:data});
+}));
 app.get('/api/admin/audit-log',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
   const limit=Math.min(Math.max(Number(req.query.limit)||100,1),300);
   const {data,error}=await privilegedClient.from('admin_audit_log').select('id,actor_id,target_user_id,action,details,created_at').order('created_at',{ascending:false}).limit(limit);
@@ -665,13 +680,9 @@ app.post('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
   return res.status(201).json({application:data,reference:{source:'Yahoo Finance',price:quote.price,currency:quote.currency,timestamp:quote.timestamp},disclosure:'Approval updates an APEX internal paper-equity ledger only; it does not create a real brokerage position or external securities custody.'});
 }));
 app.get('/api/admin/ai/stock-applications',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
-  const {data,error}=await privilegedClient.schema('private').from('paper_stock_applications').select('*').order('created_at',{ascending:false}).limit(200);
+  const {data,error}=await req.db.rpc('admin_list_ai_stock_applications');
   if(error)return rpcError(res,error);
-  const ids=[...new Set((data||[]).map(x=>x.user_id))];
-  const {data:profiles,error:profileError}=ids.length?await privilegedClient.from('profiles').select('id,email,public_uid').in('id',ids):{data:[],error:null};
-  if(profileError)return rpcError(res,profileError);
-  const byId=new Map((profiles||[]).map(x=>[x.id,x]));
-  return res.json({applications:(data||[]).map(x=>({...x,email:byId.get(x.user_id)?.email||'',public_uid:byId.get(x.user_id)?.public_uid||''}))});
+  return res.json({applications:Array.isArray(data)?data:[]});
 }));
 app.post('/api/admin/ai/stock-applications/:id/review',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
   const id=String(req.params.id||''),action=String(req.body?.action||''),note=String(req.body?.note||'').trim().slice(0,500);
