@@ -1588,6 +1588,10 @@
   }
   const supplemental = {
     ja: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "注文はプラットフォームの口座サービス規則に従って処理されます。送信は外部取引所での約定を意味しません。",
+      "申请流程说明": "申請手続き",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "申請後、該当するUSDTはプラットフォーム口座規則に基づき保留されます。結果は申請履歴に表示されます。この申請によって外部証券の所有権や保管権が付与されるものではありません。正式な商品資料をご確認ください。",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "出金申請後、口座および取引の安全確認を行います。実際の送金状況は検証可能なオンチェーン取引記録でご確認ください。",
       "Spot trading · live market data": "現物取引 · リアルタイム相場",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "本人確認のため、正確な本人情報と証明書類の画像を提出してください。確認状況と所要期間はアカウント内でお知らせします。",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "寄付額は利用可能なUSDT口座残高から差し引かれます。受取先と資金の流れをご確認ください。口座記録だけでは、オンチェーン送金や外部慈善団体による受領を証明しません。",
@@ -1596,6 +1600,10 @@
       'Guest':'ゲスト','Sign in':'ログイン','Create account':'アカウント作成','PERSONAL CENTER':'マイページ','Sign in to view account':'ログインしてアカウントを表示','Account ID':'アカウントID','VIP 0':'VIP 0','Current membership tier':'現在の会員ランク','VIP BENEFITS':'VIP特典','Available USDT':'利用可能なUSDT','Orders':'注文','Deposits':'入金','Withdrawals':'出金','All 21 Account Services':'21種類のアカウントサービス','Language':'言語','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'マイページ','Choose a JPG, PNG or WebP image.':'JPG、PNG、WebP画像を選択してください。','Image must be 3 MB or smaller.':'画像は3MB以下にしてください。','Profile photo updated.':'プロフィール写真を更新しました。','Avatar upload failed.':'アバターのアップロードに失敗しました。','Email verified':'メール認証済み','UID copied':'UIDをコピーしました'
     },
     ko: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "주문은 플랫폼 계정 서비스 규칙에 따라 처리되며, 제출이 외부 거래소 체결을 의미하지는 않습니다.",
+      "申请流程说明": "신청 절차",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "신청 후 해당 USDT는 플랫폼 계정 규칙에 따라 보류됩니다. 처리 결과는 신청 내역에 표시됩니다. 이 신청은 외부 증권의 소유권이나 수탁 권리를 부여하지 않습니다. 공식 상품 문서를 확인해 주세요.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "출금 신청 후 계정 및 거래 보안 확인이 진행됩니다. 실제 지급 상태는 확인 가능한 온체인 거래 기록으로 확인해 주세요.",
       "Spot trading · live market data": "현물 거래 · 실시간 시세",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "계정 확인을 위해 정확한 신원 정보와 신분증 이미지를 제출해 주세요. 확인 상태와 일정은 계정 알림으로 안내됩니다.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "기부 금액은 사용 가능한 USDT 계정 잔액에서 차감됩니다. 수령 기관과 자금 흐름을 확인해 주세요. 계정 기록만으로 온체인 송금이나 외부 자선단체의 수령이 확인되는 것은 아닙니다.",
@@ -1604,6 +1612,10 @@
       'Guest':'게스트','Sign in':'로그인','Create account':'계정 만들기','PERSONAL CENTER':'개인 센터','Sign in to view account':'로그인하여 계정 보기','Account ID':'계정 ID','VIP 0':'VIP 0','Current membership tier':'현재 멤버십 등급','VIP BENEFITS':'VIP 혜택','Available USDT':'사용 가능 USDT','Orders':'주문','Deposits':'입금','Withdrawals':'출금','All 21 Account Services':'전체 21개 계정 서비스','Language':'언어','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'개인 센터','Choose a JPG, PNG or WebP image.':'JPG, PNG 또는 WebP 이미지를 선택하세요.','Image must be 3 MB or smaller.':'이미지는 3MB 이하여야 합니다.','Profile photo updated.':'프로필 사진이 업데이트되었습니다.','Avatar upload failed.':'아바타 업로드에 실패했습니다.','Email verified':'이메일 인증 완료','UID copied':'UID가 복사되었습니다'
     },
     vi: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Lệnh được xử lý theo quy tắc dịch vụ tài khoản của nền tảng; việc gửi lệnh không có nghĩa là đã khớp trên sàn giao dịch bên ngoài.",
+      "申请流程说明": "Thông tin đăng ký",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "Sau khi gửi, số USDT tương ứng sẽ được giữ theo quy tắc tài khoản của nền tảng. Kết quả hiển thị trong lịch sử đăng ký. Đơn đăng ký này không cấp quyền sở hữu hoặc lưu ký chứng khoán bên ngoài; vui lòng xem tài liệu sản phẩm chính thức.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Yêu cầu rút tiền sẽ trải qua kiểm tra bảo mật tài khoản và giao dịch. Trạng thái chi trả thực tế được xác nhận bằng bản ghi giao dịch on-chain có thể kiểm chứng.",
       "Spot trading · live market data": "Giao dịch Spot · giá thị trường trực tiếp",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Vui lòng gửi thông tin nhận dạng chính xác và ảnh giấy tờ để xác minh tài khoản. Trạng thái và thời gian xác minh sẽ được thông báo trong tài khoản.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Khoản quyên góp được khấu trừ từ số dư USDT khả dụng của bạn. Vui lòng kiểm tra đơn vị nhận và luồng tiền; bản ghi tài khoản không tự xác nhận giao dịch on-chain hoặc việc tổ chức từ thiện bên ngoài đã nhận tiền.",
@@ -1612,6 +1624,10 @@
       'Guest':'Khách','Sign in':'Đăng nhập','Create account':'Tạo tài khoản','PERSONAL CENTER':'TRUNG TÂM CÁ NHÂN','Sign in to view account':'Đăng nhập để xem tài khoản','Account ID':'ID tài khoản','VIP 0':'VIP 0','Current membership tier':'Cấp thành viên hiện tại','VIP BENEFITS':'ĐẶC QUYỀN VIP','Available USDT':'USDT khả dụng','Orders':'Lệnh','Deposits':'Nạp tiền','Withdrawals':'Rút tiền','All 21 Account Services':'Toàn bộ 21 dịch vụ tài khoản','Language':'Ngôn ngữ','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Trung tâm cá nhân','Choose a JPG, PNG or WebP image.':'Chọn ảnh JPG, PNG hoặc WebP.','Image must be 3 MB or smaller.':'Ảnh phải có dung lượng tối đa 3 MB.','Profile photo updated.':'Đã cập nhật ảnh hồ sơ.','Avatar upload failed.':'Tải ảnh đại diện thất bại.','Email verified':'Email đã xác minh','UID copied':'Đã sao chép UID'
     },
     th: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "คำสั่งจะดำเนินการตามกฎบริการบัญชีของแพลตฟอร์ม การส่งคำสั่งไม่ได้หมายความว่ามีการจับคู่คำสั่งบนตลาดภายนอก",
+      "申请流程说明": "รายละเอียดการสมัคร",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "หลังส่งคำขอ USDT ที่เกี่ยวข้องจะถูกกันวงเงินตามกฎบัญชีของแพลตฟอร์ม ผลการดำเนินการจะแสดงในประวัติคำขอ คำขอนี้ไม่ได้ให้สิทธิ์ความเป็นเจ้าของหรือการรับฝากหลักทรัพย์ภายนอก โปรดดูเอกสารผลิตภัณฑ์อย่างเป็นทางการ",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "คำขอถอนเงินจะผ่านการตรวจสอบความปลอดภัยของบัญชีและธุรกรรม สถานะการจ่ายเงินจริงยืนยันได้จากบันทึกธุรกรรมบนเชนที่ตรวจสอบได้",
       "Spot trading · live market data": "ซื้อขาย Spot · ราคาตลาดเรียลไทม์",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "โปรดส่งข้อมูลประจำตัวที่ถูกต้องและภาพเอกสารเพื่อยืนยันบัญชี สถานะและระยะเวลาการตรวจสอบจะแจ้งให้ทราบในบัญชีของคุณ",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "เงินบริจาคจะถูกหักจากยอด USDT ที่ใช้ได้ในบัญชี โปรดตรวจสอบผู้รับและเส้นทางเงิน บันทึกในบัญชีเพียงอย่างเดียวไม่ได้ยืนยันการโอนบนเชนหรือการรับเงินโดยองค์กรการกุศลภายนอก",
@@ -1620,6 +1636,10 @@
       'Guest':'ผู้เยี่ยมชม','Sign in':'เข้าสู่ระบบ','Create account':'สร้างบัญชี','PERSONAL CENTER':'ศูนย์บัญชีส่วนตัว','Sign in to view account':'เข้าสู่ระบบเพื่อดูบัญชี','Account ID':'รหัสบัญชี','VIP 0':'VIP 0','Current membership tier':'ระดับสมาชิกปัจจุบัน','VIP BENEFITS':'สิทธิประโยชน์ VIP','Available USDT':'USDT ที่ใช้ได้','Orders':'คำสั่ง','Deposits':'ฝากเงิน','Withdrawals':'ถอนเงิน','All 21 Account Services':'บริการบัญชีทั้งหมด 21 รายการ','Language':'ภาษา','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'ศูนย์ส่วนตัว','Choose a JPG, PNG or WebP image.':'เลือกภาพ JPG, PNG หรือ WebP','Image must be 3 MB or smaller.':'รูปภาพต้องมีขนาดไม่เกิน 3 MB','Profile photo updated.':'อัปเดตรูปโปรไฟล์แล้ว','Avatar upload failed.':'อัปโหลดรูปโปรไฟล์ไม่สำเร็จ','Email verified':'ยืนยันอีเมลแล้ว','UID copied':'คัดลอก UID แล้ว'
     },
     id: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Pesanan diproses sesuai aturan layanan akun platform; pengiriman pesanan tidak berarti eksekusi di bursa eksternal.",
+      "申请流程说明": "Rincian pengajuan",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "Setelah dikirim, USDT terkait akan ditahan sesuai aturan akun platform. Hasilnya ditampilkan dalam riwayat pengajuan. Pengajuan ini tidak memberikan hak kepemilikan atau kustodian atas sekuritas eksternal; lihat dokumen produk resmi.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Permintaan penarikan akan melalui pemeriksaan keamanan akun dan transaksi. Status pembayaran sebenarnya dikonfirmasi melalui catatan transaksi on-chain yang dapat diverifikasi.",
       "Spot trading · live market data": "Perdagangan Spot · harga pasar langsung",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Kirimkan data identitas yang akurat dan foto dokumen untuk verifikasi akun. Status dan waktu verifikasi akan diberitahukan melalui akun Anda.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Donasi dipotong dari saldo USDT tersedia di akun Anda. Periksa penerima dan aliran dana; catatan akun saja tidak membuktikan transfer on-chain atau penerimaan oleh badan amal eksternal.",
@@ -1628,6 +1648,10 @@
       'Guest':'Tamu','Sign in':'Masuk','Create account':'Buat akun','PERSONAL CENTER':'PUSAT AKUN','Sign in to view account':'Masuk untuk melihat akun','Account ID':'ID akun','VIP 0':'VIP 0','Current membership tier':'Tingkat keanggotaan saat ini','VIP BENEFITS':'MANFAAT VIP','Available USDT':'USDT tersedia','Orders':'Pesanan','Deposits':'Deposit','Withdrawals':'Penarikan','All 21 Account Services':'Semua 21 layanan akun','Language':'Bahasa','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Pusat akun','Choose a JPG, PNG or WebP image.':'Pilih gambar JPG, PNG, atau WebP.','Image must be 3 MB or smaller.':'Ukuran gambar maksimal 3 MB.','Profile photo updated.':'Foto profil diperbarui.','Avatar upload failed.':'Gagal mengunggah avatar.','Email verified':'Email terverifikasi','UID copied':'UID disalin'
     },
     es: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Las órdenes se procesan según las reglas de servicio de la cuenta de la plataforma; enviarlas no significa que se ejecuten en una bolsa externa.",
+      "申请流程说明": "Detalles de la solicitud",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "Tras el envío, el USDT correspondiente quedará reservado según las reglas de la cuenta de la plataforma. El resultado aparecerá en el historial de solicitudes. Esta solicitud no otorga propiedad ni custodia de valores externos; consulta la documentación oficial del producto.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Las solicitudes de retiro pasan por controles de seguridad de cuenta y transacción. El pago efectivo se confirma mediante un registro on-chain verificable.",
       "Spot trading · live market data": "Operaciones Spot · cotizaciones en tiempo real",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Envía datos de identidad correctos e imágenes de tus documentos para verificar la cuenta. El estado y el plazo se comunicarán en tu cuenta.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "La donación se descuenta de tu saldo USDT disponible. Revisa el destinatario y el flujo de fondos; un registro de cuenta por sí solo no confirma una transferencia on-chain ni la recepción por una entidad benéfica externa.",
@@ -1636,6 +1660,10 @@
       'Guest':'Invitado','Sign in':'Iniciar sesión','Create account':'Crear cuenta','PERSONAL CENTER':'CENTRO PERSONAL','Sign in to view account':'Inicia sesión para ver tu cuenta','Account ID':'ID de cuenta','VIP 0':'VIP 0','Current membership tier':'Nivel de membresía actual','VIP BENEFITS':'VENTAJAS VIP','Available USDT':'USDT disponible','Orders':'Órdenes','Deposits':'Depósitos','Withdrawals':'Retiros','All 21 Account Services':'Los 21 servicios de cuenta','Language':'Idioma','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Centro personal','Choose a JPG, PNG or WebP image.':'Elige una imagen JPG, PNG o WebP.','Image must be 3 MB or smaller.':'La imagen debe pesar 3 MB o menos.','Profile photo updated.':'Foto de perfil actualizada.','Avatar upload failed.':'No se pudo cargar el avatar.','Email verified':'Correo verificado','UID copied':'UID copiado'
     },
     ru: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Заявки обрабатываются по правилам обслуживания счетов платформы; отправка заявки не означает ее исполнение на внешней бирже.",
+      "申请流程说明": "Сведения о заявке",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "После отправки соответствующая сумма USDT резервируется по правилам счета платформы. Результат отображается в истории заявок. Заявка не предоставляет право собственности или хранения внешних ценных бумаг; ознакомьтесь с официальными документами продукта.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Заявка на вывод проходит проверки безопасности аккаунта и транзакции. Фактическое перечисление подтверждается проверяемой записью транзакции в блокчейне.",
       "Spot trading · live market data": "Спотовая торговля · рыночные котировки в реальном времени",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Предоставьте достоверные персональные данные и изображения документов для проверки аккаунта. Статус и сроки проверки будут указаны в аккаунте.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Пожертвование списывается с доступного баланса USDT вашего аккаунта. Проверьте получателя и движение средств; запись в аккаунте сама по себе не подтверждает перевод в блокчейне или получение средств внешней благотворительной организацией.",
@@ -1644,6 +1672,10 @@
       'Guest':'Гость','Sign in':'Войти','Create account':'Создать аккаунт','PERSONAL CENTER':'ЛИЧНЫЙ КАБИНЕТ','Sign in to view account':'Войдите, чтобы просмотреть аккаунт','Account ID':'ID аккаунта','VIP 0':'VIP 0','Current membership tier':'Текущий уровень участника','VIP BENEFITS':'ПРЕИМУЩЕСТВА VIP','Available USDT':'Доступно USDT','Orders':'Ордера','Deposits':'Депозиты','Withdrawals':'Выводы','All 21 Account Services':'Все 21 сервис аккаунта','Language':'Язык','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Личный кабинет','Choose a JPG, PNG or WebP image.':'Выберите изображение JPG, PNG или WebP.','Image must be 3 MB or smaller.':'Размер изображения не должен превышать 3 МБ.','Profile photo updated.':'Фото профиля обновлено.','Avatar upload failed.':'Не удалось загрузить аватар.','Email verified':'Электронная почта подтверждена','UID copied':'UID скопирован'
     },
     ar: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "تُعالج الأوامر وفق قواعد خدمة الحساب في المنصة؛ ولا يعني إرسال الأمر تنفيذه في بورصة خارجية.",
+      "申请流程说明": "تفاصيل الطلب",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "بعد الإرسال، يتم حجز مبلغ USDT المعني وفق قواعد حساب المنصة. تظهر النتيجة في سجل الطلبات. لا يمنح هذا الطلب ملكية أو حقوق حفظ للأوراق المالية الخارجية؛ يرجى الرجوع إلى مستندات المنتج الرسمية.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "تخضع طلبات السحب لفحوصات أمان الحساب والمعاملات. ويتم تأكيد حالة الدفع الفعلية من خلال سجل معاملة على السلسلة قابل للتحقق.",
       "Spot trading · live market data": "تداول فوري · أسعار السوق المباشرة",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "يرجى تقديم بيانات هوية صحيحة وصور المستندات للتحقق من الحساب. سيتم إشعارك بحالة التحقق ومدته داخل حسابك.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "يُخصم التبرع من رصيد USDT المتاح في حسابك. يرجى مراجعة الجهة المستفيدة ومسار الأموال؛ فسجل الحساب وحده لا يؤكد تنفيذ تحويل على السلسلة أو استلام جهة خيرية خارجية للأموال.",
@@ -1654,6 +1686,10 @@
   };
   const supplementalPhrases = {
     en: {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Orders are processed under the platform account service rules; submission does not mean execution on an external exchange.",
+      "申请流程说明": "Application details",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "After submission, the corresponding USDT is reserved under platform account rules. The result appears in your application history. This application does not grant ownership of or custody rights to external securities; refer to formal product documents.",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.",
       "Spot trading · live market data": "Spot trading · live market data",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.",
@@ -1665,6 +1701,10 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
     },
     'zh-CN': {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。",
+      "申请流程说明": "申请流程说明",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.",
       "Spot trading · live market data": "现货交易 · 实时行情",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "请提交真实身份资料与证件照片以进行账户核验；认证结果及进度以账户通知为准。",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "捐赠金额将从您的可用 USDT 账户余额中扣除。请先查看受赠方及资金流向说明；账户记录本身不代表已完成链上转账或外部慈善机构收款。",
@@ -1676,6 +1716,10 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
     },
     'zh-TW': {
+      "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "訂單將依平台帳戶服務規則處理；提交不代表已在外部交易所成交。",
+      "申请流程说明": "申請流程說明",
+      "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "提交申請後，相應 USDT 將依平台帳戶規則凍結；處理結果會顯示在申請記錄中。此申請不代表取得外部證券所有權或證券託管權益，相關產品安排以正式文件為準。",
+      "Withdrawal requests undergo account and transaction security checks. Actual payout status is confirmed by a verifiable on-chain transaction record.": "提幣申請將進行帳戶及交易安全核驗；實際出款狀態以可驗證的鏈上交易記錄為準。",
       "Spot trading · live market data": "現貨交易 · 即時行情",
       "Submit accurate identity details and document images for account verification. Verification status and timing are confirmed in your account.": "請提交真實身分資料與證件照片以進行帳戶核驗；認證結果及進度以帳戶通知為準。",
       "Donations are deducted from your available USDT account balance. Review the recipient and fund-flow information; an account record alone does not confirm an on-chain transfer or receipt by an external charity.": "捐贈金額將從您的可用 USDT 帳戶餘額中扣除。請先查看受贈方及資金流向說明；帳戶記錄本身不代表已完成鏈上轉帳或外部慈善機構收款。",
