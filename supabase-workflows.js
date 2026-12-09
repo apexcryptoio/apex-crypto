@@ -70,7 +70,7 @@
       // tx_hash is protected by the database's unique constraint; the database
       // remains authoritative for duplicate and RLS checks.
       await rest('deposit_requests', { method: 'POST', body: JSON.stringify({ user_id: userId, asset, network, amount, tx_hash: txHash }) });
-      A.notify?.(text('Deposit request submitted for administrator review. Do not send funds until an independently verified destination is shown.', '充值申请已提交审核。请勿在显示并核实收款地址前转账。'));
+      A.notify?.(text('Deposit request submitted and is pending review.', '存款申请已提交，正在审核中'));
       if (A.el('deposit-amount')) A.el('deposit-amount').value = '';
       if (A.el('deposit-hash')) A.el('deposit-hash').value = '';
       if (A.el('deposit-tx-hash')) A.el('deposit-tx-hash').value = '';
