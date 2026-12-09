@@ -4,6 +4,26 @@
   const INTERVALS={'1h':'1h','4h':'4h','1d':'1d','1w':'1w'};
   let activeSide='buy',inputMode='quantity',chartLoading=false,chartRequest=0,depthSequence=0,orderSubmitting=false,lastDepthPair='',lastDepthAt=0,lastApexKey='',lastMiniChartKey='';
   const cancellingOrders=new Set(),el=id=>A.el(id);
+  const ORDER_MODE_I18N={
+    en:['By quantity','By USDT amount','Order amount','Estimated quantity: '],
+    'zh-CN':['按数量','按 USDT 金额','下单金额','预计数量：'],
+    'zh-TW':['按數量','按 USDT 金額','下單金額','預計數量：'],
+    ja:['数量指定','USDT金額指定','注文金額','予想数量：'],
+    ko:['수량 기준','USDT 금액 기준','주문 금액','예상 수량: '],
+    vi:['Theo số lượng','Theo số tiền USDT','Số tiền đặt lệnh','Số lượng ước tính: '],
+    th:['ตามจำนวน','ตาม金额 USDT','金额คำสั่งซื้อ','จำนวนโดยประมาณ: '],
+    id:['Berdasarkan jumlah','Berdasarkan nilai USDT','Nilai pesanan','Estimasi jumlah: '],
+    es:['Por cantidad','Por importe en USDT','Importe de la orden','Cantidad estimada: '],
+    ru:['По количеству','По сумме в USDT','Сумма ордера','Расчётное количество: '],
+    ar:['حسب الكمية','حسب مبلغ USDT','مبلغ الطلب','الكمية التقديرية: ']
+  };
+  const orderModeCopy=()=>ORDER_MODE_I18N[document.documentElement.lang]||ORDER_MODE_I18N.en;
+  function updateOrderModeLabels(){
+    const copy=orderModeCopy();
+    if(el('trade-input-mode-quantity'))el('trade-input-mode-quantity').textContent=copy[0];
+    if(el('trade-input-mode-quote'))el('trade-input-mode-quote').textContent=copy[1];
+    if(el('trade-quote-amount-title'))el('trade-quote-amount-title').textContent=copy[2];
+  }
   const fmt=(value,digits)=>{const n=Number(value);return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:digits??4}):'—';};
   const pairParts=()=>String(A.state.selected||'BTC/USDT').split('/');
   const pairBase=()=>pairParts()[0]||'BTC',pairQuote=()=>pairParts()[1]||'USDT',pairRaw=()=>pairParts().join('');
@@ -56,14 +76,20 @@
     const amount=Number(el('order-quote-amount')?.value||0);
     const node=el('trade-amount-estimate');if(!node)return;
     node.hidden=inputMode!=='quote';
-    node.textContent=price>0&&amount>0?'预计数量：'+fmt(amount/price,8)+' '+pairBase():'请输入 USDT 金额并确认有效参考价格。';
+    node.textContent=price>0&&amount>0?orderModeCopy()[3]+fmt(amount/price,8)+' '+pairBase():(document.documentElement.lang.startsWith('zh')?'请输入 USDT 金额并确认有效参考价格。':'Enter a USDT amount and confirm a valid reference price.');
   }
   function setInputMode(mode){
-    inputMode=mode==='quote'?'quote':'quantity';
+    const next=mode==='quote'?'quote':'quantity';
+    const price=Number((el('trade-order-type')?.value==='limit'?el('order-price')?.value:selectedReference()?.price??selectedMarket()?.price)||0);
+    if(next!==inputMode&&price>0){
+      if(next==='quote'&&el('order-quote-amount'))el('order-quote-amount').value=String(Number((Number(el('order-quantity')?.value||0)*price).toFixed(2)));
+      if(next==='quantity'&&el('order-quantity'))el('order-quantity').value=String(Number((Number(el('order-quote-amount')?.value||0)/price).toFixed(8)));
+    }
+    inputMode=next;
     document.querySelectorAll('[data-order-input-mode]').forEach(button=>button.classList.toggle('active',button.dataset.orderInputMode===inputMode));
     if(el('trade-quantity-field'))el('trade-quantity-field').hidden=inputMode==='quote';
     if(el('trade-quote-amount-field'))el('trade-quote-amount-field').hidden=inputMode!=='quote';
-    updateAmountEstimate(Number(selectedReference()?.price??selectedMarket()?.price??0));
+    updateOrderModeLabels();updateAmountEstimate(price);
   }
   function setSide(side){
     activeSide=side==='sell'?'sell':'buy';
@@ -177,7 +203,7 @@
     const quantityField=el('trade-quantity-field'),amountField=el('trade-quote-amount-field'),amountInput=el('order-quote-amount');
     if(quantityField)quantityField.hidden=inputMode==='quote';if(amountField)amountField.hidden=inputMode!=='quote';
     if(amountInput)amountInput.disabled=!orderable;
-    updateAmountEstimate(price);
+    updateOrderModeLabels();updateAmountEstimate(price);
     if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入管理员审核队列；审核结果与账户持仓将同步更新。':'当前交易对暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
@@ -234,7 +260,7 @@
     document.querySelectorAll('[data-trade-side]').forEach(button=>button.addEventListener('click',()=>setSide(button.dataset.tradeSide)));
     document.querySelectorAll('[data-order-percent]').forEach(button=>button.addEventListener('click',()=>applyPercent(Number(button.dataset.orderPercent))));
     el('trade-balance-range')?.addEventListener('input',event=>applyPercent(Number(event.currentTarget.value)));
-    el('order-price')?.addEventListener('input',()=>{const pct=Number(el('trade-balance-range')?.value||0);if(pct)applyPercent(pct);});
+    el('order-price')?.addEventListener('input',()=>{const pct=Number(el('trade-balance-range')?.value||0);if(pct)applyPercent(pct);else updateAmountEstimate(Number(el('order-price')?.value||selectedMarket()?.price||0));});
     el('trade-chart-toggle')?.addEventListener('click',()=>{const wrap=el('trade-mini-chart-wrap'),button=el('trade-chart-toggle');if(!wrap||!button)return;wrap.hidden=!wrap.hidden;button.setAttribute('aria-expanded',String(!wrap.hidden));button.setAttribute('aria-label',wrap.hidden?'展开迷你K线图':'收起迷你K线图');button.classList.toggle('active',!wrap.hidden);if(!wrap.hidden)loadMiniChart(document.querySelector('[data-chart-interval].active')?.dataset.chartInterval||'1h');});
     document.querySelectorAll('[data-chart-interval]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-chart-interval]').forEach(item=>item.classList.toggle('active',item===button));loadMiniChart(button.dataset.chartInterval);}));
     document.querySelectorAll('[data-trade-lower-tab]').forEach(button=>button.addEventListener('click',()=>setLowerTab(button.dataset.tradeLowerTab)));
