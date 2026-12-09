@@ -127,7 +127,7 @@
   async function loadDepth(){
     const seq=++depthSequence,pair=pairRaw(),asks=el('asks'),bids=el('bids');if(!asks||!bids)return;
     const market=selectedMarket(),reference=selectedReference(),price=Number(reference?.price??market?.price);
-    const showReference=()=>{if(seq!==depthSequence)return;if(!Number.isFinite(price)||price<=0){asks.textContent='等待最新报价';bids.textContent='等待最新报价';if(el('trade-depth-source'))el('trade-depth-source').textContent='行情更新中';return;}const book=renderReferenceDepth(price);asks.innerHTML=renderDepthRows(book.asks,'ask');bids.innerHTML=renderDepthRows(book.bids,'bid');updateRatio(book.asks,book.bids);if(el('trade-depth-source'))el('trade-depth-source').textContent='参考档位 · 非实时挂单';};
+    const showReference=()=>{if(seq!==depthSequence)return;if(!Number.isFinite(price)||price<=0){asks.textContent='等待最新报价';bids.textContent='等待最新报价';if(el('trade-depth-source'))el('trade-depth-source').textContent='行情更新中';return;}const book=renderReferenceDepth(price);asks.innerHTML=renderDepthRows(book.asks,'ask');bids.innerHTML=renderDepthRows(book.bids,'bid');updateRatio([],[]);if(el('trade-depth-source'))el('trade-depth-source').textContent='参考档位 · 非实时挂单';};
     if(!/^[A-Z0-9]{5,20}$/.test(pair)||!pair.endsWith('USDT')){showReference();return;}
     if(el('trade-depth-source'))el('trade-depth-source').textContent='实时市场盘口';
     asks.textContent='加载中…';bids.textContent='加载中…';
