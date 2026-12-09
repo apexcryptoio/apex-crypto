@@ -204,7 +204,7 @@
           <div class="panel-heading"><div><h2>Global equities & index references</h2><p class="muted">15 public market instruments · chart only</p></div></div>
           <div class="apex-chart-picks" id="rwa-chart-picks">${picks}</div>
           <div id="rwa-tv-chart" class="chart" aria-label="TradingView equity reference chart"><div class="chart-loading">Choose a stock or index to load its chart.</div></div>
-          <p class="fine-print chart-disclaimer">Informational public-market references only. These symbols are not APEX-issued securities, tokenized products, or APEX orderable instruments.</p>
+          <p class="fine-print chart-disclaimer">Public market reference data for research. Product issuance, custody, ownership and transaction terms are defined in the relevant verified product documents.</p>
         </section>`);
     }
     if (!document.getElementById('apex-reference-chart-style')) {
@@ -287,7 +287,7 @@
     const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
       ? `24H 成交额 ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
-      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures reference · no execution' : (TRADEABLE.has(symbol) ? 'Paper spot simulation' : 'Quote only')}`;
+      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? 'APEX internal spot order · administrator review' : 'Public market reference')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
       ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
@@ -333,9 +333,9 @@
     const emptyMessage = type === 'favorites'
       ? 'Your Favorites list is empty. Tap ☆ beside any market to add it here.'
       : type === 'rwa' || type === 'macro'
-        ? 'Public reference quotes are temporarily unavailable. Please try again shortly.'
+        ? 'Public market reference data is updating. Refresh the market list shortly.'
         : type === 'perpetual'
-          ? 'Public derivatives quotes are temporarily unavailable. APEX does not offer futures order execution.'
+          ? 'Public derivatives market data is updating. Review the supported instruments in the trade interface.'
           : 'No matching spot markets. Check the symbol or clear your search.';
     const body = rows.length ? rows.map(m => marketRow(m, type === 'rwa' || type === 'macro' || (type === 'favorites' && (rwaMarkets.some(item => item.symbol === m.symbol) || macroMarkets.some(item => item.symbol === m.symbol))))).join('') : '<tr><td colspan="4" class="empty market-empty-state"><span>—</span><strong>' + emptyMessage + '</strong></td></tr>';
     tbody.innerHTML = body;
@@ -555,12 +555,12 @@
       const change = Number.isFinite(changeValue) ? (changeValue > 0 ? '+' : '') + changeValue.toFixed(2) + '%' : '—';
       const source = isRwa ? 'Public equity reference · indicative and may be delayed'
         : isMacro ? 'Metals, energy or FX public reference · indicative and may be delayed'
-        : isPerpetual ? 'Binance USD-M perpetual public market data · no APEX derivatives execution'
-        : canTrade ? 'Public spot quote · paper order entry available'
-        : 'Public spot quote · this pair is currently quote-only';
+        : isPerpetual ? 'Binance USD-M perpetual public market reference · market research'
+        : canTrade ? 'Public spot quote · APEX internal order review available'
+        : 'Public spot quote · market reference';
       const action = canTrade
-        ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open paper trading</button>'
-        : '<button type="button" class="button quiet full" disabled>Reference only · no order execution</button>';
+        ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open APEX internal order ticket</button>'
+        : '<button type="button" class="button quiet full" disabled>Market reference</button>';
       const tvSymbol = isRwa ? item.exchange + ':' + item.ticker : isMacro ? item.tradingview : 'BINANCE:' + symbol + (isPerpetual ? '.P' : '');
       A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'Equity reference' : isMacro ? item.category : isPerpetual ? 'Perpetual' : 'Spot') + '</strong></article></div><div id="market-detail-tv-chart" class="chart" aria-label="TradingView market reference chart"></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isMacro ? 'This is a public market reference. Prices may be delayed and do not constitute an APEX order or execution quote.' : isPerpetual ? 'Live public derivatives data only. No APEX futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Internal-ledger orders use public reference quotes and update only the APEX internal ledger; no external exchange order is sent.' : 'This pair is informational only and cannot be ordered through APEX.') + '</p>' + action + '</section>');
       if (A.mountTradingViewChart) A.mountTradingViewChart(tvSymbol, '60', 'market-detail-tv-chart');
