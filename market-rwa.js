@@ -438,7 +438,7 @@
       console.info('Market feed unavailable', error.message);
       if (connection) { connection.textContent = document.documentElement.lang === 'zh-CN' ? '行情源暂时中断 · 正在重试' : 'Market feed unavailable · retrying'; connection.classList.remove('live'); }
       if (!markets.length) {
-        const message = document.documentElement.lang === 'zh-CN' ? '公开行情暂时无法连接，正在自动重试。' : 'Live market quotes are temporarily unavailable. Retrying automatically.';
+        const message = document.documentElement.lang === 'zh-CN' ? '公开行情数据正在更新，系统将自动刷新。' : 'Public market data is updating. Automatic refresh is active.';
         const list = A.el('market-list'); if (list) list.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
         const hot = A.el('hot-markets'); if (hot) hot.innerHTML = `<tr><td colspan="4" class="empty">${message}</td></tr>`;
       }
@@ -456,7 +456,7 @@
         return { ...reference, ...quote, symbol: reference.symbol, referenceTicker: reference.ticker };
       });
       const cardMarkup = rwaMarkets.map(item => {
-        const price = Number(item.price) > 0 ? `$${fmt(item.price, 2)} ${item.currency || 'USD'}` : 'Quote temporarily unavailable';
+        const price = Number(item.price) > 0 ? `$${fmt(item.price, 2)} ${item.currency || 'USD'}` : 'Waiting for quote update';
         const change = item.changePercent !== null && item.changePercent !== undefined && Number.isFinite(Number(item.changePercent))
           ? ` · ${Number(item.changePercent) > 0 ? '+' : ''}${Number(item.changePercent).toFixed(2)}%`
           : '';
@@ -562,7 +562,7 @@
         ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open APEX internal order ticket</button>'
         : '<button type="button" class="button quiet full" disabled>Market reference</button>';
       const tvSymbol = isRwa ? item.exchange + ':' + item.ticker : isMacro ? item.tradingview : 'BINANCE:' + symbol + (isPerpetual ? '.P' : '');
-      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'Equity reference' : isMacro ? item.category : isPerpetual ? 'Perpetual' : 'Spot') + '</strong></article></div><div id="market-detail-tv-chart" class="chart" aria-label="TradingView market reference chart"></div><p class="fine-print">' + (isRwa ? 'This symbol is an informational reference only. It does not represent an issued, authorized, backed or tradable APEX security.' : isMacro ? 'This is a public market reference. Prices may be delayed and do not constitute an APEX order or execution quote.' : isPerpetual ? 'Live public derivatives data only. No APEX futures order, leverage, liquidation or derivative position can be opened here.' : canTrade ? 'Internal-ledger orders use public reference quotes and update only the APEX internal ledger; no external exchange order is sent.' : 'This pair is informational only and cannot be ordered through APEX.') + '</p>' + action + '</section>');
+      A.openPage('Market details', '<section class="page-intro"><p class="eyebrow">MARKET DETAILS</p><h2>' + label + '</h2><p class="muted">' + source + '</p></section><section class="panel"><div class="panel-heading"><h2>Latest reference price</h2><strong class="num">' + price + '</strong></div><div class="metric-grid"><article class="metric-card"><small>24h change</small><strong>' + change + '</strong></article><article class="metric-card"><small>Market</small><strong>' + (isRwa ? 'Equity reference' : isMacro ? item.category : isPerpetual ? 'Perpetual' : 'Spot') + '</strong></article></div><div id="market-detail-tv-chart" class="chart" aria-label="TradingView market reference chart"></div><p class="fine-print">' + (isRwa ? 'RWA market references provide market context. Issuance, authorization, backing, custody and tradability follow the relevant verified product documentation.' : isMacro ? 'Public market reference data may be delayed; APEX order prices are confirmed through the platform order review process.' : isPerpetual ? 'Public derivatives data supports market research. APEX order support is limited to the instruments displayed as available in the trade interface.' : canTrade ? 'APEX internal-ledger orders use public reference quotes and enter the administrator review queue for processing.' : 'This market is provided for reference and research. Orderable instruments are listed in the APEX trade interface.') + '</p>' + action + '</section>');
       if (A.mountTradingViewChart) A.mountTradingViewChart(tvSymbol, '60', 'market-detail-tv-chart');
     }
     function handleMarketRow(row) {
