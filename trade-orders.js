@@ -11,7 +11,7 @@
     ja:['数量指定','USDT金額指定','注文金額','予想数量：'],
     ko:['수량 기준','USDT 금액 기준','주문 금액','예상 수량: '],
     vi:['Theo số lượng','Theo số tiền USDT','Số tiền đặt lệnh','Số lượng ước tính: '],
-    th:['ตามจำนวน','ตาม金额 USDT','金额คำสั่งซื้อ','จำนวนโดยประมาณ: '],
+    th:['ตามจำนวน','ตามมูลค่า USDT','มูลค่าคำสั่งซื้อ','จำนวนโดยประมาณ: '],
     id:['Berdasarkan jumlah','Berdasarkan nilai USDT','Nilai pesanan','Estimasi jumlah: '],
     es:['Por cantidad','Por importe en USDT','Importe de la orden','Cantidad estimada: '],
     ru:['По количеству','По сумме в USDT','Сумма ордера','Расчётное количество: '],
