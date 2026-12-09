@@ -242,7 +242,7 @@
     }
   }
 
-  function paperTransferBalance(wallet,asset) { return Number((A.state.paperAccount?.balances||[]).find(row=>row.wallet===wallet&&String(row.asset||'').toUpperCase()===String(asset||'').toUpperCase())?.available||0); }
+  function paperTransferBalance(wallet,asset) { const rows=Array.isArray(A.state.paperAccount?.balances)?A.state.paperAccount.balances:(Array.isArray(A.state.paperAccount?.walletBalances)?A.state.paperAccount.walletBalances:(A.state.account?.walletBalances||[]));return Number(rows.find(row=>row.wallet===wallet&&String(row.asset||'').toUpperCase()===String(asset||'').toUpperCase())?.available||0); }
   function updatePaperTransferAvailable() { const asset=A.el('transfer-asset')?.value||'USDT',wallet=A.el('transfer-from')?.value||'spot',node=A.el('transfer-available'); if(node)node.textContent=l('Available assets','可用资产')+': '+paperTransferBalance(wallet,asset).toLocaleString(undefined,{maximumFractionDigits:8})+' '+asset; }
   function show(key) {
     const root = content();
