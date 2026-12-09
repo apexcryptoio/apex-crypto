@@ -114,8 +114,8 @@ begin
   insert into private.paper_wallet_balances(user_id,wallet,asset,available,locked)
   select v_uid,w.wallet,a.code,0,0
   from private.paper_assets a
+  join public.assets pa on pa.code=a.code and pa.active
   cross join (values ('spot'::text),('perpetual'::text),('earn'::text)) as w(wallet)
-  where a.active
   on conflict(user_id,wallet,asset) do nothing;
 
   return jsonb_build_object(
