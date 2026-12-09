@@ -287,7 +287,7 @@
     const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
       ? `24H 成交额 ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
-      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? 'APEX internal spot order · administrator review' : 'Public market reference')}`;
+      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? A.APEX_I18N?.translateText?.('Spot trading · live market data', '现货交易 · 实时行情') || 'Spot trading · live market data' : 'Public market reference')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
       ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
