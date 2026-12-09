@@ -607,3 +607,9 @@ main:has([data-view="markets"].active){padding-top:0!important}
 [data-view="markets"] .page-heading{margin-bottom:4px!important;padding-bottom:0!important}
 [data-view="markets"] .market-pulse{margin-top:4px!important}
 [data-view="markets"] .market-pulse-card{min-height:0}
+
+/* Compact input-mode selector for the trade ticket. */
+[data-view="trade"] .trade-input-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0;padding:3px;border:1px solid #243955;border-radius:9px;background:#091321}
+[data-view="trade"] .trade-input-mode button{min-height:34px;border:0;border-radius:7px;background:transparent;color:#91a3bc;font-size:12px;font-weight:700}
+[data-view="trade"] .trade-input-mode button.active{background:#1d6ff2;color:#fff}
+[data-view="trade"] #trade-amount-estimate{margin:2px 0 8px;color:#8fa2bb;font-size:11px;line-height:1.5}
