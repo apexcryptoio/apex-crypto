@@ -556,7 +556,7 @@
       const source = isRwa ? 'Public equity reference · indicative and may be delayed'
         : isMacro ? 'Metals, energy or FX public reference · indicative and may be delayed'
         : isPerpetual ? 'Binance USD-M perpetual public market reference · market research'
-        : canTrade ? 'Public spot quote · APEX internal order review available'
+        : canTrade ? 'Public spot quote · account order request available'
         : 'Public spot quote · market reference';
       const action = canTrade
         ? '<button type="button" class="button primary full" data-market-open-trade="' + symbol + '">Open APEX internal order ticket</button>'
