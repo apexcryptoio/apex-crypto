@@ -558,5 +558,158 @@ app.post('/api/admin/trade-orders/:id/review', requireAuth, requireAdmin, asyncR
   res.set('Cache-Control', 'no-store');
   return res.json({ order: data, source });
 }));
+
+const validUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
+
+app.get('/api/announcements', asyncRoute(async (_req,res) => {
+  const {data,error}=await privilegedClient.from('announcements').select('id,title,body,category,published_at').eq('status','published').lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(20);
+  if(error)return rpcError(res,error);
+  res.set('Cache-Control','public, max-age=30, stale-while-revalidate=60');
+  return res.json({announcements:data||[]});
+}));
+app.post('/api/kyc',requireAuth,asyncRoute(async(req,res)=>{
+  if(!privilegedClient)return sendError(res,503,'KYC service is not configured');
+  const body=req.body||{}, uid=req.user.id;
+  const legalName=String(body.legalName||'').trim(), country=String(body.countryCode||'').trim().toUpperCase();
+  const documentType=String(body.documentType||''), documentLast4=String(body.documentLast4||'').trim();
+  const front=String(body.frontObjectPath||''), back=body.backObjectPath?String(body.backObjectPath):null;
+  const dob=String(body.dateOfBirth||'');
+  if(legalName.length<2||legalName.length>120||!/^[A-Z]{2}$/.test(country)||!['passport','national_id','drivers_license'].includes(documentType)||!/^[A-Za-z0-9]{2,8}$/.test(documentLast4)||!/^\d{4}-\d{2}-\d{2}$/.test(dob))return sendError(res,400,'Please complete all required identity fields');
+  if(!front.startsWith(uid+'/')||(back&&!back.startsWith(uid+'/'))||front.length>300||(back&&back.length>300))return sendError(res,400,'Invalid private document path');
+  const {data:pending,error:pendingError}=await privilegedClient.from('kyc_submissions').select('id').eq('user_id',uid).eq('status','pending').limit(1);
+  if(pendingError)return rpcError(res,pendingError);
+  if(pending?.length)return sendError(res,409,'A KYC submission is already under review');
+  const {data,error}=await privilegedClient.from('kyc_submissions').insert({user_id:uid,legal_name:legalName,date_of_birth:dob,country_code:country,document_type:documentType,document_last4:documentLast4,front_object_path:front,back_object_path:back}).select('id,status,created_at').single();
+  if(error)return rpcError(res,error);
+  return res.status(201).json({submission:data});
+}));
+app.get('/api/kyc',requireAuth,asyncRoute(async(req,res)=>{
+  const {data,error}=await privilegedClient.from('kyc_submissions').select('id,legal_name,country_code,document_type,document_last4,status,review_note,reviewed_at,created_at').eq('user_id',req.user.id).order('created_at',{ascending:false}).limit(10);
+  if(error)return rpcError(res,error);
+  return res.json({submissions:data||[]});
+}));
+app.get('/api/admin/kyc',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
+  const {data,error}=await privilegedClient.from('kyc_submissions').select('*').order('created_at',{ascending:false}).limit(200);
+  if(error)return rpcError(res,error);
+  const ids=[...new Set((data||[]).map(x=>x.user_id))];
+  const {data:profiles,error:profileError}=ids.length?await privilegedClient.from('profiles').select('id,email,public_uid').in('id',ids):{data:[],error:null};
+  if(profileError)return rpcError(res,profileError);
+  const byId=new Map((profiles||[]).map(x=>[x.id,x]));
+  const rows=await Promise.all((data||[]).map(async row=>{
+    const [front,back]=await Promise.all([
+      privilegedClient.storage.from('kyc-private').createSignedUrl(row.front_object_path,300),
+      row.back_object_path?privilegedClient.storage.from('kyc-private').createSignedUrl(row.back_object_path,300):Promise.resolve({data:null,error:null})
+    ]);
+    return {...row,email:byId.get(row.user_id)?.email||'',public_uid:byId.get(row.user_id)?.public_uid||'',front_url:front.data?.signedUrl||null,back_url:back.data?.signedUrl||null};
+  }));
+  res.set('Cache-Control','no-store');
+  return res.json({submissions:rows});
+}));
+app.patch('/api/admin/kyc/:id/review',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),status=String(req.body?.status||''),note=String(req.body?.note||'').trim().slice(0,500);
+  if(!validUuid(id)||!['approved','rejected'].includes(status))return sendError(res,400,'Invalid KYC review request');
+  const {data:existing,error:readError}=await privilegedClient.from('kyc_submissions').select('id,user_id,status').eq('id',id).maybeSingle();
+  if(readError)return rpcError(res,readError);
+  if(!existing||existing.status!=='pending')return sendError(res,409,'KYC submission is no longer pending');
+  const {data,error}=await privilegedClient.from('kyc_submissions').update({status,review_note:note,reviewed_by:req.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select('id,status,review_note,reviewed_at').maybeSingle();
+  if(error)return rpcError(res,error);
+  if(!data)return sendError(res,409,'KYC submission was already reviewed');
+  const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,target_user_id:existing.user_id,action:'kyc_'+status,details:{submission_id:id,note}});
+  if(audit.error)return rpcError(res,audit.error);
+  return res.json({submission:data});
+}));
+app.get('/api/admin/user-controls',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
+  const {data,error}=await privilegedClient.from('user_account_controls').select('user_id,is_frozen,freeze_message,updated_by,updated_at');
+  if(error)return rpcError(res,error);
+  return res.json({controls:data||[]});
+}));
+app.patch('/api/admin/users/:id/control',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),frozen=req.body?.frozen===true,message=String(req.body?.message||'').trim().slice(0,500);
+  if(!validUuid(id))return sendError(res,400,'Invalid user ID');
+  const {data,error}=await req.db.rpc('admin_set_user_control',{p_user_id:id,p_is_frozen:frozen,p_message:message});
+  if(error)return rpcError(res,error);
+  return res.json({control:data});
+}));
+app.post('/api/admin/users/:id/adjustment',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),asset=String(req.body?.asset||'').trim().toUpperCase(),reason=String(req.body?.reason||'').trim(),delta=String(req.body?.delta??'');
+  if(!validUuid(id)||!/^[A-Z0-9]{2,12}$/.test(asset)||!/^[-+]?(?:0|[1-9]\d{0,11})(?:\.\d{1,8})?$/.test(delta)||Number(delta)===0||reason.length<5||reason.length>500)return sendError(res,400,'Invalid adjustment details');
+  const {data,error}=await req.db.rpc('admin_adjust_balance',{p_user_id:id,p_asset:asset,p_delta:delta,p_reason:reason});
+  if(error)return rpcError(res,error);
+  return res.json({balance:data});
+}));
+app.post('/api/admin/users/:id/password-reset',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||'');
+  if(!validUuid(id))return sendError(res,400,'Invalid user ID');
+  const {data:profile,error}=await privilegedClient.from('profiles').select('email').eq('id',id).maybeSingle();
+  if(error)return rpcError(res,error);
+  if(!profile?.email)return sendError(res,404,'User email was not found');
+  const {error:resetError}=await authClient.auth.resetPasswordForEmail(profile.email,{redirectTo:'https://apexcryptoio.github.io/apex-crypto/'});
+  if(resetError)return sendError(res,400,resetError.message);
+  const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,target_user_id:id,action:'password_reset_email_requested',details:{delivery:'supabase_auth_recovery_email'}});
+  if(audit.error)return rpcError(res,audit.error);
+  return res.json({sent:true});
+}));
+app.get('/api/admin/audit-log',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const limit=Math.min(Math.max(Number(req.query.limit)||100,1),300);
+  const {data,error}=await privilegedClient.from('admin_audit_log').select('id,actor_id,target_user_id,action,details,created_at').order('created_at',{ascending:false}).limit(limit);
+  if(error)return rpcError(res,error);
+  return res.json({entries:data||[]});
+}));
+app.post('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
+  const symbol=String(req.body?.symbol||'').toUpperCase(),strategy=String(req.body?.strategy||''),amount=String(req.body?.amount||''),clientRequestId=String(req.body?.clientRequestId||'');
+  if(!['NVDA','AAPL','MSFT','TSLA'].includes(symbol)||!['steady_blue_chip','ai_technology_leaders'].includes(strategy)||!['100','500','1000','5000'].includes(amount)||!validUuid(clientRequestId))return sendError(res,400,'Invalid stock application');
+  const quote=await fetchEquityReference(symbol).catch(()=>null);
+  if(!quote||!Number.isFinite(quote.price)||quote.price<=0)return sendError(res,503,'A current public reference quote is unavailable; please retry later');
+  const {data,error}=await req.db.rpc('submit_ai_stock_application',{p_symbol:symbol,p_strategy:strategy,p_amount:amount,p_reference_price:String(quote.price),p_client_request_id:clientRequestId});
+  if(error)return rpcError(res,error);
+  return res.status(201).json({application:data,reference:{source:'Yahoo Finance',price:quote.price,currency:quote.currency,timestamp:quote.timestamp},disclosure:'Approval updates an APEX internal paper-equity ledger only; it does not create a real brokerage position or external securities custody.'});
+}));
+app.get('/api/admin/ai/stock-applications',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
+  const {data,error}=await privilegedClient.schema('private').from('paper_stock_applications').select('*').order('created_at',{ascending:false}).limit(200);
+  if(error)return rpcError(res,error);
+  const ids=[...new Set((data||[]).map(x=>x.user_id))];
+  const {data:profiles,error:profileError}=ids.length?await privilegedClient.from('profiles').select('id,email,public_uid').in('id',ids):{data:[],error:null};
+  if(profileError)return rpcError(res,profileError);
+  const byId=new Map((profiles||[]).map(x=>[x.id,x]));
+  return res.json({applications:(data||[]).map(x=>({...x,email:byId.get(x.user_id)?.email||'',public_uid:byId.get(x.user_id)?.public_uid||''}))});
+}));
+app.post('/api/admin/ai/stock-applications/:id/review',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),action=String(req.body?.action||''),note=String(req.body?.note||'').trim().slice(0,500);
+  if(!validUuid(id)||!['approve','reject'].includes(action))return sendError(res,400,'Invalid stock application review');
+  const {data,error}=await req.db.rpc('admin_review_ai_stock_application',{p_id:id,p_action:action,p_note:note});
+  if(error)return rpcError(res,error);
+  return res.json({application:data,disclosure:'This is an internal paper-equity ledger entry, not an external brokerage execution.'});
+}));
+app.get('/api/admin/announcements',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
+  const {data,error}=await privilegedClient.from('announcements').select('*').order('updated_at',{ascending:false}).limit(200);
+  if(error)return rpcError(res,error);
+  return res.json({announcements:data||[]});
+}));
+app.post('/api/admin/announcements',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim(),category=String(req.body?.category||'platform'),status=String(req.body?.status||'draft');
+  if(title.length<1||title.length>180||body.length<1||body.length>12000||!['platform','markets','security'].includes(category)||!['draft','published'].includes(status))return sendError(res,400,'Invalid announcement');
+  const now=new Date().toISOString();
+  const {data,error}=await privilegedClient.from('announcements').insert({title,body,category,status,published_at:status==='published'?now:null,created_by:req.user.id,updated_by:req.user.id}).select('*').single();
+  if(error)return rpcError(res,error);
+  const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,action:'announcement_created',details:{announcement_id:data.id,status}});
+  if(audit.error)return rpcError(res,audit.error);
+  return res.status(201).json({announcement:data});
+}));
+app.patch('/api/admin/announcements/:id',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),updates={updated_by:req.user.id,updated_at:new Date().toISOString()};
+  if(!validUuid(id))return sendError(res,400,'Invalid announcement ID');
+  if(req.body?.title!==undefined)updates.title=String(req.body.title).trim();
+  if(req.body?.body!==undefined)updates.body=String(req.body.body).trim();
+  if(req.body?.category!==undefined)updates.category=String(req.body.category);
+  if(req.body?.status!==undefined){updates.status=String(req.body.status);updates.published_at=updates.status==='published'?new Date().toISOString():null;}
+  if((updates.title!==undefined&&(updates.title.length<1||updates.title.length>180))||(updates.body!==undefined&&(updates.body.length<1||updates.body.length>12000))||(updates.category!==undefined&&!['platform','markets','security'].includes(updates.category))||(updates.status!==undefined&&!['draft','published','archived'].includes(updates.status)))return sendError(res,400,'Invalid announcement update');
+  const {data,error}=await privilegedClient.from('announcements').update(updates).eq('id',id).select('*').maybeSingle();
+  if(error)return rpcError(res,error);
+  if(!data)return sendError(res,404,'Announcement not found');
+  const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,action:'announcement_updated',details:{announcement_id:id,status:data.status}});
+  if(audit.error)return rpcError(res,audit.error);
+  return res.json({announcement:data});
+}));
+
 app.use((err, _req, res, _next) => { console.error(err); if (!res.headersSent) sendError(res, 500, 'Internal server error'); });
 app.listen(port, () => console.log(`APEX API listening on port ${port}`));
