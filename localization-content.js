@@ -1612,13 +1612,81 @@
       'Guest':'زائر','Sign in':'تسجيل الدخول','Create account':'إنشاء حساب','PERSONAL CENTER':'المركز الشخصي','Sign in to view account':'سجّل الدخول لعرض الحساب','Account ID':'معرّف الحساب','VIP 0':'VIP 0','Current membership tier':'مستوى العضوية الحالي','VIP BENEFITS':'مزايا VIP','Available USDT':'USDT المتاح','Orders':'الطلبات','Deposits':'الإيداعات','Withdrawals':'السحوبات','All 21 Account Services':'جميع خدمات الحساب الـ21','Language':'اللغة','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'المركز الشخصي','Choose a JPG, PNG or WebP image.':'اختر صورة JPG أو PNG أو WebP.','Image must be 3 MB or smaller.':'يجب ألا يتجاوز حجم الصورة 3 ميغابايت.','Profile photo updated.':'تم تحديث صورة الملف الشخصي.','Avatar upload failed.':'تعذر تحميل الصورة الرمزية.','Email verified':'تم التحقق من البريد الإلكتروني','UID copied':'تم نسخ UID'
     }
   };
+  const supplementalPhrases = {
+    en: {
+      "Market depth & order details": "Market depth & order details",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Orders enter the account review and settlement workflow. Account positions update after processing is complete.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfers between supported accounts are recorded in the platform ledger with zero fees.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
+    },
+    zh-CN: {
+      "Market depth & order details": "市场深度与委托明细",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "订单将进入账户审核与结算流程；处理完成后同步更新账户持仓。",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支持账户间划转，相关变动记录于平台账本，0 手续费。",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
+    },
+    zh-TW: {
+      "Market depth & order details": "市場深度與委託明細",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "訂單將進入帳戶審核與結算流程；處理完成後同步更新帳戶持倉。",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支援帳戶間劃轉，相關變動記錄於平台帳本，0 手續費。",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精選美股、ETF、貴金屬及主流數位資產的市場動態。"
+    },
+    ja: {
+      "Market depth & order details": "市場の厚みと注文詳細",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "注文は口座確認・決済フローに進み、処理完了後に保有残高が更新されます。",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "対応口座間の振替はプラットフォーム台帳に記録され、手数料は無料です。",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "厳選した米国株、ETF、貴金属、主要デジタル資産の市場動向を一か所で確認できます。"
+    },
+    ko: {
+      "Market depth & order details": "시장 심도 및 주문 내역",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "주문은 계정 검토 및 정산 절차로 진행되며, 처리가 완료되면 계정 보유 내역이 업데이트됩니다.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "지원 계정 간 이체는 플랫폼 원장에 기록되며 수수료는 없습니다.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "주요 미국 주식, ETF, 귀금속 및 디지털 자산의 시장 동향을 한곳에서 확인하세요."
+    },
+    vi: {
+      "Market depth & order details": "Độ sâu thị trường và chi tiết lệnh",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Lệnh sẽ đi qua quy trình rà soát và quyết toán tài khoản; vị thế được cập nhật sau khi xử lý hoàn tất.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Chuyển giữa các tài khoản được hỗ trợ sẽ được ghi vào sổ cái nền tảng, không tính phí.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Theo dõi tập trung diễn biến của cổ phiếu Mỹ tiêu biểu, ETF, kim loại quý và tài sản số chính."
+    },
+    th: {
+      "Market depth & order details": "ความลึกตลาดและรายละเอียดคำสั่ง",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "คำสั่งจะเข้าสู่ขั้นตอนตรวจสอบและชำระบัญชีของบัญชี โดยยอดถือครองจะอัปเดตเมื่อดำเนินการเสร็จสิ้น",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "การโอนระหว่างบัญชีที่รองรับจะบันทึกในบัญชีแยกประเภทของแพลตฟอร์มโดยไม่มีค่าธรรมเนียม",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "ติดตามความเคลื่อนไหวของหุ้นสหรัฐฯ ที่คัดสรร ETF โลหะมีค่า และสินทรัพย์ดิจิทัลหลักได้ในที่เดียว"
+    },
+    id: {
+      "Market depth & order details": "Kedalaman pasar & detail pesanan",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Pesanan akan melalui proses peninjauan dan penyelesaian akun; posisi akun diperbarui setelah pemrosesan selesai.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfer antar akun yang didukung dicatat dalam buku besar platform tanpa biaya.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Pantau perkembangan saham AS pilihan, ETF, logam mulia, dan aset digital utama dalam satu tempat."
+    },
+    es: {
+      "Market depth & order details": "Profundidad de mercado y detalles de órdenes",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Las órdenes pasan por un proceso de revisión y liquidación de cuenta; las posiciones se actualizan al finalizar el procesamiento.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Las transferencias entre cuentas admitidas se registran en el libro mayor de la plataforma sin comisiones.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Consulta en un solo lugar la evolución del mercado de acciones estadounidenses, ETF, metales preciosos y activos digitales destacados."
+    },
+    ru: {
+      "Market depth & order details": "Глубина рынка и сведения о заявках",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Заявки проходят проверку и расчет по счету; позиции обновляются после завершения обработки.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Переводы между поддерживаемыми счетами отражаются во внутреннем реестре платформы без комиссии.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Следите за динамикой избранных акций США, ETF, драгоценных металлов и основных цифровых активов в одном месте."
+    },
+    ar: {
+      "Market depth & order details": "عمق السوق وتفاصيل الأوامر",
+      "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "تمر الأوامر بإجراءات مراجعة الحساب والتسوية، ويتم تحديث المراكز بعد اكتمال المعالجة.",
+      "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "تُسجل التحويلات بين الحسابات المدعومة في دفتر المنصة دون رسوم.",
+      "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "تابع في مكان واحد تحركات أسهم أمريكية مختارة وصناديق ETF والمعادن الثمينة والأصول الرقمية الرئيسية."
+    }
+  };
   const current = () => localStorage.getItem('apex.ui.language') || document.documentElement.lang || 'en';
   const originalText = new WeakMap();
   const originalAttrs = new WeakMap();
   let busy = false;
   function translateText(value, lang = current()) {
     const dictionary = dictionaries[lang] || dictionaries.en;
-    return dictionary[value] || supplemental[lang]?.[value] || value;
+    return dictionary[value] || supplementalPhrases[lang]?.[value] || supplemental[lang]?.[value] || value;
   }
   function translateDOM(lang = current(), root = document.body) {
     if (!root || busy) return;
