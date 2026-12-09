@@ -677,6 +677,11 @@ app.get('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
   if(error)return rpcError(res,error);
   return res.json({applications:Array.isArray(data)?data:[]});
 }));
+app.get('/api/ai/stock-positions',requireAuth,asyncRoute(async(req,res)=>{
+  const {data,error}=await req.db.rpc('my_ai_stock_positions');
+  if(error)return rpcError(res,error);
+  return res.json({positions:Array.isArray(data)?data:[]});
+}));
 app.post('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
   const symbol=String(req.body?.symbol||'').toUpperCase(),strategy=String(req.body?.strategy||''),amount=String(req.body?.amount||''),clientRequestId=String(req.body?.clientRequestId||'');
   if(!['NVDA','AAPL','MSFT','TSLA'].includes(symbol)||!['steady_blue_chip','ai_technology_leaders'].includes(strategy)||!['100','500','1000','5000'].includes(amount)||!validUuid(clientRequestId))return sendError(res,400,'Invalid stock application');
