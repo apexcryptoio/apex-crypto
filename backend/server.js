@@ -234,9 +234,9 @@ app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req
   ]);
   const failure = [profile, balances, orders, deposits, withdrawals, donations, ledger].find(r => r.error);
   if (failure) return rpcError(res, failure.error);
-  const {data:control,error:controlError}=await privilegedClient.from('user_account_controls').select('is_frozen,freeze_message,updated_at').eq('user_id',req.user.id).maybeSingle();
-  if(controlError)return rpcError(res,controlError);
-  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data, control: control || {is_frozen:false,freeze_message:''} });
+  const controlResult=privilegedClient?await privilegedClient.from('user_account_controls').select('is_frozen,freeze_message,updated_at').eq('user_id',req.user.id).maybeSingle():{data:null,error:null};
+  if(controlResult.error)return rpcError(res,controlResult.error);
+  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data, control: controlResult.data || {is_frozen:false,freeze_message:''} });
 }));
 app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   const avatarPath = req.body?.avatar_path;
@@ -645,7 +645,7 @@ app.post('/api/admin/users/:id/password-reset',requireAuth,requireAdmin,asyncRou
   const {data:profile,error}=await privilegedClient.from('profiles').select('email').eq('id',id).maybeSingle();
   if(error)return rpcError(res,error);
   if(!profile?.email)return sendError(res,404,'User email was not found');
-  const {error:resetError}=await authClient.auth.resetPasswordForEmail(profile.email,{redirectTo:'https://apexcryptoio.github.io/apex-crypto/'});
+  const {error:resetError}=await authClient.auth.resetPasswordForEmail(profile.email,{redirectTo:'https://apex-crypto.apex-global.workers.dev/'});
   if(resetError)return sendError(res,400,resetError.message);
   const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,target_user_id:id,action:'password_reset_email_requested',details:{delivery:'supabase_auth_recovery_email'}});
   if(audit.error)return rpcError(res,audit.error);
