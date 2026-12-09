@@ -162,7 +162,7 @@
   async function loadMiniChart(interval){
     const request=++chartRequest,target=el('trade-mini-chart');if(!target)return;
     const pair=pairRaw();lastMiniChartKey=pair+'|'+interval;
-    if(!/^[A-Z0-9]{5,20}$/.test(pair)||!pair.endsWith('USDT')){target.textContent='该参考品种暂不提供此 K 线数据源。';return;}
+    if(!/^[A-Z0-9]{5,20}$/.test(pair)||!pair.endsWith('USDT')){target.textContent='该参考品种的 K 线数据正在更新，请稍后刷新。';return;}
     chartLoading=true;target.textContent='正在读取公开 K 线…';
     try{
       const response=await fetch('https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(pair)+'&interval='+encodeURIComponent(INTERVALS[interval]||'1h')+'&limit=100',{cache:'no-store'});
@@ -183,7 +183,7 @@
         '<path d="'+svgPath(movingAverage(data,5),x,y)+'" fill="none" stroke="#f5c451" stroke-width="1.5"/>'+
         '<path d="'+svgPath(movingAverage(data,10),x,y)+'" fill="none" stroke="#5db8ff" stroke-width="1.5"/>'+
         '<path d="'+svgPath(movingAverage(data,30),x,y)+'" fill="none" stroke="#c39bff" stroke-width="1.5"/></svg>';
-    }catch(error){if(request===chartRequest)target.textContent='公开 K 线暂时不可用，请稍后重试。';}
+    }catch(error){if(request===chartRequest)target.textContent='公开 K 线数据正在更新，请稍后刷新。';}
     finally{if(request===chartRequest)chartLoading=false;}
   }
   function updatePriceLabels(price,change){
