@@ -239,7 +239,7 @@
       const order=result?.order,fill=Number(order?.execution_price||0);
       A.notify((activeSide==='buy'?'买入':'卖出')+'订单已提交，等待管理员审核'+(fill>0?' · 参考价格 '+fmt(fill,8):''));
       if(quantityInput)quantityInput.value='';if(amountInput)amountInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
-      await A.loadPaperAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
+      await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'订单提交失败');}
     finally{orderSubmitting=false;if(submit){submit.removeAttribute('aria-busy');updateSubmitLabel();if(submit.textContent==='提交中…')submit.textContent=original;}}
   };
