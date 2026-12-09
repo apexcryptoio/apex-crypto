@@ -435,7 +435,7 @@
       if(!A.state.session?.access_token){A.showAuth?.('login');return;}
       if(fromWallet===toWallet||!amount||!Number.isFinite(Number(amount))||Number(amount)<=0){A.notify?.('请选择不同账户并输入有效划转数量。');return;}
       if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-      A.api('/api/paper/transfer',{method:'POST',body:JSON.stringify({asset,fromWallet,toWallet,amount})}).then(async()=>{await A.loadPaperAccount?.();if(A.el('transfer-amount'))A.el('transfer-amount').value='';updatePaperTransferAvailable();A.notify?.('账户内部划转记录已更新 · 0 手续费');}).catch(error=>A.notify?.(error.message||'资金划转失败')).finally(()=>{if(button){button.disabled=false;button.removeAttribute('aria-busy');}});
+      A.api('/api/paper/transfer',{method:'POST',body:JSON.stringify({asset,fromWallet,toWallet,amount})}).then(async()=>{await A.loadAccount?.();if(A.el('transfer-amount'))A.el('transfer-amount').value='';updatePaperTransferAvailable();A.notify?.('资金划转已完成，0 手续费。');}).catch(error=>A.notify?.(error.message||'资金划转失败')).finally(()=>{if(button){button.disabled=false;button.removeAttribute('aria-busy');}});
       return;
     }
     if (event.target.closest('#transfer-swap')) {
