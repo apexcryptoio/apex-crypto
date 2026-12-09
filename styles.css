@@ -444,9 +444,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 /* Compact Market Pulse and RWA / AI workspace */
 [data-view="markets"]{padding-top:8px!important}
-[data-view="markets"] .page-heading{margin:0 0 8px!important;gap:10px}
+[data-view="markets"] .page-heading{margin:0 0 2px!important;padding-bottom:0!important;gap:6px}
 [data-view="markets"] .page-heading h1{font-size:23px}
-[data-view="markets"] .market-pulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+[data-view="markets"] .market-pulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 10px}
 [data-view="markets"] .market-pulse-card{min-width:0;padding:10px 11px;border:1px solid #203753;border-radius:12px;background:linear-gradient(145deg,#12223a,#0e192b);cursor:pointer;text-align:left;color:#eaf1fc}
 [data-view="markets"] .market-pulse-card small{display:block;color:#8da1bc;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-view="markets"] .market-pulse-card strong{display:block;margin:5px 0 3px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -609,6 +609,12 @@ main:has([data-view="markets"].active){padding-top:0!important}
 [data-view="markets"] .market-pulse-card{min-height:0}
 
 /* Compact input-mode selector for the trade ticket. */
+[data-view="trade"] .trade-input-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0;padding:3px;border:1px solid #243955;border-radius:9px;background:#091321}
+[data-view="trade"] .trade-input-mode button{min-height:34px;border:0;border-radius:7px;background:transparent;color:#91a3bc;font-size:12px;font-weight:700}
+[data-view="trade"] .trade-input-mode button.active{background:#1d6ff2;color:#fff}
+[data-view="trade"] #trade-amount-estimate{margin:2px 0 8px;color:#8fa2bb;font-size:11px;line-height:1.5}
+
+/* Compact USDT amount mode within the existing trade ticket theme. */
 [data-view="trade"] .trade-input-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0;padding:3px;border:1px solid #243955;border-radius:9px;background:#091321}
 [data-view="trade"] .trade-input-mode button{min-height:34px;border:0;border-radius:7px;background:transparent;color:#91a3bc;font-size:12px;font-weight:700}
 [data-view="trade"] .trade-input-mode button.active{background:#1d6ff2;color:#fff}
