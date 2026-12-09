@@ -204,7 +204,7 @@
     if(quantityField)quantityField.hidden=inputMode==='quote';if(amountField)amountField.hidden=inputMode!=='quote';
     if(amountInput)amountInput.disabled=!orderable;
     updateOrderModeLabels();updateAmountEstimate(price);
-    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入 APEX 管理审核队列；审核通过后更新 APEX 内部账户持仓。':'当前交易对暂不支持该现货委托。';
+    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'Orders enter the account review and settlement workflow. Account positions update after processing is complete.':'当前交易对暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
