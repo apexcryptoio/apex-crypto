@@ -9,3 +9,12 @@ html[data-apex-admin],html[data-apex-admin] body{min-height:100%;background:#080
 .admin-trade-request .admin-request-actions{min-width:155px}
 .admin-trade-request .admin-request-actions button{width:100%;margin:3px 0}
 @media(max-width:680px){.admin-trade-request{display:block}.admin-trade-request .admin-request-actions{display:flex;flex-wrap:wrap;min-width:0;margin-top:12px}.admin-trade-request .admin-request-actions button{width:auto;flex:1 1 140px}}
+
+html[data-apex-admin] .admin-address-new textarea,
+html[data-apex-admin] .admin-address-new select{width:100%;min-width:0;border:1px solid #2a3b54;border-radius:10px;background:#0b1422;color:#e8eef8;padding:11px;font:inherit;font-size:12px}
+html[data-apex-admin] .admin-address-new textarea{grid-column:1/-1;resize:vertical;min-height:90px}
+html[data-apex-admin] .admin-address-new button{align-self:end}
+html[data-apex-admin] .admin-request-actions{flex-wrap:wrap}
+html[data-apex-admin] .admin-request-actions button{white-space:normal}
+html[data-apex-admin] .admin-note{color:#8fa7c4;font-size:11px;line-height:1.6}
+@media(max-width:760px){html[data-apex-admin] .admin-address-new textarea{grid-column:1/-1}}
