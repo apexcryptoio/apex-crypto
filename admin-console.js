@@ -399,7 +399,7 @@
     const action=button.dataset.action,id=button.dataset.tradeReview,source=button.dataset.source||'live';
     if(!id||!['approve','reject'].includes(action))return;
     const message=action==='approve'
-      ?(source==='paper'?'确认审核通过这笔隔离账本订单？通过后将按已记录的参考价格更新隔离账本。':'确认批准这笔待审核委托？批准后系统将按现有撮合规则处理可匹配数量。')
+      ?(source==='paper'?'确认审核通过这笔现货账户订单？通过后将按委托价格更新账户持仓。':'确认批准这笔待审核委托？批准后系统将按现有撮合规则处理可匹配数量。')
       :'确认驳回这笔待审核委托？数据库事务将解冻并退回该订单冻结资产。';
     if(!confirm(message))return;
     busy=true;button.disabled=true;
