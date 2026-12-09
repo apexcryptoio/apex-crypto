@@ -237,7 +237,7 @@
       const result=await A.api('/api/paper/orders',{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(payload)});
       A.clearIdempotencyKey('paper-order');
       const order=result?.order,fill=Number(order?.execution_price||0);
-      A.notify((activeSide==='buy'?'买入':'卖出')+'订单已提交，等待管理员审核'+(fill>0?' · 参考价格 '+fmt(fill,8):''));
+      A.notify((A.APEX_I18N?.translateText?.('Order submitted. It is awaiting account processing; submission does not mean external exchange execution.','订单已提交，等待账户处理；提交不代表已在外部交易所成交。')||'Order submitted. It is awaiting account processing; submission does not mean external exchange execution.')+(fill>0?' · 参考价格 '+fmt(fill,8):''));
       if(quantityInput)quantityInput.value='';if(amountInput)amountInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
       await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'订单提交失败');}
