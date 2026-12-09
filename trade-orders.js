@@ -51,7 +51,7 @@
   }
   function updateAvailable(){
     const asset=activeSide==='buy'?pairQuote():pairBase(),node=el('trade-available');
-    if(node)node.textContent=fmt(balanceFor(asset),8)+' '+asset;
+    if(node)node.textContent=fmt(balanceFor(asset),2)+' '+asset;
   }
   function updateSubmitLabel(){
     const button=el('place-order');if(!button)return;
