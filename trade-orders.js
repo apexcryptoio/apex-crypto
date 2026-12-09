@@ -35,7 +35,7 @@
     const target=el('orders-list');if(!target)return;
     const paper=A.state.paperAccount,orders=paper?.orders||[],open=orders.filter(order=>String(order.status).toLowerCase()==='pending'),history=orders.filter(order=>String(order.status).toLowerCase()!=='pending');
     if(el('trade-open-count'))el('trade-open-count').textContent=String(open.length);
-    const row=order=>'<article class="trade-order-row"><div><strong>'+String(order.symbol||'')+' · '+(order.side==='buy'?'买入':'卖出')+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(order.execution_price||order.limit_price||0,8)+' · '+(order.order_type==='market'?'市价单':'限价单')+' · '+(order.status==='pending'?'待管理员审核':order.status==='filled'?'已审核成交':'已取消/驳回')+'</small></div></article>';
+    const row=order=>'<article class="trade-order-row"><div><strong>'+String(order.symbol||'')+' · '+(order.side==='buy'?'买入':'卖出')+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(order.execution_price||order.limit_price||0,8)+' · '+(order.order_type==='market'?'市价单':'限价单')+' · '+(order.status==='pending'?'待账户处理':order.status==='filled'?'已处理 · 账户记录已更新':'已取消/驳回')+'</small></div></article>';
     target.innerHTML=A.state.session?.access_token?(open.length?open.map(row).join(''):'<p class="muted">暂无当前委托。</p>'):'<p class="muted">登录后查看账户委托。</p>';
     const historyTarget=el('trade-history-list');if(historyTarget)historyTarget.innerHTML=A.state.session?.access_token?(history.length?history.map(row).join(''):'<p class="muted">暂无历史订单。</p>'):'<p class="muted">登录后查看账户审核记录。</p>';
     renderAssets(paper);
