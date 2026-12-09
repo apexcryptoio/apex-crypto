@@ -204,7 +204,7 @@
     if(quantityField)quantityField.hidden=inputMode==='quote';if(amountField)amountField.hidden=inputMode!=='quote';
     if(amountInput)amountInput.disabled=!orderable;
     updateOrderModeLabels();updateAmountEstimate(price);
-    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'Orders enter the account review and settlement workflow. Account positions update after processing is complete.':'当前交易对暂不支持该现货委托。';
+    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?(A.APEX_I18N?.translateText?.('Orders are processed under the platform account service rules; submission does not mean execution on an external exchange.','订单按照平台账户服务规则处理；提交不代表已在外部交易所成交。')||'Orders are processed under the platform account service rules; submission does not mean execution on an external exchange.'):'当前交易对暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
