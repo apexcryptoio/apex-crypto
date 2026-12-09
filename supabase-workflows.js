@@ -43,17 +43,7 @@
     const row = rows[0] || null;
     if (!row) throw new Error(text('No account ledger row is visible for this user.', '当前用户没有可见的账户账本记录。'));
     A.state.account = { ...(A.state.account || {}), account: row };
-    const rawBalance = row.available_balance ?? row.available ?? row.balance ?? row.usdt_balance;
-    if (rawBalance !== undefined && rawBalance !== null) {
-      const amount = Number(rawBalance);
-      if (Number.isFinite(amount)) {
-        const existing = (A.state.account.balances || []).filter(item => item.asset !== 'USDT');
-        A.state.account.balances = [{ asset: 'USDT', available: String(amount), locked: String(row.locked_balance ?? row.locked ?? 0) }, ...existing];
-        A.updatePortfolioValue?.();
-        const display = `$${A.format(amount, 2)}`;
-        for (const id of ['balance-home', 'balance-assets']) if (A.el(id)) A.el(id).textContent = display;
-      }
-    }
+    // Legacy accounts.balance is not authoritative; balances come from the unified wallet ledger API.
     return row;
   }
 
