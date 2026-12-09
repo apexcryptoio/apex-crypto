@@ -63,14 +63,30 @@
 
   async function loadAiStockHistory(){
     const node=q('#ai-stock-application-history');if(!node)return;
-    if(!A.state.session?.access_token){node.innerHTML='<p class="muted">登录后查看申请记录与内部持仓。</p>';return;}
+    if(!A.state.session?.access_token){node.textContent='登录后查看申请记录与内部持仓。';return;}
     try{
-      const [data,positions]=await Promise.all([A.api('/api/ai/stock-applications'),A.api('/api/ai/stock-positions')]);
-      const rows=data.applications||[],holds=positions.positions||[];
-      const holdingHtml=holds.length?'<h3>内部股票持仓</h3>'+holds.map(x=>'<div class="order-row"><span>'+String(x.symbol)+' · '+Number(x.quantity).toLocaleString(undefined,{maximumFractionDigits:8})+' 股</span><small>申请参考均价 
-    }catch(error){node.innerHTML='<p class="muted">'+String(error.message||'申请记录暂不可用')+'</p>';}
+      const results=await Promise.all([A.api('/api/ai/stock-applications'),A.api('/api/ai/stock-positions')]);
+      const applications=results[0].applications||[],positions=results[1].positions||[];
+      node.replaceChildren();
+      if(positions.length){
+        const heading=document.createElement('h3');heading.textContent='内部股票持仓';node.appendChild(heading);
+        positions.forEach(item=>{
+          const row=document.createElement('div');row.className='order-row';
+          const label=document.createElement('span');label.textContent=String(item.symbol)+' · '+Number(item.quantity).toLocaleString(undefined,{maximumFractionDigits:8})+' 股';
+          const note=document.createElement('small');note.textContent='申请参考均价 $'+Number(item.average_reference_price).toLocaleString(undefined,{maximumFractionDigits:4});
+          row.append(label,note);node.appendChild(row);
+        });
+      }
+      const heading=document.createElement('h3');heading.textContent='申请记录';node.appendChild(heading);
+      if(!applications.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='暂无 AI 选股申请。';node.appendChild(empty);}
+      applications.forEach(item=>{
+        const row=document.createElement('div');row.className='order-row';
+        const label=document.createElement('span');label.textContent=String(item.symbol)+' · '+Number(item.amount_usdt).toLocaleString()+' USDT · '+(item.status==='pending'?'待审核':item.status==='approved'?'已批准 · 内部持仓已更新':'已拒绝 · 余额已解冻');
+        const note=document.createElement('small');note.textContent=new Date(item.created_at).toLocaleString();
+        row.append(label,note);node.appendChild(row);
+      });
+    }catch(error){node.textContent=String(error.message||'申请记录暂不可用');}
   }
-
   function bindTabs() {
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
     root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
