@@ -11,9 +11,17 @@
     const price = Number(quote?.price);
     return Number.isFinite(price) && price > 0 ? price : null;
   };
-  function balances() {
-    const rows = A.state.account?.balances || [];
-    const map = new Map(rows.map(row => [String(row.asset || '').toUpperCase(), row]));
+  function balances(wallet = null) {
+    const rows = (A.state.paperAccount?.balances || []).filter(row => !wallet || row.wallet === wallet);
+    const map = new Map();
+    for (const row of rows) {
+      const asset = String(row.asset || '').toUpperCase();
+      if (!asset) continue;
+      const current = map.get(asset) || { asset, available: 0, locked: 0 };
+      current.available += Number(row.available || 0);
+      current.locked += Number(row.locked || 0);
+      map.set(asset, current);
+    }
     const symbols = [...new Set([...defaults, ...map.keys()])];
     return symbols.map(asset => {
       const row = map.get(asset) || {};
@@ -31,17 +39,19 @@
     const names = {overview:[tx('overview'),tx('allBalances')],spot:[tx('spotTab'),tx('spotDescription')],futures:[tx('futuresTab'),tx('futuresDescription')],tradfi:[tx('tradfiTab'),tx('tradfiDescription')],earn:[tx('earnTab'),tx('earnDescription')]};
     A.el('assets-account-title').textContent = names[key][0];
     A.el('assets-account-description').textContent = names[key][1];
-    const isSpot = key === 'overview' || key === 'spot';
+    const walletByTab = { spot: 'spot', futures: 'perpetual', earn: 'earn' };
+    const wallet = walletByTab[key] || null;
+    const hasBalanceView = key === 'overview' || Boolean(wallet);
     if (message) {
-      message.hidden = isSpot;
-      message.textContent = isSpot ? '' : names[key][1];
+      message.hidden = hasBalanceView;
+      message.textContent = hasBalanceView ? '' : names[key][1];
     }
-    if (!isSpot) {
-      host.innerHTML = '<p class="muted">No independently recorded balance for this account type.</p>';
-      distribution.innerHTML = '<p class="muted">No distribution data for this account.</p>';
+    if (!hasBalanceView) {
+      host.innerHTML = '<p class="muted">Market and product information is shown in this section.</p>';
+      distribution.innerHTML = '<p class="muted">Account allocation is shown in the balance overview.</p>';
       return;
     }
-    const rows = balances();
+    const rows = balances(wallet);
     host.innerHTML = rows.map(row => {
       const value = row.value == null ? tx('quoteUnavailable') : '$' + A.format(row.value,2);
       return '<article class="asset-holding-row"><span class="asset-token-mark">' + copy(row.asset.slice(0,1)) + '</span><span class="asset-holding-name"><b>' + copy(row.asset) + '</b><small>' + (row.price == null ? tx('quoteUnavailable') : tx('availableBalance') + ' ' + amount(row.available) + (row.locked ? ' · ' + tx('locked') + ' ' + amount(row.locked) : '')) + '</small></span><span class="asset-holding-value"><b>' + amount(row.total) + '</b><small>' + value + '</small></span></article>';
