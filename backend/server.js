@@ -234,7 +234,9 @@ app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req
   ]);
   const failure = [profile, balances, orders, deposits, withdrawals, donations, ledger].find(r => r.error);
   if (failure) return rpcError(res, failure.error);
-  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data });
+  const {data:control,error:controlError}=await privilegedClient.from('user_account_controls').select('is_frozen,freeze_message,updated_at').eq('user_id',req.user.id).maybeSingle();
+  if(controlError)return rpcError(res,controlError);
+  return res.json({ profile: profile.data, balances: balances.data, orders: orders.data, deposits: deposits.data, withdrawals: withdrawals.data, donations: donations.data, ledger: ledger.data, control: control || {is_frozen:false,freeze_message:''} });
 }));
 app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   const avatarPath = req.body?.avatar_path;
@@ -669,6 +671,11 @@ app.get('/api/admin/audit-log',requireAuth,requireAdmin,asyncRoute(async(req,res
   const {data,error}=await privilegedClient.from('admin_audit_log').select('id,actor_id,target_user_id,action,details,created_at').order('created_at',{ascending:false}).limit(limit);
   if(error)return rpcError(res,error);
   return res.json({entries:data||[]});
+}));
+app.get('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
+  const {data,error}=await req.db.rpc('my_ai_stock_applications');
+  if(error)return rpcError(res,error);
+  return res.json({applications:Array.isArray(data)?data:[]});
 }));
 app.post('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
   const symbol=String(req.body?.symbol||'').toUpperCase(),strategy=String(req.body?.strategy||''),amount=String(req.body?.amount||''),clientRequestId=String(req.body?.clientRequestId||'');
