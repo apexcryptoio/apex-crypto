@@ -2,7 +2,7 @@
   const A=window.APEX;if(!A)return;
   const TRADEABLE=new Set(["BTCUSDT","ETHUSDT","SOLUSDT","TONUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","DOTUSDT","LTCUSDT","BCHUSDT","TRXUSDT","SUIUSDT","NEARUSDT","APTUSDT","UNIUSDT","ICPUSDT","ETCUSDT","FILUSDT","ARBUSDT","OPUSDT","INJUSDT","TIAUSDT","SEIUSDT","ATOMUSDT","AAVEUSDT","MKRUSDT","PEPEUSDT","SHIBUSDT","WIFUSDT","FETUSDT","RENDERUSDT","JUPUSDT","POLUSDT","XLMUSDT","HBARUSDT","VETUSDT","ALGOUSDT","TAOUSDT","GRTUSDT","ARKMUSDT","BONKUSDT","FLOKIUSDT"]);
   const INTERVALS={'1h':'1h','4h':'4h','1d':'1d','1w':'1w'};
-  let activeSide='buy',chartLoading=false,chartRequest=0,depthSequence=0,orderSubmitting=false,lastDepthPair='',lastDepthAt=0,lastApexKey='',lastMiniChartKey='';
+  let activeSide='buy',inputMode='quantity',chartLoading=false,chartRequest=0,depthSequence=0,orderSubmitting=false,lastDepthPair='',lastDepthAt=0,lastApexKey='',lastMiniChartKey='';
   const cancellingOrders=new Set(),el=id=>A.el(id);
   const fmt=(value,digits)=>{const n=Number(value);return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:digits??4}):'—';};
   const pairParts=()=>String(A.state.selected||'BTC/USDT').split('/');
@@ -48,6 +48,22 @@
     const asset=activeSide==='buy'?pairQuote():pairBase(),available=balanceFor(asset);
     const quantity=activeSide==='buy'?(price>0?available*pct/100/price:0):available*pct/100;
     const input=el('order-quantity');if(input&&Number.isFinite(quantity))input.value=quantity>0?String(Number(quantity.toFixed(8))):'';
+    if(inputMode==='quote'){const amount=quantity*price;if(el('order-quote-amount'))el('order-quote-amount').value=amount>0?String(Number(amount.toFixed(2))):'';}
+    updateAmountEstimate(price);
+  }
+  function updateAmountEstimate(referencePrice){
+    const price=Number((el('trade-order-type')?.value==='limit'?el('order-price')?.value:referencePrice)||referencePrice||0);
+    const amount=Number(el('order-quote-amount')?.value||0);
+    const node=el('trade-amount-estimate');if(!node)return;
+    node.hidden=inputMode!=='quote';
+    node.textContent=price>0&&amount>0?'预计数量：'+fmt(amount/price,8)+' '+pairBase():'请输入 USDT 金额并确认有效参考价格。';
+  }
+  function setInputMode(mode){
+    inputMode=mode==='quote'?'quote':'quantity';
+    document.querySelectorAll('[data-order-input-mode]').forEach(button=>button.classList.toggle('active',button.dataset.orderInputMode===inputMode));
+    if(el('trade-quantity-field'))el('trade-quantity-field').hidden=inputMode==='quote';
+    if(el('trade-quote-amount-field'))el('trade-quote-amount-field').hidden=inputMode!=='quote';
+    updateAmountEstimate(Number(selectedReference()?.price??selectedMarket()?.price??0));
   }
   function setSide(side){
     activeSide=side==='sell'?'sell':'buy';
@@ -157,7 +173,12 @@
     const orderable=canOrder();
     [el('order-price'),el('order-quantity'),el('trade-order-type')].forEach(control=>{if(control)control.disabled=!orderable;});
     if(el('order-price')&&price>0&&!el('order-price').value)el('order-price').value=String(price);
-    const orderType=el('trade-order-type')?.value||'limit',priceField=el('trade-price-field'),priceInput=el('order-price');if(priceField)priceField.hidden=orderType==='market';if(priceInput)priceInput.disabled=!orderable||orderType==='market';if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入审核队列，审核通过后按确认价格更新账户持仓。APEX 内部账本记录，不代表外部交易所成交。':'当前品种暂不支持该现货委托。';
+    const orderType=el('trade-order-type')?.value||'limit',priceField=el('trade-price-field'),priceInput=el('order-price');if(priceField)priceField.hidden=orderType==='market';if(priceInput)priceInput.disabled=!orderable||orderType==='market';
+    const quantityField=el('trade-quantity-field'),amountField=el('trade-quote-amount-field'),amountInput=el('order-quote-amount');
+    if(quantityField)quantityField.hidden=inputMode==='quote';if(amountField)amountField.hidden=inputMode!=='quote';
+    if(amountInput)amountInput.disabled=!orderable;
+    updateAmountEstimate(price);
+    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?'订单提交后进入管理员审核队列；审核结果与账户持仓将同步更新。':'当前交易对暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
@@ -173,9 +194,14 @@
     if(!canOrder()){A.notify('该品种暂不支持模拟现货下单。');return;}
     if(!A.state.session?.access_token){A.showAuth('login');return;}
     if(orderSubmitting)return;
-    const quantityInput=el('order-quantity'),priceInput=el('order-price'),submit=el('place-order'),quantity=quantityInput?.value.trim(),orderType=el('trade-order-type')?.value||'limit',price=priceInput?.value.trim();
-    if(!quantity||!Number.isFinite(Number(quantity))||Number(quantity)<=0){A.notify('请输入有效的买卖数量。');return;}
+    const quantityInput=el('order-quantity'),amountInput=el('order-quote-amount'),priceInput=el('order-price'),submit=el('place-order'),orderType=el('trade-order-type')?.value||'limit',price=priceInput?.value.trim();
+    const referencePrice=Number(orderType==='limit'?price:(selectedReference()?.price??selectedMarket()?.price??0));
+    const entered=inputMode==='quote'?amountInput?.value.trim():quantityInput?.value.trim();
+    if(!entered||!Number.isFinite(Number(entered))||Number(entered)<=0){A.notify(inputMode==='quote'?'请输入有效的 USDT 金额。':'请输入有效的买卖数量。');return;}
     if(orderType==='limit'&&(!price||!Number.isFinite(Number(price))||Number(price)<=0)){A.notify('请输入有效的限价。');return;}
+    if(inputMode==='quote'&&(!Number.isFinite(referencePrice)||referencePrice<=0)){A.notify('当前参考价格不可用，请刷新行情后重试。');return;}
+    const quantity=inputMode==='quote'?String(Number((Number(entered)/referencePrice).toFixed(8))):String(entered);
+    if(!Number.isFinite(Number(quantity))||Number(quantity)<=0){A.notify('USDT 金额换算后的币种数量无效。');return;}
     orderSubmitting=true;const original=submit?.textContent||'提交订单';if(submit){submit.disabled=true;submit.textContent='提交中…';submit.setAttribute('aria-busy','true');}
     const currentQuote=Number(selectedReference()?.price??selectedMarket()?.price??priceInput?.value??0);
     const payload={symbol:A.state.selected,side:activeSide,orderType,quantity,price:currentQuote,quote_price:currentQuote};
@@ -186,7 +212,7 @@
       A.clearIdempotencyKey('paper-order');
       const order=result?.order,fill=Number(order?.execution_price||0);
       A.notify((activeSide==='buy'?'买入':'卖出')+'订单已提交，等待管理员审核'+(fill>0?' · 参考价格 '+fmt(fill,8):''));
-      if(quantityInput)quantityInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
+      if(quantityInput)quantityInput.value='';if(amountInput)amountInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
       await A.loadPaperAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'模拟订单提交失败');}
     finally{orderSubmitting=false;if(submit){submit.removeAttribute('aria-busy');updateSubmitLabel();if(submit.textContent==='提交中…')submit.textContent=original;}}
@@ -201,6 +227,8 @@
   };
   document.addEventListener('DOMContentLoaded',()=>{
     el('place-order')?.addEventListener('click',A.placeLimitOrder);
+    document.querySelectorAll('[data-order-input-mode]').forEach(button=>button.addEventListener('click',()=>setInputMode(button.dataset.orderInputMode)));
+    el('order-quote-amount')?.addEventListener('input',()=>updateAmountEstimate(Number(selectedReference()?.price??selectedMarket()?.price??0)));
     el('trade-order-type')?.addEventListener('change',()=>{const price=Number(selectedMarket()?.price||0);if(el('trade-order-type').value==='limit'&&price>0&&el('order-price')&&!el('order-price').value)el('order-price').value=String(price);A.updateTradeMarket?.();applyPercent(Number(el('trade-balance-range')?.value||0));});
     el('trade-pair-select')?.addEventListener('change',event=>{A.state.selected=event.currentTarget.value;if(A.marketReference?.symbol!==A.state.selected)A.marketReference=null;A._chartOrderPair=null;if(el('order-price'))el('order-price').value='';A.updateTradeMarket();});
     document.querySelectorAll('[data-trade-side]').forEach(button=>button.addEventListener('click',()=>setSide(button.dataset.tradeSide)));
