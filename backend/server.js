@@ -368,7 +368,7 @@ app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   } catch(error) { return sendError(res,503,error.message); }
   const {data,error}=await req.db.rpc('paper_place_order',{p_symbol:symbol,p_side:side,p_order_type:orderType,p_quantity:quantity,p_limit_price:limitPrice,p_execution_price:String(executionPrice),p_client_order_id:clientOrderId});
   if(error)return rpcError(res,error);
-  return res.status(201).json({mode:'account',order:data,quoteSource,message:'Order submitted for administrator review; the reserved amount is held in your Spot account until review is complete.'});
+  return res.status(201).json({mode:'account',order:data,quoteSource,message:'Order submitted; the reserved amount is held in your Spot account pending account processing. This does not represent execution on an external exchange.'});
 }));
 app.post('/api/paper/transfer', requireAuth, asyncRoute(async (req,res) => {
   const asset=String(req.body?.asset||'').trim().toUpperCase(),fromWallet=String(req.body?.fromWallet||''),toWallet=String(req.body?.toWallet||''),amount=String(req.body?.amount??'');
