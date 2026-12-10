@@ -75,6 +75,7 @@
       if (A.el('deposit-hash')) A.el('deposit-hash').value = '';
       if (A.el('deposit-tx-hash')) A.el('deposit-tx-hash').value = '';
       await A.loadAccount?.();
+      await loadDepositHistory();
     } catch (error) { A.notify?.(error.message); }
     finally { button.disabled = false; }
   }
@@ -83,8 +84,18 @@
     const target = A.el('requests-list');
     if (!target || !token()) return;
     try {
-      const rows = await rest(`deposit_requests?select=*&user_id=eq.${encodeURIComponent(A.state.session.user.id)}&order=created_at.desc&limit=30`);
-      target.innerHTML = rows.length ? rows.map(row => `<article class="order-row"><span>${escape(row.asset)} · ${escape(row.network)} · ${escape(row.amount)}</span><span class="badge">${escape(row.status || 'pending')}</span></article>`).join('') : `<p class="muted">${text('No deposit requests yet.', '暂无充值申请。')}</p>`;
+      const response = await A.api('/api/deposits');
+      const rows = Array.isArray(response?.deposits) ? response.deposits : [];
+      const statusLabel = status => {
+        const labels = {
+          pending: ['Pending review', '待审核'],
+          approved: ['Credited', '已到账'],
+          rejected: ['Rejected', '已驳回']
+        };
+        const pair = labels[String(status || 'pending').toLowerCase()] || labels.pending;
+        return A.APEX_I18N?.translateText?.(pair[0], pair[1]) || text(pair[0], pair[1]);
+      };
+      target.innerHTML = rows.length ? rows.map(row => `<article class="order-row"><div><strong>${escape(row.asset)} · ${escape(row.network)} · ${escape(row.amount)}</strong><small>${escape(row.created_at ? new Date(row.created_at).toLocaleString() : '')}</small></div><span class="badge">${escape(statusLabel(row.status))}</span></article>`).join('') : `<p class="muted">${text('No deposit requests yet.', '暂无充值申请。')}</p>`;
     } catch (error) { target.textContent = error.message; }
   }
 
