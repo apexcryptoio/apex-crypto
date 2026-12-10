@@ -70,7 +70,7 @@
       const idempotencyKey = await A.idempotencyKey('deposit', payload);
       await A.api('/api/deposits', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(payload) });
       A.clearIdempotencyKey?.('deposit');
-      A.notify?.(text('Deposit request submitted and is pending review.', '存款申请已提交，正在审核中'));
+      A.notify?.(text('Deposit request submitted. Status: pending review.', '存款申请已提交，状态：待审核'));
       if (A.el('deposit-amount')) A.el('deposit-amount').value = '';
       if (A.el('deposit-hash')) A.el('deposit-hash').value = '';
       if (A.el('deposit-tx-hash')) A.el('deposit-tx-hash').value = '';
