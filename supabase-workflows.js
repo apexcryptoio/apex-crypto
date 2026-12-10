@@ -93,7 +93,7 @@
           rejected: ['Rejected', '已驳回']
         };
         const pair = labels[String(status || 'pending').toLowerCase()] || labels.pending;
-        return A.APEX_I18N?.translateText?.(pair[0], pair[1]) || text(pair[0], pair[1]);
+        return A.APEX_I18N?.translateText?.(pair[0]) || text(pair[0], pair[1]);
       };
       target.innerHTML = rows.length ? rows.map(row => `<article class="order-row"><div><strong>${escape(row.asset)} · ${escape(row.network)} · ${escape(row.amount)}</strong><small>${escape(row.created_at ? new Date(row.created_at).toLocaleString() : '')}</small></div><span class="badge">${escape(statusLabel(row.status))}</span></article>`).join('') : `<p class="muted">${text('No deposit requests yet.', '暂无充值申请。')}</p>`;
     } catch (error) { target.textContent = error.message; }
