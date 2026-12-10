@@ -1,8 +1,7 @@
 (() => {
   const A = window.APEX;
-  const titles = { robot: 'AI trading bots', charity: 'Charity programs', referral: 'Referral program', launchpool: 'Launchpool', copy: 'Copy trading', vip: 'VIP benefits', profile: 'Personal center', admin: 'Administrator console', dex: 'DEX · Web3 wallet', agreement: 'User agreement' };
+  const titles = { charity: 'Charity programs', referral: 'Referral program', launchpool: 'Launchpool', copy: 'Copy trading', vip: 'VIP benefits', profile: 'Personal center', admin: 'Administrator console', dex: 'DEX · Web3 wallet', agreement: 'User agreement' };
   const safePages = {
-    robot: '<section class="panel"><h2>AI strategy tools</h2><p class="muted">Explore market research, strategy analysis and risk-control methods. Users retain control of order submission through the trading interface, while account assets remain managed through account services.</p><label>Strategy<select disabled><option>Spot grid</option><option>Trend-following</option></select></label><label>Investment amount<input disabled placeholder="Review model parameters and risk settings"></label><button class="button primary" disabled >View research</button></section>',
     charity: '<section class="panel"><h2>Community giving</h2><p>Review project details, recipient information and contribution records before confirming a donation. Contributions are recorded through the supported APEX account service.</p></section>',
     referral: '<section class="panel"><h2>Single-level referrals</h2><p>Explore the referral program overview. Eligibility, referral attribution and reward details follow the published program terms and verified account records.</p></section>',
     launchpool: '<section class="panel"><h2>Launchpool</h2><p>There are no active campaigns. Never deposit assets to participate in an unverified offer.</p></section>',
@@ -13,7 +12,7 @@
     agreement: '<section class="panel"><h2>Terms and risk disclosure</h2><p>Digital assets are volatile and may result in total loss. Market data may be delayed or unavailable. This interface is not a bank, broker, custodian, or financial adviser. Do not submit funds unless the operator, custody arrangements, fees, and applicable legal obligations have been independently verified.</p></section>'
   };
   const accountCenterOpenPage = A.openPage;
-  const accountCenterRoutes = new Set(['profile','tradfi','launchpool','deposit','withdraw','orders','history','security','kyc','proof','rwa','charity','certificates','referral','vip','copy','robot','earn','convert','transfer','ledger','help','terms','about']);
+  const accountCenterRoutes = new Set(['profile','tradfi','launchpool','deposit','withdraw','orders','history','security','kyc','proof','rwa','charity','certificates','referral','vip','copy','earn','convert','transfer','ledger','help','terms','about']);
   A.pageStack = [];
   A.openPage = (key, content) => {
     if (accountCenterRoutes.has(key) && typeof accountCenterOpenPage === 'function') return accountCenterOpenPage(key, content);
