@@ -1702,6 +1702,7 @@
   };
   const supplementalPhrases = {
     en: {
+      "Pending review":"Pending review","Open":"Open","Filled":"Filled","Cancelled":"Cancelled","Credited":"Credited","Rejected":"Rejected",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Orders are processed under the platform account service rules; submission does not mean execution on an external exchange.",
       "申请流程说明": "Application details",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "After submission, the corresponding USDT is reserved under platform account rules. The result appears in your application history. This application does not grant ownership of or custody rights to external securities; refer to formal product documents.",
@@ -1719,6 +1720,7 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
     },
     'zh-CN': {
+      "Pending review":"待审核","Open":"已委托","Filled":"已成交","Cancelled":"已取消","Credited":"已到账","Rejected":"已驳回",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。",
       "申请流程说明": "申请流程说明",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。",
@@ -1736,6 +1738,7 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
     },
     'zh-TW': {
+      "Pending review":"待審核","Open":"已委託","Filled":"已成交","Cancelled":"已取消","Credited":"已入帳","Rejected":"已駁回",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "訂單將依平台帳戶服務規則處理；提交不代表已在外部交易所成交。",
       "申请流程说明": "申請流程說明",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "提交申請後，相應 USDT 將依平台帳戶規則凍結；處理結果會顯示在申請記錄中。此申請不代表取得外部證券所有權或證券託管權益，相關產品安排以正式文件為準。",
@@ -1753,48 +1756,56 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精選美股、ETF、貴金屬及主流數位資產的市場動態。"
     },
     ja: {
+      "Pending review":"審査待ち","Open":"注文中","Filled":"約定済み","Cancelled":"キャンセル済み","Credited":"入金済み","Rejected":"却下",
       "Market depth & order details": "市場の厚みと注文詳細",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "注文は口座確認・決済フローに進み、処理完了後に保有残高が更新されます。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "対応口座間の振替はプラットフォーム台帳に記録され、手数料は無料です。",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "厳選した米国株、ETF、貴金属、主要デジタル資産の市場動向を一か所で確認できます。"
     },
     ko: {
+      "Pending review":"심사 대기","Open":"주문 접수","Filled":"체결 완료","Cancelled":"취소됨","Credited":"입금 완료","Rejected":"거부됨",
       "Market depth & order details": "시장 심도 및 주문 내역",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "주문은 계정 검토 및 정산 절차로 진행되며, 처리가 완료되면 계정 보유 내역이 업데이트됩니다.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "지원 계정 간 이체는 플랫폼 원장에 기록되며 수수료는 없습니다.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "주요 미국 주식, ETF, 귀금속 및 디지털 자산의 시장 동향을 한곳에서 확인하세요."
     },
     vi: {
+      "Pending review":"Chờ xét duyệt","Open":"Đã đặt lệnh","Filled":"Đã khớp","Cancelled":"Đã hủy","Credited":"Đã ghi có","Rejected":"Bị từ chối",
       "Market depth & order details": "Độ sâu thị trường và chi tiết lệnh",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Lệnh sẽ đi qua quy trình rà soát và quyết toán tài khoản; vị thế được cập nhật sau khi xử lý hoàn tất.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Chuyển giữa các tài khoản được hỗ trợ sẽ được ghi vào sổ cái nền tảng, không tính phí.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Theo dõi tập trung diễn biến của cổ phiếu Mỹ tiêu biểu, ETF, kim loại quý và tài sản số chính."
     },
     th: {
+      "Pending review":"รอตรวจสอบ","Open":"ส่งคำสั่งแล้ว","Filled":"จับคู่แล้ว","Cancelled":"ยกเลิกแล้ว","Credited":"เข้าบัญชีแล้ว","Rejected":"ถูกปฏิเสธ",
       "Market depth & order details": "ความลึกตลาดและรายละเอียดคำสั่ง",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "คำสั่งจะเข้าสู่ขั้นตอนตรวจสอบและชำระบัญชีของบัญชี โดยยอดถือครองจะอัปเดตเมื่อดำเนินการเสร็จสิ้น",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "การโอนระหว่างบัญชีที่รองรับจะบันทึกในบัญชีแยกประเภทของแพลตฟอร์มโดยไม่มีค่าธรรมเนียม",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "ติดตามความเคลื่อนไหวของหุ้นสหรัฐฯ ที่คัดสรร ETF โลหะมีค่า และสินทรัพย์ดิจิทัลหลักได้ในที่เดียว"
     },
     id: {
+      "Pending review":"Menunggu peninjauan","Open":"Telah ditempatkan","Filled":"Tereksekusi","Cancelled":"Dibatalkan","Credited":"Telah dikreditkan","Rejected":"Ditolak",
       "Market depth & order details": "Kedalaman pasar & detail pesanan",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Pesanan akan melalui proses peninjauan dan penyelesaian akun; posisi akun diperbarui setelah pemrosesan selesai.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfer antar akun yang didukung dicatat dalam buku besar platform tanpa biaya.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Pantau perkembangan saham AS pilihan, ETF, logam mulia, dan aset digital utama dalam satu tempat."
     },
     es: {
+      "Pending review":"Pendiente de revisión","Open":"Orden abierta","Filled":"Ejecutada","Cancelled":"Cancelada","Credited":"Acreditado","Rejected":"Rechazada",
       "Market depth & order details": "Profundidad de mercado y detalles de órdenes",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Las órdenes pasan por un proceso de revisión y liquidación de cuenta; las posiciones se actualizan al finalizar el procesamiento.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Las transferencias entre cuentas admitidas se registran en el libro mayor de la plataforma sin comisiones.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Consulta en un solo lugar la evolución del mercado de acciones estadounidenses, ETF, metales preciosos y activos digitales destacados."
     },
     ru: {
+      "Pending review":"На проверке","Open":"Выставлен","Filled":"Исполнен","Cancelled":"Отменён","Credited":"Зачислено","Rejected":"Отклонено",
       "Market depth & order details": "Глубина рынка и сведения о заявках",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Заявки проходят проверку и расчет по счету; позиции обновляются после завершения обработки.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Переводы между поддерживаемыми счетами отражаются во внутреннем реестре платформы без комиссии.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Следите за динамикой избранных акций США, ETF, драгоценных металлов и основных цифровых активов в одном месте."
     },
     ar: {
+      "Pending review":"قيد المراجعة","Open":"تم تقديم الأمر","Filled":"تم التنفيذ","Cancelled":"أُلغي","Credited":"تم الإيداع","Rejected":"مرفوض",
       "Market depth & order details": "عمق السوق وتفاصيل الأوامر",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "تمر الأوامر بإجراءات مراجعة الحساب والتسوية، ويتم تحديث المراكز بعد اكتمال المعالجة.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "تُسجل التحويلات بين الحسابات المدعومة في دفتر المنصة دون رسوم.",
