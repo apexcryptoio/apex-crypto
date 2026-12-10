@@ -481,7 +481,17 @@ app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   const validHash = txHash === null || (['ERC20', 'BEP20'].includes(network) ? /^0x[a-f0-9]{64}$/.test(txHash) : /^[a-f0-9]{64}$/.test(txHash));
   if (!supportedNetworks[asset]?.includes(network) || !validHash) return sendError(res, 400, 'Asset, network, or transaction hash format is invalid');
   const { data, error } = await req.db.rpc('submit_deposit_idempotent', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash, p_idempotency_key: idempotencyKey });
-  if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted for independent verification; no balance is credited on submission.' });
+  if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted; status is pending review.' });
+}));
+app.get('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
+  const { data, error } = await req.db.from('deposits')
+    .select('id,asset,network,amount,status,tx_hash,reference_no,created_at,reviewed_at')
+    .eq('user_id', req.user.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) return rpcError(res, error);
+  res.set('Cache-Control', 'no-store');
+  return res.json({ deposits: data || [] });
 }));
 app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
   const [profiles, balances] = await Promise.all([
