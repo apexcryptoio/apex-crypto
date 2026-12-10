@@ -89,7 +89,7 @@
   }
   function bindTabs() {
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
-    root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
+    root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}});
     root.addEventListener('submit',async event=>{
       const form=event.target.closest('#ai-stock-application-form');if(!form)return;
       event.preventDefault();
@@ -129,7 +129,7 @@
   refresh();window.setInterval(refresh,60000);
   function bindTabs() {
     const root=q('[data-view="rwa"]');if(!root||root.dataset.rwaAiReady)return;root.dataset.rwaAiReady='1';
-    root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}const strategy=event.target.closest('[data-ai-strategy]');if(strategy){A.setTab?.('trade');history.replaceState(null,'','#trade');A.updateTradeMarket?.();}});
+    root.addEventListener('click',event=>{const tab=event.target.closest('[data-rwa-section]');if(tab){const key=tab.dataset.rwaSection;root.querySelectorAll('[data-rwa-section]').forEach(node=>node.classList.toggle('active',node===tab));root.querySelectorAll('[data-rwa-panel]').forEach(node=>node.classList.toggle('active',node.dataset.rwaPanel===key));refresh();return;}});
     root.addEventListener('submit',async event=>{
       const form=event.target.closest('#ai-stock-application-form');if(!form)return;
       event.preventDefault();
