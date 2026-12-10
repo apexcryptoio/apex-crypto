@@ -6,7 +6,7 @@
   const cancellingOrders=new Set(),el=id=>A.el(id);
   const ORDER_MODE_I18N={
     en:['By quantity','By USDT amount','Order amount','Estimated quantity: '],
-    'zh-CN':['按数量','按 USDT 金额','下单金额','预计数量：'],
+    'zh-CN':['按数量','按金额','委托金额','预计数量：'],
     'zh-TW':['按數量','按 USDT 金額','下單金額','預計數量：'],
     ja:['数量指定','USDT金額指定','注文金額','予想数量：'],
     ko:['수량 기준','USDT 금액 기준','주문 금액','예상 수량: '],
@@ -196,7 +196,7 @@
     if(quantityField)quantityField.hidden=inputMode==='quote';if(amountField)amountField.hidden=inputMode!=='quote';
     if(amountInput)amountInput.disabled=!orderable;
     updateOrderModeLabels();updateAmountEstimate(price);
-    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?(A.APEX_I18N?.translateText?.('Orders are processed under the platform account service rules; submission does not mean execution on an external exchange.','订单按照平台账户服务规则处理；提交不代表已在外部交易所成交。')||'Orders are processed under the platform account service rules; submission does not mean execution on an external exchange.'):'当前交易对暂不支持该现货委托。';
+    if(el('trade-order-note'))el('trade-order-note').textContent=orderable?(A.APEX_I18N?.translateText?.('Orders are reviewed and recorded in the platform account; they are not executed on an external exchange.','订单由平台账户审核并记账，非外部交易所成交。')||'Orders are reviewed and recorded in the platform account; they are not executed on an external exchange.'):'当前交易对暂不支持该现货委托。';
     updateAvailable();updateSubmitLabel();
     const pairKey=A.state.selected||'';
     if(pairKey!==lastDepthPair||Date.now()-lastDepthAt>2500){lastDepthPair=pairKey;lastDepthAt=Date.now();loadDepth();}
@@ -229,7 +229,7 @@
       const result=await A.api('/api/paper/orders',{method:'POST',headers:{'Idempotency-Key':key},body:JSON.stringify(payload)});
       A.clearIdempotencyKey('paper-order');
       const order=result?.order,fill=Number(order?.execution_price||0);
-      A.notify((A.APEX_I18N?.translateText?.('Order submitted. It is awaiting account processing; submission does not mean external exchange execution.','订单已提交，等待账户处理；提交不代表已在外部交易所成交。')||'Order submitted. It is awaiting account processing; submission does not mean external exchange execution.')+(fill>0?' · 参考价格 '+fmt(fill,8):''));
+      A.notify((A.APEX_I18N?.translateText?.('Order submitted; awaiting account processing.','订单已提交，等待账户处理。')||'Order submitted; awaiting account processing.')+(fill>0?' · 参考价格 '+fmt(fill,8):''));
       if(quantityInput)quantityInput.value='';if(amountInput)amountInput.value='';if(el('trade-balance-range'))el('trade-balance-range').value='0';
       await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();
     }catch(error){A.notify(error.message||'订单提交失败');}
