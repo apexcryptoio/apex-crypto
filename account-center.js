@@ -11,8 +11,8 @@
     ['terms','Risk disclosure & user agreement','风控与用户协议'],['support','Customer support','客服入口'],['signout','Sign out','退出登录']
   ];
   const escapes = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
-  const zh = () => document.documentElement.lang.startsWith('zh');
-  const l = (en, cn) => { const translated = A.APEX_I18N?.translateText?.(en); return translated && translated !== en ? translated : (zh() ? cn : en); };
+  const language = () => { try { return localStorage.getItem('apex.ui.language') || document.documentElement.lang || 'en'; } catch { return document.documentElement.lang || 'en'; } };
+  const l = (en, cn) => { const lang = language(); if (lang === 'zh-CN' || lang === 'zh-TW') return A.APEX_I18N?.translateText?.(en, cn) || cn; const translated = A.APEX_I18N?.translateText?.(en, cn); return translated && translated !== en ? translated : en; };
   const routesByKey = new Map(routes.map(row => [row[0], row]));
   routesByKey.set('tradfi', ['tradfi','TradFi / RWA','TradFi / RWA']);
   routesByKey.set('transfer', ['transfer','资金划转','资金划转']);
@@ -346,7 +346,9 @@
     try{
       const data=await A.api('/api/kyc');
       const rows=data.submissions||[];
-      node.innerHTML=rows.map(x=>'<article class="ac-kyc-status"><b>'+escapes(x.legal_name)+'</b><span class="ac-tag '+(x.status==='approved'?'green':x.status==='rejected'?'amber':'blue')+'">'+escapes(x.status)+'</span><small>'+escapes(x.document_type)+' · '+escapes(x.country_code)+' · '+escapes(new Date(x.created_at).toLocaleString())+'</small>'+(x.review_note?'<p>'+escapes(x.review_note)+'</p>':'')+'</article>').join('')||'<p class="muted">'+l('No KYC submission yet.','尚未提交实名认证资料。')+'</p>';
+      const statusLabel=status=>({approved:l('Approved','已通过'),rejected:l('Rejected','已拒绝'),pending:l('Pending review','审核中'),submitted:l('Submitted','已提交'),under_review:l('Under review','审核中')})[String(status||'').toLowerCase()]||l('Status unavailable','状态暂不可用');
+      const documentLabel=type=>({passport:l('Passport','护照'),national_id:l('National ID','身份证'),drivers_license:l('Driver license','驾驶证')})[String(type||'').toLowerCase()]||String(type||'');
+      node.innerHTML=rows.map(x=>'<article class="ac-kyc-status"><b>'+escapes(x.legal_name)+'</b><span class="ac-tag '+(x.status==='approved'?'green':x.status==='rejected'?'amber':'blue')+'">'+escapes(statusLabel(x.status))+'</span><small>'+escapes(documentLabel(x.document_type))+' · '+escapes(x.country_code)+' · '+escapes(new Date(x.created_at).toLocaleString())+'</small>'+(x.review_note?'<p>'+escapes(x.review_note)+'</p>':'')+'</article>').join('')||'<p class="muted">'+l('No KYC submission yet.','尚未提交实名认证资料。')+'</p>';
     }catch(error){node.textContent=error.message||'KYC status unavailable.';}
   }
   async function uploadKycFile(file,userId,label){
@@ -360,7 +362,9 @@
   async function submitKyc(event){
     event.preventDefault();
     if(!A.state.session?.access_token||!A.state.session?.user?.id){A.showAuth?.('login');return;}
-    const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),values=Object.fromEntries(new FormData(form).entries());
+    const form=event.target?.closest?.('#ac-kyc-form');
+    if (!(form instanceof HTMLFormElement)) throw new Error('KYC form could not be found. Please refresh and try again.');
+    const button=form.querySelector('button[type="submit"]'),values=Object.fromEntries(new FormData(form).entries());
     const frontFile=form.elements.frontDocument.files?.[0],backFile=form.elements.backDocument.files?.[0];
     if(!frontFile){A.notify?.(l('Please select the front of your document.','请选择证件正面照片。'));return;}
     button.disabled=true;button.textContent=l('Uploading securely…','正在安全上传…');
