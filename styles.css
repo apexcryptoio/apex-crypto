@@ -621,3 +621,18 @@ main:has([data-view="markets"].active){padding-top:0!important}
 [data-view="trade"] .trade-input-mode button{min-height:34px;border:0;border-radius:7px;background:transparent;color:#91a3bc;font-size:12px;font-weight:700}
 [data-view="trade"] .trade-input-mode button.active{background:#1d6ff2;color:#fff}
 [data-view="trade"] #trade-amount-estimate{margin:2px 0 8px;color:#8fa2bb;font-size:11px;line-height:1.5}
+
+
+/* Refined typography and legibility — preserves the existing APEX layout. */
+:root{font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;letter-spacing:.005em}
+button,input,select,textarea{font-family:inherit;font-kerning:normal}
+h1,h2,h3,.brand-lockup strong,.balance-card strong{letter-spacing:-.025em}
+button{font-weight:600}
+input,select,textarea{line-height:1.45}
+.order-row,.trade-order-row,.trade-asset-row{font-variant-numeric:tabular-nums lining-nums}
+.order-row{padding:12px 0;gap:12px;font-size:13px;line-height:1.5}
+.order-row strong,.trade-order-row strong{font-weight:700;letter-spacing:0}
+.order-row small,.trade-order-row small{line-height:1.55}
+.order-row button,.trade-order-row button{min-height:34px;border-radius:8px;font-weight:650}
+@media(max-width:560px){body{letter-spacing:0}.order-row{padding:13px 0;font-size:12px}}
