@@ -1882,7 +1882,15 @@
   const originalText = new WeakMap();
   const originalAttrs = new WeakMap();
   let busy = false;
+  const englishReverse = new Map();
+  for (const [locale, entries] of Object.entries(dictionaries)) {
+    if (locale === 'en' || !entries || typeof entries !== 'object') continue;
+    for (const [english, translated] of Object.entries(entries)) {
+      if (typeof translated === 'string' && translated.trim() && !englishReverse.has(translated)) englishReverse.set(translated, english);
+    }
+  }
   function translateText(value, lang = current()) {
+    if (lang === 'en' && englishReverse.has(value)) return englishReverse.get(value);
     const dictionary = dictionaries[lang] || dictionaries.en;
     return dictionary[value] || supplementalPhrases[lang]?.[value] || supplemental[lang]?.[value] || value;
   }
