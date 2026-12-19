@@ -230,7 +230,8 @@
     const tabs = view.querySelector('.market-category-tabs');
     if (tabs) {
       const keep = ['spot','perpetual','rwa','macro','favorites'];
-      const labels = {spot:'现货 Spot',perpetual:'永续合约 Perpetual',rwa:'股票 / RWA',macro:'金属 · 能源 · 外汇',favorites:'自选 Favorites'};
+      const tr=(en,cn)=>A.APEX_I18N?.translateText?.(en,cn)||en;
+      const labels = {spot:tr('Spot','现货'),perpetual:tr('Perpetuals','永续合约'),rwa:tr('Equities / RWA','股票 / RWA'),macro:tr('Metals · Energy · FX','金属 · 能源 · 外汇'),favorites:tr('Favorites','自选')};
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
@@ -241,15 +242,17 @@
     if (panel && !panel.querySelector('.market-filter-row')) {
       const filters = document.createElement('div');
       filters.className = 'market-filter-row';
-      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">全部</button><button type="button" data-market-filter="majors">主流币</button><button type="button" data-market-filter="gainers">热门涨幅</button><button type="button" data-market-filter="ai">人工智能</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">美股 &amp; 黄金</button>';
+      const tr=(en,cn)=>A.APEX_I18N?.translateText?.(en,cn)||en;
+      filters.innerHTML = `<button type="button" class="active" data-market-filter="all">${tr('All','全部')}</button><button type="button" data-market-filter="majors">${tr('Major assets','主流币')}</button><button type="button" data-market-filter="gainers">${tr('Top gainers','热门涨幅')}</button><button type="button" data-market-filter="ai">${tr('AI','人工智能')}</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">${tr('US stocks & Gold','美股 & 黄金')}</button>`;
       const table = panel.querySelector('.table-scroll');
       panel.insertBefore(filters, table);
       const tableHead = panel.querySelector('thead');
-      if (tableHead) tableHead.innerHTML = '<tr><th>交易对 / 24H 成交额</th><th class="right">最新价格</th><th class="right">24H 涨跌</th><th></th></tr>';
+      if (tableHead) { const tr=(en,cn)=>A.APEX_I18N?.translateText?.(en,cn)||en; tableHead.innerHTML = `<tr><th>${tr('Pair / 24H volume','交易对 / 24H 成交额')}</th><th class="right">${tr('Last price','最新价格')}</th><th class="right">${tr('24H change','24H 涨跌')}</th><th></th></tr>`; }
       if (!panel.querySelector('.market-table-heading')) {
         const header = document.createElement('div');
         header.className = 'market-table-heading';
-        header.innerHTML = '<span>交易对 / 24H 成交额</span><span>最新价格</span><span>24H 涨跌</span>';
+        const tr=(en,cn)=>A.APEX_I18N?.translateText?.(en,cn)||en;
+        header.innerHTML = `<span>${tr('Pair / 24H volume','交易对 / 24H 成交额')}</span><span>${tr('Last price','最新价格')}</span><span>${tr('24H change','24H 涨跌')}</span>`;
         table?.before(header);
       }
       const note = panel.querySelector('.fine-print');
@@ -290,8 +293,8 @@
       : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? A.APEX_I18N?.translateText?.('Spot trading · live market data', '现货交易 · 实时行情') || 'Spot trading · live market data' : 'Public market reference')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
-      ? `<span class="market-change ${change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${change.toFixed(2)}%</span>`
-      : '<span class="market-static-note">Quote pending</span>';
+      ? `<span class="market-change ${change < 0 ? 'down' : change > 0 ? 'up' : ''}" aria-label="24-hour change ${change.toFixed(2)} percent">${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%</span>`
+      : `<span class="market-static-note">${A.APEX_I18N?.translateText?.('Quote pending','行情待更新') || 'Quote pending'}</span>`;
     return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong class="notranslate" translate="no">${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right"><span class="notranslate" translate="no">${changeCell}</span></td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
 
@@ -344,7 +347,7 @@
       const hasPrice = Number.isFinite(Number(m.price)) && Number(m.price) > 0;
       const hasChange = m.change !== null && m.change !== undefined && Number.isFinite(Number(m.change));
       const change = hasChange ? Number(m.change) : 0;
-      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong class="notranslate" translate="no">${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':''}">${change>0?'+':''}${change.toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
+      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong class="notranslate" translate="no">${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':change>0?'up':''}" aria-label="24-hour change ${change.toFixed(2)} percent">${change>0?'+':change<0?'−':''}${Math.abs(change).toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
     }).join('');
   }
   function viewCount(value) { return value; }
