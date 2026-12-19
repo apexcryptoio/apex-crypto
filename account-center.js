@@ -128,18 +128,9 @@
     if (false && key === 'copy') body = `<p>${l('Strategy research profiles · simulation only. No live trader performance, customer allocation or returns are represented.','策略研究档案 · 仅模拟展示。不代表真实交易员业绩、客户跟单或收益。')}</p>${[['A','Momentum Research','Trend following · High volatility'],['B','Balanced Allocation','Multi-asset · Medium risk'],['C','Quant Range Model','Mean reversion · High risk'],['D','Macro Rotation','Macro signals · Medium-high risk']].map(x=>`<article class="order-row"><span><b>Strategy ${x[0]} · ${x[1]}</b><br><small>${x[2]}</small></span><span class="fine-print">Simulation</span></article>`).join('')}`;
     if (false && key === 'earn') body = `<p>${l('Flexible earn product information. Rates, custody, lock-up, redemption conditions and principal risk must be published and independently reviewed before any product is offered.','活期理财产品信息。任何产品上线前，必须公布并独立核实利率、托管、锁定期、赎回条件及本金风险。')}</p><p class="fine-print">${l('No earn subscription or yield accrual is currently recorded in your account.','当前账户没有已记录的理财申购或收益计提。')}</p>`;
     if (key === 'charity') body = `<p>${l('Recipient and fund-flow information is published only after verification. This page does not create donation amounts or certificates.','受赠主体和资金流向经核验后才会发布；本页面不会创建捐赠金额或证书。')}</p><p class="fine-print">${l('Recipient and fund-flow details require verification before publication','受赠主体及资金流向核验后发布')}</p>`;
-    if (key === 'certificates') body = `<p>${l('Donation certificates appear after a donation is recorded by the account ledger.', '捐赠由账户账本记录后才会生成电子证书。')}</p>`;
     if (key === 'orders') {
       const rows = A.state.account?.orders || [];
       body = rows.length ? rows.map(order => `<article class="order-row"><span><strong>${escapes(order.side.toUpperCase())} · ${escapes(order.symbol)}</strong><br><small>${escapes(order.status)} · ${escapes(A.format(order.filled_quantity || 0))}/${escapes(A.format(order.quantity || 0))} filled</small><br><small>Limit ${escapes(A.format(order.limit_price || 0))}</small></span>${order.status === 'open' ? `<button class="button quiet" type="button" data-cancel-account-order="${escapes(order.id)}">Cancel</button>` : ''}</article>`).join('') : `<p class="muted">${l('No orders recorded yet.','暂无订单记录。')}</p>`;
-    }
-    if (key === 'ledger') {
-      const records = [
-        ...(A.state.account?.deposits || []).map(x => ({...x, kind:'Deposit'})),
-        ...(A.state.account?.withdrawals || []).map(x => ({...x, kind:'Withdrawal'})),
-        ...(A.state.account?.orders || []).map(x => ({...x, kind:'Order'}))
-      ].sort((x,y)=>new Date(y.created_at || 0)-new Date(x.created_at || 0));
-      body = records.length ? records.map(x => `<article class="order-row"><span><b>${escapes(x.kind)} · ${escapes(x.asset || x.symbol || '')}</b><br><small>${escapes(x.status || x.side || 'Recorded')} · ${escapes(A.format(x.amount ?? x.quantity ?? 0))}</small></span><small class="fine-print">${x.created_at ? escapes(new Date(x.created_at).toLocaleString()) : ''}</small></article>`).join('') : `<p class="muted">${l('No ledger entries are recorded for this account yet.','此账户目前没有已记录的账本条目。')}</p>`;
     }
     if (key === 'history') {
       const records = [
