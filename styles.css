@@ -595,10 +595,12 @@ main:has([data-view="markets"].active){padding-top:0!important}
 [data-view="trade"] .trade-lower-tabs button{padding:11px 1px 9px;border:0;border-bottom:2px solid transparent;background:transparent;color:#8fa2bd;font-size:11px}
 [data-view="trade"] .trade-lower-tabs button.active{color:#f1f6ff;border-color:#318de0}
 [data-view="trade"] .trade-lower-tabs button span{color:#63b9f4}
-[data-view="trade"] .trade-order-row,[data-view="trade"] .trade-asset-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #1b2b42;font-size:10px}
-[data-view="trade"] .trade-order-row>div{display:grid;gap:3px;min-width:0}
-[data-view="trade"] .trade-order-row small{color:#8599b4}
-[data-view="trade"] .trade-order-row button{padding:5px 9px;font-size:10px}
+[data-view="trade"] .trade-order-row,[data-view="trade"] .trade-asset-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid #1b2b42;font-size:13px}
+[data-view="trade"] .trade-order-row>div{display:grid;gap:5px;min-width:0}
+[data-view="trade"] .trade-order-row strong{font-size:14px;line-height:1.4}
+[data-view="trade"] .trade-order-row small{color:#9aacc4;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+[data-view="trade"] .trade-order-row button{padding:7px 11px;font-size:12px;white-space:nowrap}
+[data-view="trade"] .trade-order-actions{flex:0 0 auto}
 [data-view="trade"] .trade-asset-row{flex-wrap:wrap;color:#a9bad0}
 @media(max-width:700px){[data-view="trade"]{padding:8px 9px 122px}[data-view="trade"] .trade-workspace{grid-template-columns:minmax(0,1fr);gap:9px}[data-view="trade"] .trade-order-panel{order:1}[data-view="trade"] .trade-book-panel{order:2}[data-view="trade"] .trade-depth-row{height:20px;font-size:10px}[data-view="trade"] .trade-mini-chart{height:145px}}
 @media(min-width:701px) and (max-width:900px){[data-view="trade"] .trade-workspace{grid-template-columns:minmax(0,54fr) minmax(0,46fr);gap:8px}[data-view="trade"] .trade-order-panel{padding:10px}[data-view="trade"] .trade-book-panel{padding:9px 7px}}
