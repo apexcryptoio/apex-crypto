@@ -1952,7 +1952,7 @@
   if (document.body) observer.observe(document.body, {subtree:true,childList:true});
   const applySaved = () => {
     const lang = current();
-    translateDOM(lang);
+    applyLanguage(lang);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applySaved, {once:true});
   else applySaved();
