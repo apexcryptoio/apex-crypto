@@ -1884,9 +1884,13 @@
   let busy = false;
   const englishReverse = new Map();
   for (const [locale, entries] of Object.entries(dictionaries)) {
-    if (locale === 'en' || !entries || typeof entries !== 'object') continue;
-    for (const [english, translated] of Object.entries(entries)) {
-      if (typeof translated === 'string' && translated.trim() && !englishReverse.has(translated)) englishReverse.set(translated, english);
+    if (locale === 'en') continue;
+    const sources = [entries, supplementalPhrases[locale], supplemental[locale]];
+    for (const source of sources) {
+      if (!source || typeof source !== 'object') continue;
+      for (const [english, translated] of Object.entries(source)) {
+        if (typeof translated === 'string' && translated.trim() && !englishReverse.has(translated)) englishReverse.set(translated, english);
+      }
     }
   }
   function translateText(value, lang = current()) {
