@@ -1880,7 +1880,8 @@
       busy = false;
     }
   }
-  if (A?.APEX_I18N) {
+  if (A) {
+    A.APEX_I18N = A.APEX_I18N || {};
     const previousTranslate = A.APEX_I18N.translateText;
     A.APEX_I18N.translateText = (en, cn) => {
       const lang = current();
@@ -1889,19 +1890,22 @@
     };
     const previousApply = A.APEX_I18N.apply;
     A.APEX_I18N.apply = lang => {
-      previousApply?.(lang);
-      translateDOM(lang);
+      const selected = LANGS.includes(lang) ? lang : 'en';
+      try { localStorage.setItem('apex.ui.language', selected); } catch {}
+      document.documentElement.lang = selected;
+      previousApply?.(selected);
+      translateDOM(selected);
+      A.renderOrders?.(A.state?.account);
       A.updateDepositCopy?.();
       requestAnimationFrame(() => {
-        translateDOM(lang);
+        translateDOM(selected);
+        A.renderOrders?.(A.state?.account);
         A.updateDepositCopy?.();
       });
     };
     const previousT = A.APEX_I18N.t;
-    A.APEX_I18N.t = key => {
-      const lang = current();
-      return previousT?.(key) || key;
-    };
+    A.APEX_I18N.t = key => previousT?.(key) || key;
+    A.APEX_I18N.locales = LANGS.slice();
   }
   const select = document.getElementById('language-switch');
   if (select) {
