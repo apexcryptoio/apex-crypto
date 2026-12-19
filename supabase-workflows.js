@@ -56,8 +56,8 @@
     const network = A.el('deposit-network')?.value.trim().toUpperCase();
     const amount = A.el('deposit-amount')?.value.trim();
     const txHash = A.el('deposit-hash')?.value.trim() || A.el('deposit-tx-hash')?.value.trim();
-    if (!asset || !network || !amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
-      A.notify?.(text('Enter an asset, network and positive amount.', '请填写币种、网络和有效金额。'));
+    if (!asset || !network || !amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || !txHash) {
+      A.notify?.(text('Enter an asset, network, positive amount and transaction hash.', '请填写币种、网络、有效金额和链上交易哈希。'));
       return;
     }
     if (txHash && !/^(0x[a-f0-9]{64}|[a-f0-9]{64})$/i.test(txHash)) {
