@@ -46,7 +46,9 @@
       const created=order.created_at?new Date(order.created_at).toLocaleString():'';
       const cancel=status==='pending'&&order.review_status==='pending'
         ?'<button type="button" class="button quiet trade-order-cancel" data-cancel="'+escape(order.id)+'">'+statusText('Cancel order','撤销委托')+'</button>':'';
-      return '<article class="trade-order-row"><div class="trade-order-main"><strong>'+escape(order.symbol)+' · '+side+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(price,8)+' · '+kind+' · '+label+'</small><small>'+statusText('Order ID','订单编号')+': '+escape(order.id||'—')+(created?' · '+escape(created):'')+'</small></div><div class="trade-order-actions">'+cancel+'</div></article>';
+      const close=status==='filled'&&order.side==='buy'&&Number(order.filled_quantity||0)>0
+        ?'<button type="button" class="button quiet trade-position-close" data-close-position="'+escape(order.id)+'">'+statusText('Sell holding','卖出持仓')+'</button>':'';
+      return '<article class="trade-order-row"><div class="trade-order-main"><strong>'+escape(order.symbol)+' · '+side+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(price,8)+' · '+kind+' · '+label+'</small><small>'+statusText('Order ID','订单编号')+': '+escape(order.id||'—')+(created?' · '+escape(created):'')+'</small></div><div class="trade-order-actions">'+cancel+close+'</div></article>';
     };
     target.innerHTML=A.state.session?.access_token?(open.length?open.map(row).join(''):'<p class="muted">暂无当前委托。</p>'):'<p class="muted">登录后查看账户委托。</p>';
     const historyTarget=el('trade-history-list');if(historyTarget)historyTarget.innerHTML=A.state.session?.access_token?(history.length?history.map(row).join(''):'<p class="muted">暂无历史订单。</p>'):'<p class="muted">登录后查看账户审核记录。</p>';
@@ -269,7 +271,23 @@
     document.querySelectorAll('[data-trade-lower-tab]').forEach(button=>button.addEventListener('click',()=>setLowerTab(button.dataset.tradeLowerTab)));
     ['asks','bids','apex-asks','apex-bids'].forEach(id=>el(id)?.addEventListener('click',event=>{const level=event.target.closest('[data-book-price]');if(!level)return;const price=Number(level.dataset.bookPrice);if(!Number.isFinite(price)||price<=0)return;if(el('order-price'))el('order-price').value=String(price);if(level.dataset.bookSide)setSide(level.dataset.bookSide);}));
     el('orders-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-cancel]');if(button)A.cancelOrder(button.dataset.cancel);});
-    el('trade-history-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-cancel]');if(button)A.cancelOrder(button.dataset.cancel);});
+    el('trade-history-list')?.addEventListener('click',event=>{
+      const cancel=event.target.closest('[data-cancel]');if(cancel){A.cancelOrder(cancel.dataset.cancel);return;}
+      const close=event.target.closest('[data-close-position]');if(!close)return;
+      const order=(A.state.paperAccount?.orders||[]).find(item=>String(item.id)===String(close.dataset.closePosition));
+      if(!order||order.status!=='filled'||order.side!=='buy')return;
+      const [base]=String(order.symbol||'').split('/');
+      const available=balanceFor(base),quantity=Math.min(Number(order.filled_quantity||order.quantity||0),available);
+      if(!(quantity>0)){A.notify('该资产当前没有可用现货余额。');return;}
+      A.state.selected=order.symbol;A.marketReference=null;lastPricePair='';
+      updatePairSelect();setInputMode('quantity');setSide('sell');
+      if(el('trade-balance-range'))el('trade-balance-range').value='0';
+      if(el('trade-percent-value'))el('trade-percent-value').textContent='0%';
+      document.querySelectorAll('[data-order-percent]').forEach(item=>item.classList.toggle('active',Number(item.dataset.orderPercent)===0));
+      if(el('order-quantity'))el('order-quantity').value=String(Number(quantity.toFixed(8)));
+      A.updateTradeMarket?.();updateAvailable();updateSubmitLabel();
+      A.notify('已填入当前可用持仓数量，请核对价格后提交卖出委托。');
+    });
     el('trade-book-precision')?.addEventListener('change',()=>{loadDepth();});
     el('refresh-account')?.addEventListener('click',()=>A.loadAccount().catch(error=>A.notify(error.message)));
     A.renderOrders(A.state.account);A.updateTradeMarket?.();
