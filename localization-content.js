@@ -1880,39 +1880,53 @@
       busy = false;
     }
   }
-  if (A?.APEX_I18N) {
-    const previousTranslate = A.APEX_I18N.translateText;
-    A.APEX_I18N.translateText = (en, cn) => {
-      const lang = current();
-      if (lang === 'zh-CN' || lang === 'zh-TW') return cn || translateText(en, lang);
-      return translateText(en, lang) || previousTranslate?.(en, cn) || en;
-    };
-    const previousApply = A.APEX_I18N.apply;
-    A.APEX_I18N.apply = lang => {
-      previousApply?.(lang);
-      translateDOM(lang);
-      A.updateDepositCopy?.();
-      requestAnimationFrame(() => {
-        translateDOM(lang);
-        A.updateDepositCopy?.();
-      });
-    };
-    const previousT = A.APEX_I18N.t;
-    A.APEX_I18N.t = key => {
-      const lang = current();
-      return previousT?.(key) || key;
-    };
-  }
-  const select = document.getElementById('language-switch');
-  if (select) {
-    const saved = current();
-    if (select.value !== saved) select.value = saved;
-    select.addEventListener('change', () => {
-      try { localStorage.setItem('apex.ui.language', select.value); } catch {}
-      A?.APEX_I18N?.apply?.(select.value);
-      translateDOM(select.value);
+  const i18n = A ? (A.APEX_I18N ||= {}) : {};
+  const previousTranslate = i18n.translateText;
+  const previousApply = i18n.apply;
+  const previousT = i18n.t;
+  i18n.translateText = (en, cn) => {
+    const lang = current();
+    if (lang === 'zh-CN' || lang === 'zh-TW') return cn || translateText(en, lang);
+    const translated = translateText(en, lang);
+    return translated !== en ? translated : (previousTranslate?.(en, cn) || en);
+  };
+  i18n.t = key => {
+    const translated = translateText(key, current());
+    return translated !== key ? translated : (previousT?.(key) || key);
+  };
+  function syncLanguageSelectors(lang) {
+    document.querySelectorAll('#language-switch, #apex-center-language, [data-language-selector]').forEach(select => {
+      if (select instanceof HTMLSelectElement) {
+        if (Array.from(select.options).some(option => option.value === lang)) select.value = lang;
+      }
+      select.setAttribute('aria-label', translateText('Interface language', lang));
     });
   }
+  function applyLanguage(lang) {
+    const selected = LANGS.includes(lang) ? lang : 'en';
+    try { localStorage.setItem('apex.ui.language', selected); } catch {}
+    document.documentElement.lang = selected;
+    document.documentElement.dir = selected === 'ar' ? 'rtl' : 'ltr';
+    syncLanguageSelectors(selected);
+    translateDOM(selected);
+    A?.updateDepositCopy?.();
+    requestAnimationFrame(() => {
+      translateDOM(selected);
+      A?.updateDepositCopy?.();
+      syncLanguageSelectors(selected);
+    });
+    return selected;
+  }
+  i18n.apply = lang => {
+    previousApply?.(lang);
+    return applyLanguage(lang);
+  };
+  document.addEventListener('change', event => {
+    const target = event.target;
+    if (target?.matches?.('#language-switch, #apex-center-language, [data-language-selector]')) {
+      applyLanguage(target.value);
+    }
+  });
   const observer = new MutationObserver(records => {
     const lang = current();
     for (const record of records) {
