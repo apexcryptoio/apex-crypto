@@ -483,10 +483,10 @@ app.post('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   const txHashValue = req.body.tx_hash ?? req.body.txHash ?? null;
   if (required(req.body, ['asset', 'network', 'amount']).length || !validAmount(req.body.amount)) return sendError(res, 400, 'Asset, network, and a valid positive amount are required');
   const asset = String(req.body.asset).toUpperCase(), network = normalizeNetwork(req.body.network);
-  const txHash = txHashValue == null || String(txHashValue).trim() === '' ? null : String(txHashValue).trim().toLowerCase();
+  const txHash = txHashValue == null ? '' : String(txHashValue).trim().toLowerCase();
   const supportedNetworks = { USDT: ['TRC20', 'ERC20', 'BEP20'], USDC: ['ERC20', 'BEP20'], ETH: ['ERC20'], BTC: ['BTC'] };
-  const validHash = txHash === null || (['ERC20', 'BEP20'].includes(network) ? /^0x[a-f0-9]{64}$/.test(txHash) : /^[a-f0-9]{64}$/.test(txHash));
-  if (!supportedNetworks[asset]?.includes(network) || !validHash) return sendError(res, 400, 'Asset, network, or transaction hash format is invalid');
+  const validHash = ['ERC20', 'BEP20'].includes(network) ? /^0x[a-f0-9]{64}$/.test(txHash) : /^[a-f0-9]{64}$/.test(txHash);
+  if (!supportedNetworks[asset]?.includes(network) || !validHash) return sendError(res, 400, 'Asset, network, and a valid on-chain transaction hash are required');
   const { data, error } = await req.db.rpc('submit_deposit_idempotent', { p_asset: asset, p_network: network, p_amount: req.body.amount, p_tx_hash: txHash, p_idempotency_key: idempotencyKey });
   if (error) return rpcError(res, error); return res.status(201).json({ deposit: data, message: 'Deposit request submitted; status is pending review.' });
 }));
