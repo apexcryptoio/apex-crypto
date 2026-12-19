@@ -130,7 +130,19 @@
     if (key === 'charity') body = `<p>${l('Recipient and fund-flow information is published only after verification. This page does not create donation amounts or certificates.','受赠主体和资金流向经核验后才会发布；本页面不会创建捐赠金额或证书。')}</p><p class="fine-print">${l('Recipient and fund-flow details require verification before publication','受赠主体及资金流向核验后发布')}</p>`;
     if (key === 'orders') {
       const rows = A.state.account?.orders || [];
-      body = rows.length ? rows.map(order => `<article class="order-row"><span><strong>${escapes(order.side.toUpperCase())} · ${escapes(order.symbol)}</strong><br><small>${escapes(order.status)} · ${escapes(A.format(order.filled_quantity || 0))}/${escapes(A.format(order.quantity || 0))} filled</small><br><small>Limit ${escapes(A.format(order.limit_price || 0))}</small></span>${order.status === 'open' ? `<button class="button quiet" type="button" data-cancel-account-order="${escapes(order.id)}">Cancel</button>` : ''}</article>`).join('') : `<p class="muted">${l('No orders recorded yet.','暂无订单记录。')}</p>`;
+      const orderStatusLabel = status => {
+        const labels = {
+          open: ['Open','已委托'],
+          filled: ['Processed','平台内部撮合'],
+          cancelled: ['Cancelled','已取消'],
+          rejected: ['Rejected','已驳回'],
+          pending: ['Pending review','待审核']
+        };
+        const pair = labels[String(status || '').toLowerCase()] || ['Unknown','未知'];
+        return A.APEX_I18N?.translateText?.(pair[0]) || l(pair[0],pair[1]);
+      };
+      body = `<p class="fine-print">${l('Orders are recorded and matched within the APEX platform; they are not executed on an external exchange.','订单在 APEX 平台内部记录与撮合，并非外部交易所执行。')}</p>` +
+        (rows.length ? rows.map(order => `<article class="order-row"><span><strong>${escapes(order.side.toUpperCase())} · ${escapes(order.symbol)}</strong><br><small>${escapes(orderStatusLabel(order.status))} · ${escapes(A.format(order.filled_quantity || 0))}/${escapes(A.format(order.quantity || 0))} ${l('filled','已撮合')}</small><br><small>Limit ${escapes(A.format(order.limit_price || 0))}</small></span>${order.status === 'open' ? `<button class="button quiet" type="button" data-cancel-account-order="${escapes(order.id)}">${l('Cancel','取消')}</button>` : ''}</article>`).join('') : `<p class="muted">${l('No orders recorded yet.','暂无订单记录。')}</p>`);
     }
     if (key === 'history') {
       const records = [
