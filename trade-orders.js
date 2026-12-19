@@ -39,7 +39,7 @@
     const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const row=order=>{
       const status=String(order.status||'').toLowerCase();
-      const label=status==='filled'?statusText('Filled','已成交'):status==='cancelled'?statusText('Cancelled','已取消'):statusText('Pending review','待审核');
+      const label=status==='filled'?statusText('Processed','已处理'):status==='cancelled'?statusText('Cancelled','已取消'):status==='rejected'?statusText('Rejected','已拒绝'):statusText('Pending review','待审核');
       const side=order.side==='buy'?statusText('Buy','买入'):statusText('Sell','卖出');
       const kind=order.order_type==='market'?statusText('Market order','市价单'):statusText('Limit order','限价单');
       const price=order.execution_price||order.limit_price||0;
@@ -122,8 +122,6 @@
     select.value=current;
   }
   function priceText(price){const value=Number(price);if(!Number.isFinite(value)||value<=0)return '—';return fmt(value,value<0.0001?10:value<0.01?8:value<1?6:value<100?4:2);}
-  function referenceDepth(price,side){const step=Math.max(price*0.0005,price<0.01?0.000001:price<1?0.0001:0.01);return Array.from({length:7},(_,index)=>{const distance=step*(index+1),level=side==='ask'?price+distance:Math.max(price-distance,price*0.000001);const quantity=Math.max(0.0001,(price<1?250:price<100?8:0.08)*(1+index*0.35));return [level.toFixed(10),quantity.toFixed(6)];});}
-  function renderReferenceDepth(price){const asks=referenceDepth(price,'ask').reverse(),bids=referenceDepth(price,'bid');return {asks,bids};}
   function renderDepthRows(levels,side){
     if(!Array.isArray(levels)||!levels.length)return '<p class="trade-depth-empty">暂无公开盘口数据</p>';
     const rows=levels.slice(0,7),cumulative=rows.map((_,i)=>rows.slice(0,i+1).reduce((sum,item)=>sum+Number(item[1]||0),0)),max=Math.max(...cumulative,0.00000001);
@@ -133,20 +131,20 @@
     }).join('');
   }
   function updateRatio(asks,bids){
-    const sum=items=>items.slice(0,7).reduce((total,item)=>total+Number(item[1]||0),0),a=sum(asks||[]),b=sum(bids||[]),total=a+b,buy=total>0?Math.round(b/total*100):50,sell=100-buy;
-    if(el('trade-buy-ratio'))el('trade-buy-ratio').textContent='B '+buy+'%';
-    if(el('trade-sell-ratio'))el('trade-sell-ratio').textContent=sell+'% S';
-    if(el('trade-ratio-buy'))el('trade-ratio-buy').style.width=buy+'%';
+    const sum=items=>items.slice(0,7).reduce((total,item)=>total+Number(item[1]||0),0),a=sum(asks||[]),b=sum(bids||[]),total=a+b,buy=total>0?Math.round(b/total*100):null,sell=buy===null?null:100-buy;
+    if(el('trade-buy-ratio'))el('trade-buy-ratio').textContent=buy===null?'B —':'B '+buy+'%';
+    if(el('trade-sell-ratio'))el('trade-sell-ratio').textContent=sell===null?'— S':sell+'% S';
+    if(el('trade-ratio-buy'))el('trade-ratio-buy').style.width=(buy===null?50:buy)+'%';
   }
   async function loadDepth(){
     const seq=++depthSequence,pair=pairRaw(),asks=el('asks'),bids=el('bids');if(!asks||!bids)return;
     const market=selectedMarket(),reference=selectedReference(),price=Number(reference?.price??market?.price);
-    const showReference=()=>{if(seq!==depthSequence)return;if(!Number.isFinite(price)||price<=0){asks.textContent='等待最新报价';bids.textContent='等待最新报价';if(el('trade-depth-source'))el('trade-depth-source').textContent='行情更新中';return;}const book=renderReferenceDepth(price);asks.innerHTML=renderDepthRows(book.asks,'ask');bids.innerHTML=renderDepthRows(book.bids,'bid');updateRatio([],[]);if(el('trade-depth-source'))el('trade-depth-source').textContent='参考档位 · 非实时挂单';};
-    if(!/^[A-Z0-9]{5,20}$/.test(pair)||!pair.endsWith('USDT')){showReference();return;}
+    const showUnavailable=()=>{if(seq!==depthSequence)return;asks.textContent='公开盘口暂不可用';bids.textContent='公开盘口暂不可用';updateRatio([],[]);if(el('trade-depth-source'))el('trade-depth-source').textContent='等待真实公开盘口数据';};
+    if(!/^[A-Z0-9]{5,20}$/.test(pair)||!pair.endsWith('USDT')){showUnavailable();return;}
     if(el('trade-depth-source'))el('trade-depth-source').textContent='实时市场盘口';
     asks.textContent='加载中…';bids.textContent='加载中…';
     try{const response=await fetch('https://api.binance.com/api/v3/depth?symbol='+encodeURIComponent(pair)+'&limit=20',{cache:'no-store'});if(!response.ok)throw new Error('Public depth unavailable');const book=await response.json();if(seq!==depthSequence)return;if(!Array.isArray(book.asks)||!Array.isArray(book.bids)||!book.asks.length||!book.bids.length)throw new Error('Invalid public depth');asks.innerHTML=renderDepthRows(book.asks.slice(0,7).reverse(),'ask');bids.innerHTML=renderDepthRows(book.bids.slice(0,7),'bid');updateRatio(book.asks,book.bids);}
-    catch(error){showReference();}
+    catch(error){showUnavailable();}
   }
   async function loadApexBook(){
     const ask=el('apex-asks'),bid=el('apex-bids'),pair=A.state.selected;if(!ask||!bid)return;
