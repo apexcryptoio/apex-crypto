@@ -18,3 +18,21 @@ html[data-apex-admin] .admin-request-actions{flex-wrap:wrap}
 html[data-apex-admin] .admin-request-actions button{white-space:normal}
 html[data-apex-admin] .admin-note{color:#8fa7c4;font-size:11px;line-height:1.6}
 @media(max-width:760px){html[data-apex-admin] .admin-address-new textarea{grid-column:1/-1}}
+
+
+/* Admin console typography: clear hierarchy and comfortable control sizing. */
+html[data-apex-admin] body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;letter-spacing:0;font-size:14px}
+html[data-apex-admin] .admin-heading h1,
+html[data-apex-admin] .admin-section-head h2{letter-spacing:-.018em;line-height:1.35}
+html[data-apex-admin] .admin-note,
+html[data-apex-admin] .admin-footnote{font-size:12px;line-height:1.65}
+html[data-apex-admin] .admin-table th{font-size:12px}
+html[data-apex-admin] .admin-table td{font-size:13px;line-height:1.5}
+html[data-apex-admin] button,
+html[data-apex-admin] input,
+html[data-apex-admin] select,
+html[data-apex-admin] textarea{font-family:inherit;line-height:1.45}
+@media(max-width:760px){
+  html[data-apex-admin] body{font-size:14px}
+  html[data-apex-admin] .admin-table td{font-size:12px}
+}
