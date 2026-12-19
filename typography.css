@@ -1,0 +1,51 @@
+/* APEX multilingual typography system.
+   Visual-only: applies consistently whenever the interface language changes.
+   No market, balance, order, deposit, withdrawal or review logic is modified. */
+:root {
+  --apex-font-latin: Inter, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --apex-font-cjk: Inter, "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", "Hiragino Sans", Meiryo, sans-serif;
+  --apex-font-japanese: Inter, "Noto Sans JP", "Hiragino Kaku Gothic ProN",
+    "Yu Gothic", Meiryo, sans-serif;
+  --apex-font-korean: Inter, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --apex-font-thai: Inter, "Noto Sans Thai", Tahoma, sans-serif;
+  --apex-font-arabic: Inter, "Noto Sans Arabic", Tahoma, sans-serif;
+  font-family: var(--apex-font-latin);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html:lang(zh), html:lang(zh-CN), html:lang(zh-TW) { font-family: var(--apex-font-cjk); }
+html:lang(ja) { font-family: var(--apex-font-japanese); }
+html:lang(ko) { font-family: var(--apex-font-korean); }
+html:lang(th) { font-family: var(--apex-font-thai); }
+html:lang(ar) { font-family: var(--apex-font-arabic); }
+body, button, input, select, textarea {
+  font-family: inherit;
+  font-kerning: normal;
+}
+body { line-height: 1.5; }
+button, input, select, textarea { letter-spacing: 0; }
+h1, h2, h3, h4, .page-heading, .panel-heading, .brand-lockup {
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+h1 { font-weight: 720; line-height: 1.12; }
+h2 { font-weight: 680; line-height: 1.22; }
+h3 { font-weight: 650; line-height: 1.32; }
+p, label, .muted, .fine-print { line-height: 1.55; }
+input, select, textarea, table, .num, .balance-card strong,
+[data-price], [data-balance] {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+th { font-weight: 650; letter-spacing: .01em; }
+td { font-weight: 500; }
+[lang="ar"], :lang(ar) { font-feature-settings: "kern" 1, "liga" 1; }
+@media (max-width: 560px) {
+  body { line-height: 1.5; }
+  h1 { letter-spacing: -0.012em; }
+}
