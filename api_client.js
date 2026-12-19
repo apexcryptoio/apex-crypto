@@ -208,7 +208,7 @@ APEX.setAuthMode = authModeUI;
 APEX.pendingSignupEmail = (() => { try { return sessionStorage.getItem('apex.pending.signup.email') || null; } catch { return null; } })();
 APEX.sendAuthCode = async () => {
   const mode = APEX.authMode;
-  if (!['register','reset'].includes(mode)) return;
+  if (!['register','reset'].includes(mode)) { authMessage('Select Create account or Forgot password to request a verification code.'); return; }
   const email = APEX.el('auth-email').value.trim().toLowerCase();
   if (!APEX.validEmail(email)) { authMessage('Enter a valid email address first.'); APEX.el('auth-email').focus(); return; }
   const button = APEX.el('auth-send-code'); if (button?.disabled) return;
@@ -319,6 +319,25 @@ APEX.submitAuth = async () => {
     button.textContent = originalButtonText;
   }
 };
+document.addEventListener('click', async event => {
+  const codeButton = event.target?.closest?.('#auth-send-code');
+  if (codeButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (codeButton.disabled) return;
+    try { await APEX.sendAuthCode(); }
+    catch (error) {
+      console.error('Verification code button failed:', error);
+      authMessage(error?.message || 'We couldn’t send the verification code. Please try again.');
+    }
+    return;
+  }
+  const modeButton = event.target?.closest?.('[data-auth-mode]');
+  if (modeButton) {
+    event.preventDefault();
+    APEX.setAuthMode(modeButton.dataset.authMode);
+  }
+}, true);
 window.addEventListener('DOMContentLoaded', async () => {
   try {
     // One-time migration from the previous persistent store, then erase it.
@@ -332,12 +351,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault();
     try { await APEX.submitAuth(); }
     catch (error) { console.error('Authentication form failed:', error); authMessage(error?.message || 'We couldn’t complete that request. Please try again.'); }
-  });
-  document.querySelectorAll('[data-auth-mode]').forEach(tab => tab.addEventListener('click', () => APEX.setAuthMode(tab.dataset.authMode)));
-  APEX.el('auth-send-code')?.addEventListener('click', async event => {
-    event.preventDefault();
-    try { await APEX.sendAuthCode(); }
-    catch (error) { console.error('Verification code button failed:', error); authMessage(error?.message || 'We couldn’t send the verification code. Please try again.'); }
   });
   APEX.el('auth-forgot')?.addEventListener('click', () => APEX.setAuthMode('reset'));
   APEX.el('auth-code')?.addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 8); });
