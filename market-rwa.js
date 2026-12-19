@@ -289,8 +289,8 @@
     const hasPrice = Number.isFinite(Number(market.price)) && Number(market.price) > 0;
     const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
-      ? `24H 成交额 ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
-      : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? A.APEX_I18N?.translateText?.('Spot trading · live market data', '现货交易 · 实时行情') || 'Spot trading · live market data' : 'Public market reference')}`;
+      ? `24H volume ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
+      : `24H volume ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? A.APEX_I18N?.translateText?.('Spot trading · live market data', '现货交易 · 实时行情') || 'Spot trading · live market data' : 'Public market reference')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
       ? `<span class="market-change ${change < 0 ? 'down' : change > 0 ? 'up' : ''}" aria-label="24-hour change ${change.toFixed(2)} percent">${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%</span>`
@@ -329,9 +329,9 @@
     document.querySelectorAll('[data-market-filter]').forEach(button => button.classList.toggle('active', button.dataset.marketFilter === sortMode));
     let favoritesNote = document.getElementById('market-favorites-note');
     if (type === 'favorites') {
-      if (!favoritesNote) A.el('market-list')?.closest('.panel')?.querySelector('.table-scroll')?.insertAdjacentHTML('beforebegin','<p id="market-favorites-note" class="market-favorites-note">★ 当前为默认热门自选，点击星标可自定义收藏</p>');
+      if (!favoritesNote) A.el('market-list')?.closest('.panel')?.querySelector('.table-scroll')?.insertAdjacentHTML('beforebegin','<p id="market-favorites-note" class="market-favorites-note">★ Default popular favorites · tap the star to customize</p>');
       favoritesNote = document.getElementById('market-favorites-note');
-      if (favoritesNote) favoritesNote.textContent = favoritesAreDefault ? '★ 当前为默认热门自选，点击星标可自定义收藏' : '★ Your selected favorites · tap ☆ on any market to add it';
+      if (favoritesNote) favoritesNote.textContent = favoritesAreDefault ? '★ Default popular favorites · tap the star to customize' : '★ Your selected favorites · tap ☆ on any market to add it';
     } else favoritesNote?.remove();
     const emptyMessage = type === 'favorites'
       ? 'Your Favorites list is empty. Tap ☆ beside any market to add it here.'
