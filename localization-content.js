@@ -1721,7 +1721,7 @@
       "Buy":"Buy","Sell":"Sell","Market order":"Market order","Limit order":"Limit order","Cancel order":"Cancel order","Sell holding":"Sell holding","Order ID":"Order ID",
 
       "By quantity": "By quantity", "By USDT amount": "By USDT amount", "Order amount": "Order amount",
-      "Pending review":"Pending review","Open":"Open","Filled":"Filled","Cancelled":"Cancelled","Credited":"Credited","Rejected":"Rejected",
+      "Pending review":"Pending review","Open":"Open","Filled":"Matched internally","Cancelled":"Cancelled","Credited":"Credited","Rejected":"Rejected",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Orders are reviewed and recorded in the platform account; they are not executed on an external exchange.",
       "申请流程说明": "Application details",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "After submission, the corresponding USDT is reserved under platform account rules. The result appears in your application history. This application does not grant ownership of or custody rights to external securities; refer to formal product documents.",
@@ -1742,7 +1742,7 @@
       "Buy":"买入","Sell":"卖出","Market order":"市价单","Limit order":"限价单","Cancel order":"撤销委托","Sell holding":"卖出持仓","Order ID":"订单编号",
 
       "By quantity": "按数量", "By USDT amount": "按金额", "Order amount": "委托金额",
-      "Pending review":"待审核","Open":"已委托","Filled":"已成交","Cancelled":"已取消","Credited":"已到账","Rejected":"已驳回",
+      "Pending review":"待审核","Open":"已委托","Filled":"平台内部撮合","Cancelled":"已取消","Credited":"已到账","Rejected":"已驳回",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "订单由平台账户审核并记账，非外部交易所成交。",
       "申请流程说明": "申请流程说明",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。",
@@ -1763,7 +1763,7 @@
       "Buy":"買入","Sell":"賣出","Market order":"市價單","Limit order":"限價單","Cancel order":"撤銷委託","Sell holding":"賣出持倉","Order ID":"訂單編號",
 
       "By quantity": "按數量", "By USDT amount": "按金額", "Order amount": "委託金額",
-      "Pending review":"待審核","Open":"已委託","Filled":"已成交","Cancelled":"已取消","Credited":"已入帳","Rejected":"已駁回",
+      "Pending review":"待審核","Open":"已委託","Filled":"平台內部撮合","Cancelled":"已取消","Credited":"已入帳","Rejected":"已駁回",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "訂單由平台帳戶審核並記錄，非外部交易所成交。",
       "申请流程说明": "申請流程說明",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "提交申請後，相應 USDT 將依平台帳戶規則凍結；處理結果會顯示在申請記錄中。此申請不代表取得外部證券所有權或證券託管權益，相關產品安排以正式文件為準。",
@@ -1782,7 +1782,7 @@
     },
     ja: {
       "By quantity": "数量指定", "By USDT amount": "金額指定", "Order amount": "注文金額",
-      "Pending review":"審査待ち","Open":"注文中","Filled":"約定済み","Cancelled":"キャンセル済み","Credited":"入金済み","Rejected":"却下",
+      "Pending review":"審査待ち","Open":"注文中","Filled":"プラットフォーム内でマッチング","Cancelled":"キャンセル済み","Credited":"入金済み","Rejected":"却下",
       "Market depth & order details": "市場の厚みと注文詳細",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "注文は口座確認・決済フローに進み、処理完了後に保有残高が更新されます。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "対応口座間の振替はプラットフォーム台帳に記録され、手数料は無料です。",
@@ -1790,7 +1790,7 @@
     },
     ko: {
       "By quantity": "수량 기준", "By USDT amount": "금액 기준", "Order amount": "주문 금액",
-      "Pending review":"심사 대기","Open":"주문 접수","Filled":"체결 완료","Cancelled":"취소됨","Credited":"입금 완료","Rejected":"거부됨",
+      "Pending review":"심사 대기","Open":"주문 접수","Filled":"플랫폼 내부 매칭","Cancelled":"취소됨","Credited":"입금 완료","Rejected":"거부됨",
       "Market depth & order details": "시장 심도 및 주문 내역",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "주문은 계정 검토 및 정산 절차로 진행되며, 처리가 완료되면 계정 보유 내역이 업데이트됩니다.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "지원 계정 간 이체는 플랫폼 원장에 기록되며 수수료는 없습니다.",
@@ -1798,7 +1798,7 @@
     },
     vi: {
       "By quantity": "Theo số lượng", "By USDT amount": "Theo số tiền", "Order amount": "Số tiền đặt lệnh",
-      "Pending review":"Chờ xét duyệt","Open":"Đã đặt lệnh","Filled":"Đã khớp","Cancelled":"Đã hủy","Credited":"Đã ghi có","Rejected":"Bị từ chối",
+      "Pending review":"Chờ xét duyệt","Open":"Đã đặt lệnh","Filled":"Khớp lệnh nội bộ","Cancelled":"Đã hủy","Credited":"Đã ghi có","Rejected":"Bị từ chối",
       "Market depth & order details": "Độ sâu thị trường và chi tiết lệnh",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Lệnh sẽ đi qua quy trình rà soát và quyết toán tài khoản; vị thế được cập nhật sau khi xử lý hoàn tất.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Chuyển giữa các tài khoản được hỗ trợ sẽ được ghi vào sổ cái nền tảng, không tính phí.",
@@ -1806,7 +1806,7 @@
     },
     th: {
       "By quantity": "ตามจำนวน", "By USDT amount": "ตามจำนวนเงิน", "Order amount": "มูลค่าคำสั่ง",
-      "Pending review":"รอตรวจสอบ","Open":"ส่งคำสั่งแล้ว","Filled":"จับคู่แล้ว","Cancelled":"ยกเลิกแล้ว","Credited":"เข้าบัญชีแล้ว","Rejected":"ถูกปฏิเสธ",
+      "Pending review":"รอตรวจสอบ","Open":"ส่งคำสั่งแล้ว","Filled":"จับคู่ภายในแพลตฟอร์ม","Cancelled":"ยกเลิกแล้ว","Credited":"เข้าบัญชีแล้ว","Rejected":"ถูกปฏิเสธ",
       "Market depth & order details": "ความลึกตลาดและรายละเอียดคำสั่ง",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "คำสั่งจะเข้าสู่ขั้นตอนตรวจสอบและชำระบัญชีของบัญชี โดยยอดถือครองจะอัปเดตเมื่อดำเนินการเสร็จสิ้น",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "การโอนระหว่างบัญชีที่รองรับจะบันทึกในบัญชีแยกประเภทของแพลตฟอร์มโดยไม่มีค่าธรรมเนียม",
@@ -1814,7 +1814,7 @@
     },
     id: {
       "By quantity": "Berdasarkan jumlah", "By USDT amount": "Berdasarkan nominal", "Order amount": "Nilai pesanan",
-      "Pending review":"Menunggu peninjauan","Open":"Telah ditempatkan","Filled":"Tereksekusi","Cancelled":"Dibatalkan","Credited":"Telah dikreditkan","Rejected":"Ditolak",
+      "Pending review":"Menunggu peninjauan","Open":"Telah ditempatkan","Filled":"Dicocokkan secara internal","Cancelled":"Dibatalkan","Credited":"Telah dikreditkan","Rejected":"Ditolak",
       "Market depth & order details": "Kedalaman pasar & detail pesanan",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Pesanan akan melalui proses peninjauan dan penyelesaian akun; posisi akun diperbarui setelah pemrosesan selesai.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfer antar akun yang didukung dicatat dalam buku besar platform tanpa biaya.",
@@ -1822,7 +1822,7 @@
     },
     es: {
       "By quantity": "Por cantidad", "By USDT amount": "Por importe", "Order amount": "Importe de la orden",
-      "Pending review":"Pendiente de revisión","Open":"Orden abierta","Filled":"Ejecutada","Cancelled":"Cancelada","Credited":"Acreditado","Rejected":"Rechazada",
+      "Pending review":"Pendiente de revisión","Open":"Orden abierta","Filled":"Emparejada internamente","Cancelled":"Cancelada","Credited":"Acreditado","Rejected":"Rechazada",
       "Market depth & order details": "Profundidad de mercado y detalles de órdenes",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Las órdenes pasan por un proceso de revisión y liquidación de cuenta; las posiciones se actualizan al finalizar el procesamiento.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Las transferencias entre cuentas admitidas se registran en el libro mayor de la plataforma sin comisiones.",
@@ -1830,7 +1830,7 @@
     },
     ru: {
       "By quantity": "По количеству", "By USDT amount": "По сумме", "Order amount": "Сумма ордера",
-      "Pending review":"На проверке","Open":"Выставлен","Filled":"Исполнен","Cancelled":"Отменён","Credited":"Зачислено","Rejected":"Отклонено",
+      "Pending review":"На проверке","Open":"Выставлен","Filled":"Сопоставлено внутри платформы","Cancelled":"Отменён","Credited":"Зачислено","Rejected":"Отклонено",
       "Market depth & order details": "Глубина рынка и сведения о заявках",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Заявки проходят проверку и расчет по счету; позиции обновляются после завершения обработки.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Переводы между поддерживаемыми счетами отражаются во внутреннем реестре платформы без комиссии.",
@@ -1838,7 +1838,7 @@
     },
     ar: {
       "By quantity": "حسب الكمية", "By USDT amount": "حسب المبلغ", "Order amount": "مبلغ الطلب",
-      "Pending review":"قيد المراجعة","Open":"تم تقديم الأمر","Filled":"تم التنفيذ","Cancelled":"أُلغي","Credited":"تم الإيداع","Rejected":"مرفوض",
+      "Pending review":"قيد المراجعة","Open":"تم تقديم الأمر","Filled":"تمت المطابقة داخليًا","Cancelled":"أُلغي","Credited":"تم الإيداع","Rejected":"مرفوض",
       "Market depth & order details": "عمق السوق وتفاصيل الأوامر",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "تمر الأوامر بإجراءات مراجعة الحساب والتسوية، ويتم تحديث المراكز بعد اكتمال المعالجة.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "تُسجل التحويلات بين الحسابات المدعومة في دفتر المنصة دون رسوم.",
