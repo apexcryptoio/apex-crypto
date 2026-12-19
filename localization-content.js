@@ -1588,6 +1588,8 @@
   }
   const supplemental = {
     ja: {
+      "Buy":"買い","Sell":"売り","Market order":"成行注文","Limit order":"指値注文","Cancel order":"注文を取消","Sell holding":"保有資産を売却","Order ID":"注文ID",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "注文はプラットフォーム口座で審査・記録され、外部取引所では執行されません。",
       "申请流程说明": "申請手続き",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "申請後、該当するUSDTはプラットフォーム口座規則に基づき保留されます。結果は申請履歴に表示されます。この申請によって外部証券の所有権や保管権が付与されるものではありません。正式な商品資料をご確認ください。",
@@ -1602,6 +1604,8 @@
       'Guest':'ゲスト','Sign in':'ログイン','Create account':'アカウント作成','PERSONAL CENTER':'マイページ','Sign in to view account':'ログインしてアカウントを表示','Account ID':'アカウントID','VIP 0':'VIP 0','Current membership tier':'現在の会員ランク','VIP BENEFITS':'VIP特典','Available USDT':'利用可能なUSDT','Orders':'注文','Deposits':'入金','Withdrawals':'出金','All 21 Account Services':'21種類のアカウントサービス','Language':'言語','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'マイページ','Choose a JPG, PNG or WebP image.':'JPG、PNG、WebP画像を選択してください。','Image must be 3 MB or smaller.':'画像は3MB以下にしてください。','Profile photo updated.':'プロフィール写真を更新しました。','Avatar upload failed.':'アバターのアップロードに失敗しました。','Email verified':'メール認証済み','UID copied':'UIDをコピーしました'
     },
     ko: {
+      "Buy":"매수","Sell":"매도","Market order":"시장가 주문","Limit order":"지정가 주문","Cancel order":"주문 취소","Sell holding":"보유 자산 매도","Order ID":"주문 ID",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "주문은 플랫폼 계정에서 심사·기록되며 외부 거래소에서 체결되지 않습니다.",
       "申请流程说明": "신청 절차",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "신청 후 해당 USDT는 플랫폼 계정 규칙에 따라 보류됩니다. 처리 결과는 신청 내역에 표시됩니다. 이 신청은 외부 증권의 소유권이나 수탁 권리를 부여하지 않습니다. 공식 상품 문서를 확인해 주세요.",
@@ -1616,6 +1620,8 @@
       'Guest':'게스트','Sign in':'로그인','Create account':'계정 만들기','PERSONAL CENTER':'개인 센터','Sign in to view account':'로그인하여 계정 보기','Account ID':'계정 ID','VIP 0':'VIP 0','Current membership tier':'현재 멤버십 등급','VIP BENEFITS':'VIP 혜택','Available USDT':'사용 가능 USDT','Orders':'주문','Deposits':'입금','Withdrawals':'출금','All 21 Account Services':'전체 21개 계정 서비스','Language':'언어','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'개인 센터','Choose a JPG, PNG or WebP image.':'JPG, PNG 또는 WebP 이미지를 선택하세요.','Image must be 3 MB or smaller.':'이미지는 3MB 이하여야 합니다.','Profile photo updated.':'프로필 사진이 업데이트되었습니다.','Avatar upload failed.':'아바타 업로드에 실패했습니다.','Email verified':'이메일 인증 완료','UID copied':'UID가 복사되었습니다'
     },
     vi: {
+      "Buy":"Mua","Sell":"Bán","Market order":"Lệnh thị trường","Limit order":"Lệnh giới hạn","Cancel order":"Hủy lệnh","Sell holding":"Bán tài sản đang giữ","Order ID":"Mã lệnh",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Lệnh được xét duyệt và ghi nhận trong tài khoản nền tảng, không khớp lệnh trên sàn bên ngoài.",
       "申请流程说明": "Thông tin đăng ký",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "Sau khi gửi, số USDT tương ứng sẽ được giữ theo quy tắc tài khoản của nền tảng. Kết quả hiển thị trong lịch sử đăng ký. Đơn đăng ký này không cấp quyền sở hữu hoặc lưu ký chứng khoán bên ngoài; vui lòng xem tài liệu sản phẩm chính thức.",
@@ -1630,6 +1636,8 @@
       'Guest':'Khách','Sign in':'Đăng nhập','Create account':'Tạo tài khoản','PERSONAL CENTER':'TRUNG TÂM CÁ NHÂN','Sign in to view account':'Đăng nhập để xem tài khoản','Account ID':'ID tài khoản','VIP 0':'VIP 0','Current membership tier':'Cấp thành viên hiện tại','VIP BENEFITS':'ĐẶC QUYỀN VIP','Available USDT':'USDT khả dụng','Orders':'Lệnh','Deposits':'Nạp tiền','Withdrawals':'Rút tiền','All 21 Account Services':'Toàn bộ 21 dịch vụ tài khoản','Language':'Ngôn ngữ','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Trung tâm cá nhân','Choose a JPG, PNG or WebP image.':'Chọn ảnh JPG, PNG hoặc WebP.','Image must be 3 MB or smaller.':'Ảnh phải có dung lượng tối đa 3 MB.','Profile photo updated.':'Đã cập nhật ảnh hồ sơ.','Avatar upload failed.':'Tải ảnh đại diện thất bại.','Email verified':'Email đã xác minh','UID copied':'Đã sao chép UID'
     },
     th: {
+      "Buy":"ซื้อ","Sell":"ขาย","Market order":"คำสั่งตลาด","Limit order":"คำสั่งจำกัดราคา","Cancel order":"ยกเลิกคำสั่ง","Sell holding":"ขายสินทรัพย์ที่ถืออยู่","Order ID":"รหัสคำสั่ง",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "คำสั่งจะได้รับการตรวจสอบและบันทึกในบัญชีแพลตฟอร์ม ไม่ได้จับคู่บนตลาดภายนอก",
       "申请流程说明": "รายละเอียดการสมัคร",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "หลังส่งคำขอ USDT ที่เกี่ยวข้องจะถูกกันวงเงินตามกฎบัญชีของแพลตฟอร์ม ผลการดำเนินการจะแสดงในประวัติคำขอ คำขอนี้ไม่ได้ให้สิทธิ์ความเป็นเจ้าของหรือการรับฝากหลักทรัพย์ภายนอก โปรดดูเอกสารผลิตภัณฑ์อย่างเป็นทางการ",
@@ -1644,6 +1652,8 @@
       'Guest':'ผู้เยี่ยมชม','Sign in':'เข้าสู่ระบบ','Create account':'สร้างบัญชี','PERSONAL CENTER':'ศูนย์บัญชีส่วนตัว','Sign in to view account':'เข้าสู่ระบบเพื่อดูบัญชี','Account ID':'รหัสบัญชี','VIP 0':'VIP 0','Current membership tier':'ระดับสมาชิกปัจจุบัน','VIP BENEFITS':'สิทธิประโยชน์ VIP','Available USDT':'USDT ที่ใช้ได้','Orders':'คำสั่ง','Deposits':'ฝากเงิน','Withdrawals':'ถอนเงิน','All 21 Account Services':'บริการบัญชีทั้งหมด 21 รายการ','Language':'ภาษา','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'ศูนย์ส่วนตัว','Choose a JPG, PNG or WebP image.':'เลือกภาพ JPG, PNG หรือ WebP','Image must be 3 MB or smaller.':'รูปภาพต้องมีขนาดไม่เกิน 3 MB','Profile photo updated.':'อัปเดตรูปโปรไฟล์แล้ว','Avatar upload failed.':'อัปโหลดรูปโปรไฟล์ไม่สำเร็จ','Email verified':'ยืนยันอีเมลแล้ว','UID copied':'คัดลอก UID แล้ว'
     },
     id: {
+      "Buy":"Beli","Sell":"Jual","Market order":"Order pasar","Limit order":"Order limit","Cancel order":"Batalkan order","Sell holding":"Jual aset yang dimiliki","Order ID":"ID order",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Pesanan ditinjau dan dicatat pada akun platform, bukan dieksekusi di bursa eksternal.",
       "申请流程说明": "Rincian pengajuan",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "Setelah dikirim, USDT terkait akan ditahan sesuai aturan akun platform. Hasilnya ditampilkan dalam riwayat pengajuan. Pengajuan ini tidak memberikan hak kepemilikan atau kustodian atas sekuritas eksternal; lihat dokumen produk resmi.",
@@ -1658,6 +1668,8 @@
       'Guest':'Tamu','Sign in':'Masuk','Create account':'Buat akun','PERSONAL CENTER':'PUSAT AKUN','Sign in to view account':'Masuk untuk melihat akun','Account ID':'ID akun','VIP 0':'VIP 0','Current membership tier':'Tingkat keanggotaan saat ini','VIP BENEFITS':'MANFAAT VIP','Available USDT':'USDT tersedia','Orders':'Pesanan','Deposits':'Deposit','Withdrawals':'Penarikan','All 21 Account Services':'Semua 21 layanan akun','Language':'Bahasa','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Pusat akun','Choose a JPG, PNG or WebP image.':'Pilih gambar JPG, PNG, atau WebP.','Image must be 3 MB or smaller.':'Ukuran gambar maksimal 3 MB.','Profile photo updated.':'Foto profil diperbarui.','Avatar upload failed.':'Gagal mengunggah avatar.','Email verified':'Email terverifikasi','UID copied':'UID disalin'
     },
     es: {
+      "Buy":"Comprar","Sell":"Vender","Market order":"Orden de mercado","Limit order":"Orden límite","Cancel order":"Cancelar orden","Sell holding":"Vender activos en cartera","Order ID":"ID de orden",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Las órdenes se revisan y registran en la cuenta de la plataforma; no se ejecutan en una bolsa externa.",
       "申请流程说明": "Detalles de la solicitud",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "Tras el envío, el USDT correspondiente quedará reservado según las reglas de la cuenta de la plataforma. El resultado aparecerá en el historial de solicitudes. Esta solicitud no otorga propiedad ni custodia de valores externos; consulta la documentación oficial del producto.",
@@ -1672,6 +1684,8 @@
       'Guest':'Invitado','Sign in':'Iniciar sesión','Create account':'Crear cuenta','PERSONAL CENTER':'CENTRO PERSONAL','Sign in to view account':'Inicia sesión para ver tu cuenta','Account ID':'ID de cuenta','VIP 0':'VIP 0','Current membership tier':'Nivel de membresía actual','VIP BENEFITS':'VENTAJAS VIP','Available USDT':'USDT disponible','Orders':'Órdenes','Deposits':'Depósitos','Withdrawals':'Retiros','All 21 Account Services':'Los 21 servicios de cuenta','Language':'Idioma','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Centro personal','Choose a JPG, PNG or WebP image.':'Elige una imagen JPG, PNG o WebP.','Image must be 3 MB or smaller.':'La imagen debe pesar 3 MB o menos.','Profile photo updated.':'Foto de perfil actualizada.','Avatar upload failed.':'No se pudo cargar el avatar.','Email verified':'Correo verificado','UID copied':'UID copiado'
     },
     ru: {
+      "Buy":"Купить","Sell":"Продать","Market order":"Рыночный ордер","Limit order":"Лимитный ордер","Cancel order":"Отменить ордер","Sell holding":"Продать активы","Order ID":"ID ордера",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Заявки проверяются и учитываются на платформе, а не исполняются на внешней бирже.",
       "申请流程说明": "Сведения о заявке",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "После отправки соответствующая сумма USDT резервируется по правилам счета платформы. Результат отображается в истории заявок. Заявка не предоставляет право собственности или хранения внешних ценных бумаг; ознакомьтесь с официальными документами продукта.",
@@ -1686,6 +1700,8 @@
       'Guest':'Гость','Sign in':'Войти','Create account':'Создать аккаунт','PERSONAL CENTER':'ЛИЧНЫЙ КАБИНЕТ','Sign in to view account':'Войдите, чтобы просмотреть аккаунт','Account ID':'ID аккаунта','VIP 0':'VIP 0','Current membership tier':'Текущий уровень участника','VIP BENEFITS':'ПРЕИМУЩЕСТВА VIP','Available USDT':'Доступно USDT','Orders':'Ордера','Deposits':'Депозиты','Withdrawals':'Выводы','All 21 Account Services':'Все 21 сервис аккаунта','Language':'Язык','APEX Digital · v2.6.0':'APEX Digital · v2.6.0','Personal center':'Личный кабинет','Choose a JPG, PNG or WebP image.':'Выберите изображение JPG, PNG или WebP.','Image must be 3 MB or smaller.':'Размер изображения не должен превышать 3 МБ.','Profile photo updated.':'Фото профиля обновлено.','Avatar upload failed.':'Не удалось загрузить аватар.','Email verified':'Электронная почта подтверждена','UID copied':'UID скопирован'
     },
     ar: {
+      "Buy":"شراء","Sell":"بيع","Market order":"أمر سوق","Limit order":"أمر محدد","Cancel order":"إلغاء الأمر","Sell holding":"بيع الأصول المملوكة","Order ID":"معرّف الأمر",
+
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "تُراجع الأوامر وتُسجل في حساب المنصة، ولا تُنفذ في بورصة خارجية.",
       "申请流程说明": "تفاصيل الطلب",
       "提交申请后，相应 USDT 将按平台账户规则冻结；处理结果会显示在申请记录中。此申请不代表取得外部证券所有权或证券托管权益，相关产品安排以正式文件为准。": "بعد الإرسال، يتم حجز مبلغ USDT المعني وفق قواعد حساب المنصة. تظهر النتيجة في سجل الطلبات. لا يمنح هذا الطلب ملكية أو حقوق حفظ للأوراق المالية الخارجية؛ يرجى الرجوع إلى مستندات المنتج الرسمية.",
@@ -1702,6 +1718,8 @@
   };
   const supplementalPhrases = {
     en: {
+      "Buy":"Buy","Sell":"Sell","Market order":"Market order","Limit order":"Limit order","Cancel order":"Cancel order","Sell holding":"Sell holding","Order ID":"Order ID",
+
       "By quantity": "By quantity", "By USDT amount": "By USDT amount", "Order amount": "Order amount",
       "Pending review":"Pending review","Open":"Open","Filled":"Filled","Cancelled":"Cancelled","Credited":"Credited","Rejected":"Rejected",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "Orders are reviewed and recorded in the platform account; they are not executed on an external exchange.",
@@ -1721,6 +1739,8 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
     },
     'zh-CN': {
+      "Buy":"买入","Sell":"卖出","Market order":"市价单","Limit order":"限价单","Cancel order":"撤销委托","Sell holding":"卖出持仓","Order ID":"订单编号",
+
       "By quantity": "按数量", "By USDT amount": "按金额", "Order amount": "委托金额",
       "Pending review":"待审核","Open":"已委托","Filled":"已成交","Cancelled":"已取消","Credited":"已到账","Rejected":"已驳回",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "订单由平台账户审核并记账，非外部交易所成交。",
@@ -1740,6 +1760,8 @@
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
     },
     'zh-TW': {
+      "Buy":"買入","Sell":"賣出","Market order":"市價單","Limit order":"限價單","Cancel order":"撤銷委託","Sell holding":"賣出持倉","Order ID":"訂單編號",
+
       "By quantity": "按數量", "By USDT amount": "按金額", "Order amount": "委託金額",
       "Pending review":"待審核","Open":"已委託","Filled":"已成交","Cancelled":"已取消","Credited":"已入帳","Rejected":"已駁回",
       "订单将按平台账户服务规则处理；提交不代表已在外部交易所成交。": "訂單由平台帳戶審核並記錄，非外部交易所成交。",
