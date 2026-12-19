@@ -76,7 +76,7 @@
   function renderAssets(account){
     const target=el('trade-assets-list');if(!target)return;
     const rows=(account?.balances||[]).filter(item=>item.wallet==='spot');
-    target.innerHTML=A.state.session?.access_token?(rows.length?rows.map(item=>'<div class="trade-asset-row"><strong>'+String(item.asset||'')+'</strong><span>可用资产 '+fmt(item.available,2)+'</span><span>冻结 '+fmt(item.locked||0,2)+'</span><span>现货账户</span></div>').join(''):'<p class="muted">'+tr('No asset records yet.','暂无资产记录。')+'</p>'):'<p class="muted">'+tr('Sign in to view assets.',tr('Sign in to view assets.','登录后查看资产。'))+'</p>';
+    target.innerHTML=A.state.session?.access_token?(rows.length?rows.map(item=>'<div class="trade-asset-row"><strong>'+esc(item.asset)+'</strong><span>'+tr('Available','可用')+' '+fmt(item.available,2)+'</span><span>'+tr('Locked','冻结')+' '+fmt(item.locked||0,2)+'</span><span>'+tr('Spot account','现货账户')+'</span></div>').join(''):'<p class="muted">'+tr('No asset records yet.','暂无资产记录。')+'</p>'):'<p class="muted">'+tr('Sign in to view assets.','登录后查看资产。')+'</p>';
   }
   function setLowerTab(tab){
     document.querySelectorAll('[data-trade-lower-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tradeLowerTab===tab));
@@ -88,7 +88,7 @@
   }
   function updateSubmitLabel(){
     const button=el('place-order');if(!button)return;
-    button.textContent=(A.state.session?.access_token?'':'登录后')+(activeSide==='buy'?'买入 ':'卖出 ')+pairBase();
+    button.textContent=(A.state.session?.access_token?'':tr('Sign in to ','请先登录'))+(activeSide==='buy'?tr('Buy ','买入 '):tr('Sell ','卖出 '))+pairBase();
     button.disabled=!canOrder();
     document.querySelectorAll('[data-trade-side]').forEach(item=>item.disabled=!canOrder());
   }
@@ -109,7 +109,7 @@
     const amount=Number(el('order-quote-amount')?.value||0);
     const node=el('trade-amount-estimate');if(!node)return;
     node.hidden=inputMode!=='quote';
-    node.textContent=price>0&&amount>0?orderModeCopy()[3]+fmt(amount/price,8)+' '+pairBase():(document.documentElement.lang.startsWith('zh')?'请输入 USDT 金额并确认有效参考价格。':'Enter a USDT amount and confirm a valid reference price.');
+    node.textContent=price>0&&amount>0?orderModeCopy()[3]+fmt(amount/price,8)+' '+pairBase():(document.documentElement.lang.startsWith('zh')?tr('Enter a USDT amount and confirm a valid reference price.','请输入 USDT 金额并确认有效参考价格。'):'Enter a USDT amount and confirm a valid reference price.');
   }
   function setInputMode(mode){
     const next=mode==='quote'?'quote':'quantity';
@@ -203,7 +203,7 @@
         candles+='<rect x="'+(cx-bodyWidth/2).toFixed(2)+'" y="'+yo.toFixed(2)+'" width="'+bodyWidth.toFixed(2)+'" height="'+Math.max(1,yc-yo).toFixed(2)+'" fill="'+color+'" rx="0.5"/>';
       });
       const grid='<path d="M12 52H590 M12 92H590 M12 132H590" stroke="rgba(140,165,195,.14)" stroke-width="1"/>';
-      target.innerHTML='<svg viewBox="0 0 600 190" preserveAspectRatio="none" aria-label="K线与 MA5 MA10 MA30">'+grid+candles+
+      target.innerHTML='<svg viewBox="0 0 600 190" preserveAspectRatio="none" aria-label="Candlestick chart with MA5, MA10 and MA30">'+grid+candles+
         '<path d="'+svgPath(movingAverage(data,5),x,y)+'" fill="none" stroke="#f5c451" stroke-width="1.5"/>'+
         '<path d="'+svgPath(movingAverage(data,10),x,y)+'" fill="none" stroke="#5db8ff" stroke-width="1.5"/>'+
         '<path d="'+svgPath(movingAverage(data,30),x,y)+'" fill="none" stroke="#c39bff" stroke-width="1.5"/></svg>';
