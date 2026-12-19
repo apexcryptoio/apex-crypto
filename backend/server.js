@@ -370,6 +370,13 @@ app.post('/api/paper/orders', requireAuth, asyncRoute(async (req,res) => {
   if(error)return rpcError(res,error);
   return res.status(201).json({mode:'account',order:data,quoteSource,message:'Order submitted; the reserved amount is held in your Spot account pending account processing. This does not represent execution on an external exchange.'});
 }));
+app.delete('/api/paper/orders/:id', requireAuth, asyncRoute(async (req,res) => {
+  const orderId=String(req.params.id||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId))return sendError(res,400,'Invalid order id');
+  const {data,error}=await req.db.rpc('cancel_paper_order',{p_order_id:orderId});
+  if(error)return rpcError(res,error);
+  return res.json({mode:'account',order:data,message:'Pending order cancelled and reserved balance released.'});
+}));
 app.post('/api/paper/transfer', requireAuth, asyncRoute(async (req,res) => {
   const asset=String(req.body?.asset||'').trim().toUpperCase(),fromWallet=String(req.body?.fromWallet||''),toWallet=String(req.body?.toWallet||''),amount=String(req.body?.amount??'');
   if(!/^[A-Z0-9]{2,12}$/.test(asset)||!['spot','perpetual','earn'].includes(fromWallet)||!['spot','perpetual','earn'].includes(toWallet)||fromWallet===toWallet||!validAmount(amount))return sendError(res,400,'Invalid account transfer');
