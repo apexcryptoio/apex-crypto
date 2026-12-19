@@ -1736,6 +1736,9 @@
       "Market depth & order details": "Market depth & order details",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Orders enter the account review and settlement workflow. Account positions update after processing is complete.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfers between supported accounts are recorded in the platform ledger with zero fees.",
+      "On-chain transaction hash": "On-chain transaction hash",
+      "Paste the transaction hash": "Paste the transaction hash",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place."
     },
     'zh-CN': {
@@ -1757,6 +1760,9 @@
       "Market depth & order details": "市场深度与委托明细",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "订单将进入账户审核与结算流程；处理完成后同步更新账户持仓。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支持账户间划转，相关变动记录于平台账本，0 手续费。",
+      "On-chain transaction hash": "链上交易哈希",
+      "Paste the transaction hash": "粘贴交易哈希",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "必须填写链上交易哈希。提交哈希不代表已到账；APEX 会独立核验币种、网络、金额、收款地址和确认状态后再入账。",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精选美股、ETF、贵金属及主流数字资产的市场动态。"
     },
     'zh-TW': {
@@ -1778,6 +1784,9 @@
       "Market depth & order details": "市場深度與委託明細",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "訂單將進入帳戶審核與結算流程；處理完成後同步更新帳戶持倉。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "支援帳戶間劃轉，相關變動記錄於平台帳本，0 手續費。",
+      "On-chain transaction hash": "鏈上交易哈希",
+      "Paste the transaction hash": "貼上交易哈希",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "必須填寫鏈上交易哈希。提交哈希不代表已到帳；APEX 會獨立核驗幣種、網絡、金額、收款地址及確認狀態後才入帳。",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "一站式查看精選美股、ETF、貴金屬及主流數位資產的市場動態。"
     },
     ja: {
@@ -1786,6 +1795,9 @@
       "Market depth & order details": "市場の厚みと注文詳細",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "注文は口座確認・決済フローに進み、処理完了後に保有残高が更新されます。",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "対応口座間の振替はプラットフォーム台帳に記録され、手数料は無料です。",
+      "On-chain transaction hash": "オンチェーン取引ハッシュ",
+      "Paste the transaction hash": "取引ハッシュを貼り付け",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "取引ハッシュの入力が必要です。ハッシュの送信は入金確認を意味しません。APEXは入金前に資産、ネットワーク、金額、送金先、承認状況を個別に確認します。",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "厳選した米国株、ETF、貴金属、主要デジタル資産の市場動向を一か所で確認できます。"
     },
     ko: {
@@ -1794,6 +1806,9 @@
       "Market depth & order details": "시장 심도 및 주문 내역",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "주문은 계정 검토 및 정산 절차로 진행되며, 처리가 완료되면 계정 보유 내역이 업데이트됩니다.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "지원 계정 간 이체는 플랫폼 원장에 기록되며 수수료는 없습니다.",
+      "On-chain transaction hash": "온체인 거래 해시",
+      "Paste the transaction hash": "거래 해시 붙여넣기",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "온체인 거래 해시가 필요합니다. 해시 제출이 입금을 의미하지는 않습니다. APEX는 잔액 반영 전에 자산, 네트워크, 금액, 수신 주소 및 확인 상태를 별도로 검증합니다.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "주요 미국 주식, ETF, 귀금속 및 디지털 자산의 시장 동향을 한곳에서 확인하세요."
     },
     vi: {
@@ -1802,6 +1817,9 @@
       "Market depth & order details": "Độ sâu thị trường và chi tiết lệnh",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Lệnh sẽ đi qua quy trình rà soát và quyết toán tài khoản; vị thế được cập nhật sau khi xử lý hoàn tất.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Chuyển giữa các tài khoản được hỗ trợ sẽ được ghi vào sổ cái nền tảng, không tính phí.",
+      "On-chain transaction hash": "Mã băm giao dịch on-chain",
+      "Paste the transaction hash": "Dán mã băm giao dịch",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "Bắt buộc nhập mã băm giao dịch on-chain. Gửi mã băm không có nghĩa là đã nhận tiền; APEX sẽ xác minh độc lập tài sản, mạng, số tiền, địa chỉ nhận và trạng thái xác nhận trước khi ghi có.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Theo dõi tập trung diễn biến của cổ phiếu Mỹ tiêu biểu, ETF, kim loại quý và tài sản số chính."
     },
     th: {
@@ -1810,6 +1828,9 @@
       "Market depth & order details": "ความลึกตลาดและรายละเอียดคำสั่ง",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "คำสั่งจะเข้าสู่ขั้นตอนตรวจสอบและชำระบัญชีของบัญชี โดยยอดถือครองจะอัปเดตเมื่อดำเนินการเสร็จสิ้น",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "การโอนระหว่างบัญชีที่รองรับจะบันทึกในบัญชีแยกประเภทของแพลตฟอร์มโดยไม่มีค่าธรรมเนียม",
+      "On-chain transaction hash": "แฮชธุรกรรมบนเชน",
+      "Paste the transaction hash": "วางแฮชธุรกรรม",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "จำเป็นต้องระบุแฮชธุรกรรมบนเชน การส่งแฮชไม่ได้ยืนยันว่าได้รับเงินแล้ว APEX จะตรวจสอบสินทรัพย์ เครือข่าย จำนวนเงิน ที่อยู่ผู้รับ และสถานะการยืนยันแยกต่างหากก่อนเพิ่มยอด",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "ติดตามความเคลื่อนไหวของหุ้นสหรัฐฯ ที่คัดสรร ETF โลหะมีค่า และสินทรัพย์ดิจิทัลหลักได้ในที่เดียว"
     },
     id: {
@@ -1818,6 +1839,9 @@
       "Market depth & order details": "Kedalaman pasar & detail pesanan",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Pesanan akan melalui proses peninjauan dan penyelesaian akun; posisi akun diperbarui setelah pemrosesan selesai.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Transfer antar akun yang didukung dicatat dalam buku besar platform tanpa biaya.",
+      "On-chain transaction hash": "Hash transaksi on-chain",
+      "Paste the transaction hash": "Tempel hash transaksi",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "Hash transaksi on-chain wajib diisi. Mengirim hash tidak berarti dana telah diterima; APEX akan memverifikasi aset, jaringan, jumlah, alamat tujuan, dan status konfirmasi secara terpisah sebelum mengkreditkan saldo.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Pantau perkembangan saham AS pilihan, ETF, logam mulia, dan aset digital utama dalam satu tempat."
     },
     es: {
@@ -1826,6 +1850,9 @@
       "Market depth & order details": "Profundidad de mercado y detalles de órdenes",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Las órdenes pasan por un proceso de revisión y liquidación de cuenta; las posiciones se actualizan al finalizar el procesamiento.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Las transferencias entre cuentas admitidas se registran en el libro mayor de la plataforma sin comisiones.",
+      "On-chain transaction hash": "Hash de transacción on-chain",
+      "Paste the transaction hash": "Pega el hash de la transacción",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "Se requiere el hash de la transacción on-chain. Enviar el hash no confirma la recepción; APEX verificará por separado el activo, la red, el importe, la dirección de destino y las confirmaciones antes de acreditar.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Consulta en un solo lugar la evolución del mercado de acciones estadounidenses, ETF, metales preciosos y activos digitales destacados."
     },
     ru: {
@@ -1834,6 +1861,9 @@
       "Market depth & order details": "Глубина рынка и сведения о заявках",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "Заявки проходят проверку и расчет по счету; позиции обновляются после завершения обработки.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "Переводы между поддерживаемыми счетами отражаются во внутреннем реестре платформы без комиссии.",
+      "On-chain transaction hash": "Хеш ончейн-транзакции",
+      "Paste the transaction hash": "Вставьте хеш транзакции",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "Хеш ончейн-транзакции обязателен. Отправка хеша не подтверждает получение средств; перед зачислением APEX отдельно проверит актив, сеть, сумму, адрес получателя и статус подтверждений.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "Следите за динамикой избранных акций США, ETF, драгоценных металлов и основных цифровых активов в одном месте."
     },
     ar: {
@@ -1842,6 +1872,9 @@
       "Market depth & order details": "عمق السوق وتفاصيل الأوامر",
       "Orders enter the account review and settlement workflow. Account positions update after processing is complete.": "تمر الأوامر بإجراءات مراجعة الحساب والتسوية، ويتم تحديث المراكز بعد اكتمال المعالجة.",
       "Transfers between supported accounts are recorded in the platform ledger with zero fees.": "تُسجل التحويلات بين الحسابات المدعومة في دفتر المنصة دون رسوم.",
+      "On-chain transaction hash": "معرّف معاملة على السلسلة",
+      "Paste the transaction hash": "الصق معرّف المعاملة",
+      "A transaction hash is required. Submitting it does not confirm receipt; APEX will independently verify the asset, network, amount, destination and confirmation status before crediting.": "يلزم إدخال معرّف المعاملة على السلسلة. إرسال المعرّف لا يؤكد استلام الأموال؛ ستتحقق APEX بشكل مستقل من الأصل والشبكة والمبلغ وعنوان المستلم وحالة التأكيد قبل إضافة الرصيد.",
       "Explore selected US equities, ETFs, precious metals and major digital assets through market updates in one place.": "تابع في مكان واحد تحركات أسهم أمريكية مختارة وصناديق ETF والمعادن الثمينة والأصول الرقمية الرئيسية."
     }
   };
