@@ -15,7 +15,7 @@
   const l = (en, cn) => { const lang = language(); if (lang === 'zh-CN' || lang === 'zh-TW') return A.APEX_I18N?.translateText?.(en, cn) || cn; const translated = A.APEX_I18N?.translateText?.(en, cn); return translated && translated !== en ? translated : en; };
   const routesByKey = new Map(routes.map(row => [row[0], row]));
   routesByKey.set('tradfi', ['tradfi','TradFi / RWA','TradFi / RWA']);
-  routesByKey.set('transfer', ['transfer','资金划转','资金划转']);
+  routesByKey.set('transfer', ['transfer','Account transfer','资金划转']);
   const page = () => A.el('full-page');
   const content = () => A.el('full-content');
 
@@ -89,11 +89,11 @@
     if (key === 'convert') body = `<p>${l('Conversion information and supported routes. An exchange will only be submitted after a verified quote and execution service are available.','兑换信息与支持路线。只有在报价和执行服务经过验证后，才会提交兑换。')}</p>`;
     if (key === 'transfer') body = `
       <section class="panel apex-transfer-form">
-        <div class="panel-heading"><h3>资金划转</h3></div>
+        <div class="panel-heading"><h3>${l('Account transfer','资金划转')}</h3></div>
         <div class="apex-transfer-route">
-          <label>${l('From','转出账户')}<select id="transfer-from"><option value="spot" selected>Spot account</option><option value="perpetual">Perpetual account</option><option value="earn">Earn account</option></select></label>
+          <label>${l('From','转出账户')}<select id="transfer-from"><option value="spot" selected>${l('Spot account','现货账户')}</option><option value="perpetual">${l('Perpetual account','合约账户')}</option><option value="earn">${l('Earn account','理财账户')}</option></select></label>
           <button type="button" class="button quiet apex-transfer-swap" id="transfer-swap" aria-label="Swap transfer direction">⇅</button>
-          <label>${l('To','转入账户')}<select id="transfer-to"><option value="perpetual" selected>Perpetual account</option><option value="spot">Spot account</option><option value="earn">Earn account</option></select></label>
+          <label>${l('To','转入账户')}<select id="transfer-to"><option value="perpetual" selected>${l('Perpetual account','合约账户')}</option><option value="spot">${l('Spot account','现货账户')}</option><option value="earn">${l('Earn account','理财账户')}</option></select></label>
         </div>
         <label>${l('Asset','币种')}<select id="transfer-asset">${["USDT","BTC","ETH","SOL","TON","BNB","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC","BCH","TRX","SUI","NEAR","APT","UNI","ICP","ETC","FIL","ARB","OP","INJ","TIA","SEI","ATOM","AAVE","MKR","PEPE","SHIB","WIF","FET","RENDER","JUP","POL","XLM","HBAR","VET","ALGO","TAO","GRT","ARKM","BONK","FLOKI"].map(asset=>'<option value="'+asset+'">'+asset+'</option>').join('')}</select></label>
         <label>${l('Amount','划转数量')}<div class="apex-transfer-amount"><input id="transfer-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00"><button type="button" class="button quiet" id="transfer-max">Max</button></div></label>
