@@ -1,0 +1,32 @@
+/* APEX typography refinement — visual-only; no market, balance, order or review logic changes. */
+:root {
+  font-family: Inter, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body, button, input, select, textarea {
+  font-family: Inter, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-kerning: normal;
+}
+h1, h2, h3, h4, .page-heading, .panel-heading, .brand-lockup {
+  letter-spacing: -0.025em;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+h1 { font-weight: 720; line-height: 1.12; }
+h2 { font-weight: 680; line-height: 1.25; }
+h3 { font-weight: 650; line-height: 1.35; }
+p, label, .muted, .fine-print { line-height: 1.55; }
+button, input, select, textarea { letter-spacing: 0; }
+input, select, textarea { font-variant-numeric: tabular-nums; }
+table, .num, .balance-card strong, [data-price], [data-balance] {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+th { font-weight: 650; letter-spacing: .015em; }
+td { font-weight: 520; }
+@media (max-width: 560px) {
+  body { line-height: 1.5; }
+  h1 { letter-spacing: -0.02em; }
+}
