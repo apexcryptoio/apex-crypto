@@ -230,7 +230,8 @@
     const tabs = view.querySelector('.market-category-tabs');
     if (tabs) {
       const keep = ['spot','perpetual','rwa','macro','favorites'];
-      const labels = {spot:'现货 Spot',perpetual:'永续合约 Perpetual',rwa:'股票 / RWA',macro:'金属 · 能源 · 外汇',favorites:'自选 Favorites'};
+      const zh = document.documentElement.lang.startsWith('zh');
+      const labels = zh ? {spot:'现货',perpetual:'永续合约',rwa:'股票 / RWA',macro:'金属 · 能源 · 外汇',favorites:'自选'} : {spot:'Spot',perpetual:'Perpetual',rwa:'Equities / RWA',macro:'Metals · Energy · FX',favorites:'Favorites'};
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
@@ -241,15 +242,15 @@
     if (panel && !panel.querySelector('.market-filter-row')) {
       const filters = document.createElement('div');
       filters.className = 'market-filter-row';
-      filters.innerHTML = '<button type="button" class="active" data-market-filter="all">全部</button><button type="button" data-market-filter="majors">主流币</button><button type="button" data-market-filter="gainers">热门涨幅</button><button type="button" data-market-filter="ai">人工智能</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">美股 &amp; 黄金</button>';
+      filters.innerHTML = document.documentElement.lang.startsWith('zh') ? '<button type="button" class="active" data-market-filter="all">全部</button><button type="button" data-market-filter="majors">主流币</button><button type="button" data-market-filter="gainers">热门涨幅</button><button type="button" data-market-filter="ai">人工智能</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">美股 &amp; 黄金</button>' : '<button type="button" class="active" data-market-filter="all">All</button><button type="button" data-market-filter="majors">Major assets</button><button type="button" data-market-filter="gainers">Top gainers</button><button type="button" data-market-filter="ai">AI</button><button type="button" data-market-filter="meme">Meme</button><button type="button" data-market-filter="tradfi">US equities &amp; gold</button>';
       const table = panel.querySelector('.table-scroll');
       panel.insertBefore(filters, table);
       const tableHead = panel.querySelector('thead');
-      if (tableHead) tableHead.innerHTML = '<tr><th>交易对 / 24H 成交额</th><th class="right">最新价格</th><th class="right">24H 涨跌</th><th></th></tr>';
+      if (tableHead) tableHead.innerHTML = document.documentElement.lang.startsWith('zh') ? '<tr><th>交易对 / 24H 成交额</th><th class="right">最新价格</th><th class="right">24H 涨跌</th><th></th></tr>' : '<tr><th>Pair / 24H volume</th><th class="right">Last price</th><th class="right">24H change</th><th></th></tr>';
       if (!panel.querySelector('.market-table-heading')) {
         const header = document.createElement('div');
         header.className = 'market-table-heading';
-        header.innerHTML = '<span>交易对 / 24H 成交额</span><span>最新价格</span><span>24H 涨跌</span>';
+        header.innerHTML = document.documentElement.lang.startsWith('zh') ? '<span>交易对 / 24H 成交额</span><span>最新价格</span><span>24H 涨跌</span>' : '<span>Pair / 24H volume</span><span>Last price</span><span>24H change</span>';
         table?.before(header);
       }
       const note = panel.querySelector('.fine-print');
@@ -286,7 +287,7 @@
     const hasPrice = Number.isFinite(Number(market.price)) && Number(market.price) > 0;
     const price = hasPrice ? fmt(market.price, Number(market.price) < 1 ? 6 : 2) : '—';
     const vol = isStatic
-      ? `24H 成交额 ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
+      ? `${document.documentElement.lang.startsWith('zh')?'24H 成交额':'24H volume'} ${volumeLabel(market.volume)} · ${market.name || base} · ${market.currency || 'USD'} reference`
       : `24H 成交额 ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? A.APEX_I18N?.translateText?.('Spot trading · live market data', '现货交易 · 实时行情') || 'Spot trading · live market data' : 'Public market reference')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
@@ -326,9 +327,9 @@
     document.querySelectorAll('[data-market-filter]').forEach(button => button.classList.toggle('active', button.dataset.marketFilter === sortMode));
     let favoritesNote = document.getElementById('market-favorites-note');
     if (type === 'favorites') {
-      if (!favoritesNote) A.el('market-list')?.closest('.panel')?.querySelector('.table-scroll')?.insertAdjacentHTML('beforebegin','<p id="market-favorites-note" class="market-favorites-note">★ 当前为默认热门自选，点击星标可自定义收藏</p>');
+      if (!favoritesNote) A.el('market-list')?.closest('.panel')?.querySelector('.table-scroll')?.insertAdjacentHTML('beforebegin',document.documentElement.lang.startsWith('zh')?'<p id="market-favorites-note" class="market-favorites-note">★ 当前为默认热门自选，点击星标可自定义收藏</p>':'<p id="market-favorites-note" class="market-favorites-note">★ Default popular markets · select ☆ to customize favorites</p>');
       favoritesNote = document.getElementById('market-favorites-note');
-      if (favoritesNote) favoritesNote.textContent = favoritesAreDefault ? '★ 当前为默认热门自选，点击星标可自定义收藏' : '★ Your selected favorites · tap ☆ on any market to add it';
+      if (favoritesNote) favoritesNote.textContent = favoritesAreDefault ? (document.documentElement.lang.startsWith('zh')?'★ 当前为默认热门自选，点击星标可自定义收藏':'★ Default popular markets · select ☆ to customize favorites') : (document.documentElement.lang.startsWith('zh')?'★ 您选择的自选 · 点击 ☆ 添加行情':'★ Your selected favorites · tap ☆ on any market to add it');
     } else favoritesNote?.remove();
     const emptyMessage = type === 'favorites'
       ? 'Your Favorites list is empty. Tap ☆ beside any market to add it here.'
@@ -510,7 +511,7 @@
       favTab.type = 'button'; favTab.className = 'tab'; favTab.dataset.marketType = 'favorites';
       document.querySelector('.market-category-tabs')?.appendChild(favTab);
     }
-    favTab.textContent = '自选 Favorites';
+    favTab.textContent = document.documentElement.lang.startsWith('zh')?'自选':'Favorites';
     favTab.addEventListener('click', () => activateMarketTab(favTab));
     A.el('market-search')?.addEventListener('input', event => { marketFilter = event.target.value.trim(); render(); });
     document.querySelectorAll('[data-market-filter]').forEach(button => button.addEventListener('click', () => {
