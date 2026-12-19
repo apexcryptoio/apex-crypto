@@ -36,7 +36,18 @@
     const paper=A.state.paperAccount,orders=paper?.orders||[],open=orders.filter(order=>String(order.status).toLowerCase()==='pending'),history=orders.filter(order=>String(order.status).toLowerCase()!=='pending');
     if(el('trade-open-count'))el('trade-open-count').textContent=String(open.length);
     const statusText=(en,zh)=>A.APEX_I18N?.translateText?.(en)||zh;
-    const row=order=>{const status=String(order.status||'').toLowerCase(),label=status==='filled'?statusText('Filled','已成交'):status==='cancelled'?statusText('Cancelled','已取消'):order.order_type==='limit'?statusText('Open','已委托'):statusText('Pending review','待审核');return '<article class="trade-order-row"><div><strong>'+String(order.symbol||'')+' · '+(order.side==='buy'?'买入':'卖出')+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(order.execution_price||order.limit_price||0,8)+' · '+(order.order_type==='market'?'市价单':'限价单')+' · '+label+'</small></div></article>';};
+    const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const row=order=>{
+      const status=String(order.status||'').toLowerCase();
+      const label=status==='filled'?statusText('Filled','已成交'):status==='cancelled'?statusText('Cancelled','已取消'):statusText('Pending review','待审核');
+      const side=order.side==='buy'?statusText('Buy','买入'):statusText('Sell','卖出');
+      const kind=order.order_type==='market'?statusText('Market order','市价单'):statusText('Limit order','限价单');
+      const price=order.execution_price||order.limit_price||0;
+      const created=order.created_at?new Date(order.created_at).toLocaleString():'';
+      const cancel=status==='pending'&&order.review_status==='pending'
+        ?'<button type="button" class="button quiet trade-order-cancel" data-cancel="'+escape(order.id)+'">'+statusText('Cancel order','撤销委托')+'</button>':'';
+      return '<article class="trade-order-row"><div class="trade-order-main"><strong>'+escape(order.symbol)+' · '+side+'</strong><small>'+fmt(order.quantity,8)+' @ '+fmt(price,8)+' · '+kind+' · '+label+'</small><small>'+statusText('Order ID','订单编号')+': '+escape(order.id||'—')+(created?' · '+escape(created):'')+'</small></div><div class="trade-order-actions">'+cancel+'</div></article>';
+    };
     target.innerHTML=A.state.session?.access_token?(open.length?open.map(row).join(''):'<p class="muted">暂无当前委托。</p>'):'<p class="muted">登录后查看账户委托。</p>';
     const historyTarget=el('trade-history-list');if(historyTarget)historyTarget.innerHTML=A.state.session?.access_token?(history.length?history.map(row).join(''):'<p class="muted">暂无历史订单。</p>'):'<p class="muted">登录后查看账户审核记录。</p>';
     renderAssets(paper);
@@ -239,7 +250,7 @@
     const orderId=String(id||'');if(!orderId||cancellingOrders.has(orderId))return;cancellingOrders.add(orderId);
     const button=Array.from(document.querySelectorAll('[data-cancel]')).find(item=>item.dataset.cancel===orderId);
     if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-    try{const result=await A.api('/api/orders/'+encodeURIComponent(orderId),{method:'DELETE'});A.notify(result?.order?.status==='cancelled'?'委托已撤销，剩余冻结余额已释放。':'撤单请求已处理。');await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();}
+    try{const result=await A.api('/api/paper/orders/'+encodeURIComponent(orderId),{method:'DELETE'});A.notify(result?.order?.status==='cancelled'?'委托已撤销，剩余冻结余额已释放。':'撤单请求已处理。');await A.loadAccount();lastApexKey='';lastDepthAt=0;await A.updateTradeMarket();}
     catch(error){A.notify(error.message||'撤单失败');if(button?.isConnected){button.disabled=false;button.removeAttribute('aria-busy');}}
     finally{cancellingOrders.delete(orderId);}
   };
