@@ -126,16 +126,18 @@
         const assetNode = A.el('deposit-asset');
         const networkNode = A.el('deposit-network');
         const amountNode = A.el('deposit-amount');
-        if (!assetNode || !networkNode || !amountNode) {
+        const hashNode = A.el('deposit-hash');
+        if (!assetNode || !networkNode || !amountNode || !hashNode) {
           throw new Error('Deposit form is incomplete. Please reopen the Deposit page and try again.');
         }
         const payload = {
           asset: String(assetNode.value || '').trim().toUpperCase(),
           network: String(networkNode.value || '').trim(),
-          amount: String(amountNode.value || '').trim()
+          amount: String(amountNode.value || '').trim(),
+          tx_hash: String(hashNode.value || '').trim()
         };
-        if (!payload.asset || !payload.network || !payload.amount || !Number.isFinite(Number(payload.amount)) || Number(payload.amount) <= 0) {
-          throw new Error('Enter a valid positive deposit amount and select an asset and network.');
+        if (!payload.asset || !payload.network || !payload.amount || !Number.isFinite(Number(payload.amount)) || Number(payload.amount) <= 0 || !payload.tx_hash) {
+          throw new Error('Enter a valid positive amount, asset, network and on-chain transaction hash.');
         }
         const idempotencyKey = await A.idempotencyKey('deposit', payload);
         await A.api('/api/deposits', {
@@ -146,6 +148,7 @@
         A.clearIdempotencyKey('deposit');
         A.notify('Deposit submitted for review');
         amountNode.value = '';
+        hashNode.value = '';
         await A.loadAccount();
       } catch (e) {
         A.notify(e?.message || 'Deposit submission failed. Please try again.');
