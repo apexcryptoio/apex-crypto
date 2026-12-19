@@ -248,7 +248,8 @@ APEX.sendAuthCode = async () => {
     tick(); authCodeTimer = setInterval(tick, 1000);
   } catch (error) {
     if (button) { button.disabled = false; button.textContent = 'Send verification code'; }
-    console.error('Verification email request failed:', error);\n    authMessage(error.message || 'We couldn’t send the verification code. Please try again.');
+    console.error('Verification email request failed:', error);
+    authMessage(error.message || 'We couldn’t send the verification code. Please try again.');
   }
 };
 APEX.submitAuth = async () => {
