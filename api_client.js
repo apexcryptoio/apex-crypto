@@ -361,7 +361,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     const legacy = localStorage.getItem(APEX.SESSION_KEY);
     if (!sessionStorage.getItem(APEX.SESSION_KEY) && legacy) sessionStorage.setItem(APEX.SESSION_KEY, legacy);
     localStorage.removeItem(APEX.SESSION_KEY);
-    APEX.state.session = JSON.parse(sessionStorage.getItem(APEX.SESSION_KEY) || 'null');
+    const restoredSession = JSON.parse(sessionStorage.getItem(APEX.SESSION_KEY) || 'null');
+    APEX.setSession(restoredSession);
   } catch { APEX.state.session = null; }
   APEX.renderAuth(); APEX.setAuthMode('login');
   APEX.el('auth-form')?.addEventListener('submit', async event => {
