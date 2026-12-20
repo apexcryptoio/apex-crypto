@@ -220,6 +220,16 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
     });
     return sendError(res, 401, 'Invalid email or password');
   }
+  if (privilegedClient) {
+    const forwardedAgent = String(req.get('user-agent') || '').slice(0, 1000);
+    const ip = String(req.ip || '').trim();
+    const { error: historyError } = await privilegedClient.from('user_login_history').insert({
+      user_id: data.user.id,
+      ip_address: ip || null,
+      user_agent: forwardedAgent || null
+    });
+    if (historyError) console.warn('[auth.login] Login history insert failed:', historyError.code || historyError.message);
+  }
   return res.json({ user: data.user, session: data.session });
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
@@ -528,6 +538,18 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req
     balancesByAsset: [...byAsset.values()].sort((a, b) => a.asset.localeCompare(b.asset)),
     users
   });
+}));
+app.get('/api/admin/users/:id/login-history', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const userId = String(req.params.id || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return sendError(res, 400, 'Invalid user ID');
+  const { data, error } = await privilegedClient.from('user_login_history')
+    .select('id,login_at,ip_address,user_agent')
+    .eq('user_id', userId)
+    .order('login_at', { ascending: false })
+    .limit(100);
+  if (error) return rpcError(res, error);
+  res.set('Cache-Control', 'no-store');
+  return res.json({ records: data || [] });
 }));
 app.get('/api/deposit-addresses', asyncRoute(async (_req, res) => {
   if (!privilegedClient) return sendError(res, 503, 'Deposit address service is not configured');
