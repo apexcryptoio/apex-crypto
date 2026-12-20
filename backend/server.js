@@ -252,8 +252,10 @@ app.post('/api/activity/ping', requireAuth, asyncRoute(async (req, res) => {
   const ip = String(req.ip || '').trim();
   const userAgent = String(req.get('user-agent') || '').slice(0, 1000);
   if (!current) {
+    const { data: latestLogin } = await privilegedClient.from('user_login_history')
+      .select('login_at').eq('user_id', userId).order('login_at', { ascending: false }).limit(1).maybeSingle();
     const { error } = await privilegedClient.from('user_presence').insert({
-      user_id: userId, last_login_at: now.toISOString(), last_seen_at: now.toISOString(),
+      user_id: userId, last_login_at: latestLogin?.login_at || now.toISOString(), last_seen_at: now.toISOString(),
       session_started_at: now.toISOString(), ip_address: ip || null, user_agent: userAgent || null
     });
     if (error) return rpcError(res, error);
@@ -556,14 +558,16 @@ app.get('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   return res.json({ deposits: data || [] });
 }));
 app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
-  const [profiles, balances, presence] = await Promise.all([
+  const [profiles, balances, presence, loginHistory] = await Promise.all([
     privilegedClient.from('profiles').select('id,email,display_name,role,public_uid,created_at').order('created_at', { ascending: false }).limit(2000),
     privilegedClient.from('balances').select('user_id,asset,available,locked,updated_at').order('asset').limit(10000),
-    privilegedClient.from('user_presence').select('user_id,last_login_at,last_seen_at,total_online_seconds,ip_address')
+    privilegedClient.from('user_presence').select('user_id,last_login_at,last_seen_at,total_online_seconds,ip_address'),
+    privilegedClient.from('user_login_history').select('user_id,login_at').order('login_at', { ascending: false }).limit(10000)
   ]);
   if (profiles.error) return rpcError(res, profiles.error);
   if (balances.error) return rpcError(res, balances.error);
   if (presence.error) return rpcError(res, presence.error);
+  if (loginHistory.error) return rpcError(res, loginHistory.error);
   const byUser = new Map();
   const byAsset = new Map();
   for (const row of balances.data || []) {
@@ -574,18 +578,23 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req
     current.locked += Number(row.locked || 0);
     byAsset.set(row.asset, current);
   }
+  const latestLoginByUser = new Map();
+  for (const row of loginHistory.data || []) if (!latestLoginByUser.has(row.user_id)) latestLoginByUser.set(row.user_id, row.login_at);
   const presenceByUser = new Map((presence.data || []).map(row => {
     const lastSeen = new Date(row.last_seen_at).getTime();
     const online = Number.isFinite(lastSeen) && Date.now() - lastSeen <= 120000;
     const recentGap = online ? Math.max(0, Math.min(90, Math.floor((Date.now() - lastSeen) / 1000))) : 0;
     return [row.user_id, {
-      last_login_at: row.last_login_at,
+      last_login_at: row.last_login_at || latestLoginByUser.get(row.user_id) || null,
       last_seen_at: row.last_seen_at,
       online,
       online_seconds: Number(row.total_online_seconds || 0) + recentGap,
       ip_address: row.ip_address
     }];
   }));
+  for (const [userId, loginAt] of latestLoginByUser) {
+    if (!presenceByUser.has(userId)) presenceByUser.set(userId, { last_login_at: loginAt, last_seen_at: loginAt, online: false, online_seconds: 0, ip_address: null });
+  }
   const users = (profiles.data || []).map(user => ({ ...user, balances: byUser.get(user.id) || [], presence: presenceByUser.get(user.id) || null }));
   return res.json({
     summary: { registeredUsers: users.length, balanceAccounts: (balances.data || []).length },
