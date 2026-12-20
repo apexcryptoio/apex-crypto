@@ -229,8 +229,48 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
       user_agent: forwardedAgent || null
     });
     if (historyError) console.warn('[auth.login] Login history insert failed:', historyError.code || historyError.message);
+    const { error: presenceError } = await privilegedClient.from('user_presence').upsert({
+      user_id: data.user.id,
+      last_login_at: new Date().toISOString(),
+      last_seen_at: new Date().toISOString(),
+      session_started_at: new Date().toISOString(),
+      ip_address: ip || null,
+      user_agent: forwardedAgent || null
+    }, { onConflict: 'user_id' });
+    if (presenceError) console.warn('[auth.login] Presence update failed:', presenceError.code || presenceError.message);
   }
   return res.json({ user: data.user, session: data.session });
+}));
+app.post('/api/activity/ping', requireAuth, asyncRoute(async (req, res) => {
+  if (!privilegedClient) return sendError(res, 503, 'Presence tracking is not configured');
+  const userId = req.user.id;
+  const now = new Date();
+  const { data: current, error: readError } = await privilegedClient.from('user_presence')
+    .select('last_seen_at,total_online_seconds')
+    .eq('user_id', userId).maybeSingle();
+  if (readError) return rpcError(res, readError);
+  const ip = String(req.ip || '').trim();
+  const userAgent = String(req.get('user-agent') || '').slice(0, 1000);
+  if (!current) {
+    const { error } = await privilegedClient.from('user_presence').insert({
+      user_id: userId, last_login_at: now.toISOString(), last_seen_at: now.toISOString(),
+      session_started_at: now.toISOString(), ip_address: ip || null, user_agent: userAgent || null
+    });
+    if (error) return rpcError(res, error);
+  } else {
+    const previous = new Date(current.last_seen_at).getTime();
+    const elapsed = Number.isFinite(previous) ? Math.max(0, Math.floor((now.getTime() - previous) / 1000)) : 0;
+    const gap = elapsed <= 120 ? Math.min(90, elapsed) : 0;
+    const { error } = await privilegedClient.from('user_presence').update({
+      last_seen_at: now.toISOString(),
+      total_online_seconds: Number(current.total_online_seconds || 0) + gap,
+      ip_address: ip || null,
+      user_agent: userAgent || null
+    }).eq('user_id', userId);
+    if (error) return rpcError(res, error);
+  }
+  res.set('Cache-Control', 'no-store');
+  return res.json({ ok: true, last_seen_at: now.toISOString() });
 }));
 app.get(['/api/account', '/api/accounts/me'], requireAuth, asyncRoute(async (req, res) => {
   const [profile, walletSnapshot, orders, deposits, withdrawals, donations, ledger] = await Promise.all([
@@ -516,12 +556,14 @@ app.get('/api/deposits', requireAuth, asyncRoute(async (req, res) => {
   return res.json({ deposits: data || [] });
 }));
 app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
-  const [profiles, balances] = await Promise.all([
+  const [profiles, balances, presence] = await Promise.all([
     privilegedClient.from('profiles').select('id,email,display_name,role,public_uid,created_at').order('created_at', { ascending: false }).limit(2000),
-    privilegedClient.from('balances').select('user_id,asset,available,locked,updated_at').order('asset').limit(10000)
+    privilegedClient.from('balances').select('user_id,asset,available,locked,updated_at').order('asset').limit(10000),
+    privilegedClient.from('user_presence').select('user_id,last_login_at,last_seen_at,total_online_seconds,ip_address')
   ]);
   if (profiles.error) return rpcError(res, profiles.error);
   if (balances.error) return rpcError(res, balances.error);
+  if (presence.error) return rpcError(res, presence.error);
   const byUser = new Map();
   const byAsset = new Map();
   for (const row of balances.data || []) {
@@ -532,7 +574,19 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req
     current.locked += Number(row.locked || 0);
     byAsset.set(row.asset, current);
   }
-  const users = (profiles.data || []).map(user => ({ ...user, balances: byUser.get(user.id) || [] }));
+  const presenceByUser = new Map((presence.data || []).map(row => {
+    const lastSeen = new Date(row.last_seen_at).getTime();
+    const online = Number.isFinite(lastSeen) && Date.now() - lastSeen <= 120000;
+    const recentGap = online ? Math.max(0, Math.min(90, Math.floor((Date.now() - lastSeen) / 1000))) : 0;
+    return [row.user_id, {
+      last_login_at: row.last_login_at,
+      last_seen_at: row.last_seen_at,
+      online,
+      online_seconds: Number(row.total_online_seconds || 0) + recentGap,
+      ip_address: row.ip_address
+    }];
+  }));
+  const users = (profiles.data || []).map(user => ({ ...user, balances: byUser.get(user.id) || [], presence: presenceByUser.get(user.id) || null }));
   return res.json({
     summary: { registeredUsers: users.length, balanceAccounts: (balances.data || []).length },
     balancesByAsset: [...byAsset.values()].sort((a, b) => a.asset.localeCompare(b.asset)),
