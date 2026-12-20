@@ -593,7 +593,7 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, asyncRoute(async (_req
     }];
   }));
   for (const [userId, loginAt] of latestLoginByUser) {
-    if (!presenceByUser.has(userId)) presenceByUser.set(userId, { last_login_at: loginAt, last_seen_at: loginAt, online: false, online_seconds: 0, ip_address: null });
+    if (!presenceByUser.has(userId)) presenceByUser.set(userId, { last_login_at: loginAt, last_seen_at: null, online: false, online_seconds: 0, ip_address: null });
   }
   const users = (profiles.data || []).map(user => ({ ...user, balances: byUser.get(user.id) || [], presence: presenceByUser.get(user.id) || null }));
   return res.json({
