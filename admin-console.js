@@ -317,7 +317,7 @@
   async function userAction(event){
     const target=event.target.closest('[data-user-detail],[data-user-freeze],[data-user-unfreeze],[data-user-adjust],[data-user-reset],[data-user-fund-control]');
     if(!target)return;
-    const id=target.dataset.userDetail||target.dataset.userFreeze||target.dataset.userUnfreeze||target.dataset.userAdjust||target.dataset.userReset;
+    const id=target.dataset.userDetail||target.dataset.userFreeze||target.dataset.userUnfreeze||target.dataset.userAdjust||target.dataset.userReset||target.dataset.userFundControl;
     if(target.dataset.userFundControl){
       const key=target.dataset.controlKey,enabled=target.dataset.controlEnabled==='true';
       const labels={allow_fund_increase:enabled?'允许增加资金':'暂停增加资金',allow_fund_recovery:enabled?'允许资金收回':'暂停资金收回',funds_frozen:enabled?'冻结资金':'解除资金冻结',withdrawals_disabled:enabled?'禁止提款':'恢复提款'};
