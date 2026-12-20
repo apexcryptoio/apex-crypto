@@ -720,11 +720,16 @@ app.get('/api/ai/stock-positions',requireAuth,asyncRoute(async(req,res)=>{
 app.post('/api/ai/stock-applications',requireAuth,asyncRoute(async(req,res)=>{
   const symbol=String(req.body?.symbol||'').toUpperCase(),strategy=String(req.body?.strategy||''),amount=String(req.body?.amount||''),clientRequestId=String(req.body?.clientRequestId||'');
   if(!['NVDA','AAPL','MSFT','TSLA'].includes(symbol)||!['steady_blue_chip','ai_technology_leaders'].includes(strategy)||!['100','500','1000','5000'].includes(amount)||!validUuid(clientRequestId))return sendError(res,400,'Invalid stock application');
-  const quote=await fetchEquityReference(symbol).catch(()=>null);
-  if(!quote||!Number.isFinite(quote.price)||quote.price<=0)return sendError(res,503,'A current public reference quote is unavailable; please retry later');
-  const {data,error}=await req.db.rpc('submit_ai_stock_application',{p_symbol:symbol,p_strategy:strategy,p_amount:amount,p_reference_price:String(quote.price),p_client_request_id:clientRequestId});
+  const [quote,fx]=await Promise.all([
+    fetchEquityReference(symbol).catch(()=>null),
+    fetchEquityReference('USDTUSD','USDT-USD').catch(()=>null)
+  ]);
+  if(!quote||!Number.isFinite(quote.price)||quote.price<=0||quote.currency!=='USD')return sendError(res,503,'A current USD stock reference quote is unavailable; please retry later');
+  const usdtUsdRate=Number(fx?.price);
+  if(!fx||!Number.isFinite(usdtUsdRate)||usdtUsdRate<0.90||usdtUsdRate>1.10||fx.currency!=='USD')return sendError(res,503,'A current USDT/USD conversion quote is unavailable; the application was not submitted');
+  const {data,error}=await req.db.rpc('submit_ai_stock_application',{p_symbol:symbol,p_strategy:strategy,p_amount:amount,p_reference_price:String(quote.price),p_usdt_usd_rate:String(usdtUsdRate),p_client_request_id:clientRequestId});
   if(error)return rpcError(res,error);
-  return res.status(201).json({application:data,reference:{source:'Yahoo Finance',price:quote.price,currency:quote.currency,timestamp:quote.timestamp},disclosure:'Approval updates an APEX internal paper-equity ledger only; it does not create a real brokerage position or external securities custody.'});
+  return res.status(201).json({application:data,reference:{source:'Yahoo Finance',price:quote.price,currency:quote.currency,timestamp:quote.timestamp},conversion:{source:'Yahoo Finance',usdtUsdRate,timestamp:fx.timestamp},disclosure:'The application amount is reserved in USDT. Share quantity uses the current USDT/USD reference conversion and public USD stock quote. Approval updates an APEX internal ledger only; it is not an external brokerage execution or securities custody.'});
 }));
 app.get('/api/admin/ai/stock-applications',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
   const {data,error}=await req.db.rpc('admin_list_ai_stock_applications');
