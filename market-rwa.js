@@ -8,14 +8,106 @@
   const FALLBACK_FUTURES = ['BTC','ETH','SOL','BNB','XRP','DOGE','ADA','AVAX','LINK','TRX'].map(base => ({symbol:base+'USDT',price:null,change:null,volume:null,fallback:true}));
   let perpetualMarkets = [...FALLBACK_FUTURES];
   const EQUITY_REFERENCES = [
-    { ticker:'NVDA', name:'NVIDIA', exchange:'NASDAQ' }, { ticker:'TSLA', name:'Tesla', exchange:'NASDAQ' },
-    { ticker:'AAPL', name:'Apple', exchange:'NASDAQ' }, { ticker:'MSFT', name:'Microsoft', exchange:'NASDAQ' },
-    { ticker:'AMZN', name:'Amazon', exchange:'NASDAQ' }, { ticker:'GOOGL', name:'Alphabet', exchange:'NASDAQ' },
-    { ticker:'META', name:'Meta Platforms', exchange:'NASDAQ' }, { ticker:'AMD', name:'Advanced Micro Devices', exchange:'NASDAQ' },
-    { ticker:'TSM', name:'Taiwan Semiconductor', exchange:'NYSE' }, { ticker:'COIN', name:'Coinbase', exchange:'NASDAQ' },
-    { ticker:'MSTR', name:'Strategy', exchange:'NASDAQ' }, { ticker:'SPY', name:'S&P 500 ETF', exchange:'AMEX' },
-    { ticker:'QQQ', name:'Nasdaq-100 ETF', exchange:'NASDAQ' }, { ticker:'DIA', name:'Dow Jones ETF', exchange:'AMEX' },
-    { ticker:'IWM', name:'Russell 2000 ETF', exchange:'AMEX' }
+    { ticker:"AAPL", name:"Apple", exchange:"NASDAQ" },
+    { ticker:"MSFT", name:"Microsoft", exchange:"NASDAQ" },
+    { ticker:"NVDA", name:"NVIDIA", exchange:"NASDAQ" },
+    { ticker:"AMZN", name:"Amazon", exchange:"NASDAQ" },
+    { ticker:"GOOGL", name:"Alphabet Class A", exchange:"NASDAQ" },
+    { ticker:"GOOG", name:"Alphabet Class C", exchange:"NASDAQ" },
+    { ticker:"META", name:"Meta Platforms", exchange:"NASDAQ" },
+    { ticker:"AVGO", name:"Broadcom", exchange:"NASDAQ" },
+    { ticker:"TSLA", name:"Tesla", exchange:"NASDAQ" },
+    { ticker:"BRK-B", name:"Berkshire Hathaway B", exchange:"NYSE" },
+    { ticker:"LLY", name:"Eli Lilly", exchange:"NYSE" },
+    { ticker:"WMT", name:"Walmart", exchange:"NYSE" },
+    { ticker:"JPM", name:"JPMorgan Chase", exchange:"NYSE" },
+    { ticker:"V", name:"Visa", exchange:"NYSE" },
+    { ticker:"MA", name:"Mastercard", exchange:"NYSE" },
+    { ticker:"ORCL", name:"Oracle", exchange:"NYSE" },
+    { ticker:"XOM", name:"Exxon Mobil", exchange:"NYSE" },
+    { ticker:"COST", name:"Costco", exchange:"NASDAQ" },
+    { ticker:"JNJ", name:"Johnson & Johnson", exchange:"NYSE" },
+    { ticker:"HD", name:"Home Depot", exchange:"NYSE" },
+    { ticker:"PG", name:"Procter & Gamble", exchange:"NYSE" },
+    { ticker:"NFLX", name:"Netflix", exchange:"NASDAQ" },
+    { ticker:"ABBV", name:"AbbVie", exchange:"NYSE" },
+    { ticker:"BAC", name:"Bank of America", exchange:"NYSE" },
+    { ticker:"KO", name:"Coca-Cola", exchange:"NYSE" },
+    { ticker:"CRM", name:"Salesforce", exchange:"NYSE" },
+    { ticker:"CVX", name:"Chevron", exchange:"NYSE" },
+    { ticker:"TMUS", name:"T-Mobile US", exchange:"NASDAQ" },
+    { ticker:"WFC", name:"Wells Fargo", exchange:"NYSE" },
+    { ticker:"CSCO", name:"Cisco", exchange:"NASDAQ" },
+    { ticker:"IBM", name:"IBM", exchange:"NYSE" },
+    { ticker:"ACN", name:"Accenture", exchange:"NYSE" },
+    { ticker:"MRK", name:"Merck", exchange:"NYSE" },
+    { ticker:"PM", name:"Philip Morris International", exchange:"NYSE" },
+    { ticker:"ABT", name:"Abbott Laboratories", exchange:"NYSE" },
+    { ticker:"LIN", name:"Linde", exchange:"NASDAQ" },
+    { ticker:"MCD", name:"McDonald's", exchange:"NYSE" },
+    { ticker:"GE", name:"GE Aerospace", exchange:"NYSE" },
+    { ticker:"TMO", name:"Thermo Fisher Scientific", exchange:"NYSE" },
+    { ticker:"DIS", name:"Walt Disney", exchange:"NYSE" },
+    { ticker:"ADBE", name:"Adobe", exchange:"NASDAQ" },
+    { ticker:"QCOM", name:"Qualcomm", exchange:"NASDAQ" },
+    { ticker:"CAT", name:"Caterpillar", exchange:"NYSE" },
+    { ticker:"AXP", name:"American Express", exchange:"NYSE" },
+    { ticker:"DHR", name:"Danaher", exchange:"NYSE" },
+    { ticker:"VZ", name:"Verizon", exchange:"NYSE" },
+    { ticker:"INTU", name:"Intuit", exchange:"NASDAQ" },
+    { ticker:"TXN", name:"Texas Instruments", exchange:"NASDAQ" },
+    { ticker:"AMGN", name:"Amgen", exchange:"NASDAQ" },
+    { ticker:"NEE", name:"NextEra Energy", exchange:"NYSE" },
+    { ticker:"AMAT", name:"Applied Materials", exchange:"NASDAQ" },
+    { ticker:"PFE", name:"Pfizer", exchange:"NYSE" },
+    { ticker:"UBER", name:"Uber Technologies", exchange:"NYSE" },
+    { ticker:"NOW", name:"ServiceNow", exchange:"NYSE" },
+    { ticker:"ISRG", name:"Intuitive Surgical", exchange:"NASDAQ" },
+    { ticker:"LOW", name:"Lowe's", exchange:"NYSE" },
+    { ticker:"UNH", name:"UnitedHealth Group", exchange:"NYSE" },
+    { ticker:"SPGI", name:"S&P Global", exchange:"NYSE" },
+    { ticker:"RTX", name:"RTX Corporation", exchange:"NYSE" },
+    { ticker:"GS", name:"Goldman Sachs", exchange:"NYSE" },
+    { ticker:"BKNG", name:"Booking Holdings", exchange:"NASDAQ" },
+    { ticker:"HON", name:"Honeywell", exchange:"NASDAQ" },
+    { ticker:"ETN", name:"Eaton", exchange:"NYSE" },
+    { ticker:"PANW", name:"Palo Alto Networks", exchange:"NASDAQ" },
+    { ticker:"PLTR", name:"Palantir Technologies", exchange:"NASDAQ" },
+    { ticker:"ANET", name:"Arista Networks", exchange:"NYSE" },
+    { ticker:"MU", name:"Micron Technology", exchange:"NASDAQ" },
+    { ticker:"SYK", name:"Stryker", exchange:"NYSE" },
+    { ticker:"C", name:"Citigroup", exchange:"NYSE" },
+    { ticker:"T", name:"AT&T", exchange:"NYSE" },
+    { ticker:"DE", name:"Deere & Company", exchange:"NYSE" },
+    { ticker:"BSX", name:"Boston Scientific", exchange:"NYSE" },
+    { ticker:"ADI", name:"Analog Devices", exchange:"NASDAQ" },
+    { ticker:"MDT", name:"Medtronic", exchange:"NYSE" },
+    { ticker:"GILD", name:"Gilead Sciences", exchange:"NASDAQ" },
+    { ticker:"COP", name:"ConocoPhillips", exchange:"NYSE" },
+    { ticker:"LRCX", name:"Lam Research", exchange:"NASDAQ" },
+    { ticker:"VRTX", name:"Vertex Pharmaceuticals", exchange:"NASDAQ" },
+    { ticker:"MMC", name:"Marsh McLennan", exchange:"NYSE" },
+    { ticker:"KLAC", name:"KLA Corporation", exchange:"NASDAQ" },
+    { ticker:"CB", name:"Chubb", exchange:"NYSE" },
+    { ticker:"MO", name:"Altria Group", exchange:"NYSE" },
+    { ticker:"DUK", name:"Duke Energy", exchange:"NYSE" },
+    { ticker:"SO", name:"Southern Company", exchange:"NYSE" },
+    { ticker:"CME", name:"CME Group", exchange:"NASDAQ" },
+    { ticker:"ICE", name:"Intercontinental Exchange", exchange:"NYSE" },
+    { ticker:"NKE", name:"Nike", exchange:"NYSE" },
+    { ticker:"SNPS", name:"Synopsys", exchange:"NASDAQ" },
+    { ticker:"CDNS", name:"Cadence Design Systems", exchange:"NASDAQ" },
+    { ticker:"SHOP", name:"Shopify", exchange:"NASDAQ" },
+    { ticker:"COIN", name:"Coinbase", exchange:"NASDAQ" },
+    { ticker:"MSTR", name:"Strategy", exchange:"NASDAQ" },
+    { ticker:"TSM", name:"Taiwan Semiconductor ADR", exchange:"NYSE" },
+    { ticker:"BABA", name:"Alibaba ADR", exchange:"NYSE" },
+    { ticker:"NVO", name:"Novo Nordisk ADR", exchange:"NYSE" },
+    { ticker:"AMD", name:"Advanced Micro Devices", exchange:"NASDAQ" },
+    { ticker:"ARM", name:"Arm Holdings ADR", exchange:"NASDAQ" },
+    { ticker:"CRWD", name:"CrowdStrike", exchange:"NASDAQ" },
+    { ticker:"SMCI", name:"Super Micro Computer", exchange:"NASDAQ" },
+    { ticker:"SBUX", name:"Starbucks", exchange:"NASDAQ" }
   ];
   const MACRO_REFERENCES = [
     { symbol:'XAUUSD', name:'Gold', category:'Metals', tradingview:'OANDA:XAUUSD' },
@@ -231,7 +323,7 @@
     if (tabs) {
       const keep = ['spot','perpetual','rwa','macro','favorites'];
       const tr=(en,cn)=>A.APEX_I18N?.translateText?.(en,cn)||en;
-      const labels = {spot:tr('Spot','现货'),perpetual:tr('Perpetuals','永续合约'),rwa:tr('Equities / RWA','股票 / RWA'),macro:tr('Metals · Energy · FX','金属 · 能源 · 外汇'),favorites:tr('Favorites','自选')};
+      const labels = {spot:tr('Spot','现货'),perpetual:tr('Perpetuals','永续合约'),rwa:tr('US Stocks · 100','美股 · 100'),macro:tr('Metals · Energy · FX','金属 · 能源 · 外汇'),favorites:tr('Favorites','自选')};
       tabs.querySelectorAll('[data-market-type]').forEach(button => {
         const type = button.dataset.marketType;
         if (!keep.includes(type)) { button.hidden = true; return; }
@@ -312,7 +404,7 @@
       else if (sortMode === 'gainers') { const changeOf=m=>m.changePercent??m.change; const gainers=[...markets].filter(m=>changeOf(m)!==null&&changeOf(m)!==undefined&&Number.isFinite(Number(changeOf(m)))); rows=gainers.length?gainers.sort((a,b)=>Number(changeOf(b))-Number(changeOf(a))):[...FALLBACK_SPOT]; }
       else if (sortMode === 'ai') rows = categoryRows(['FET','RENDER','TAO','NEAR','ICP','FIL','GRT','ARKM']);
       else if (sortMode === 'meme') rows = categoryRows(['DOGE','PEPE','SHIB','WIF','BONK','FLOKI']);
-      else if (sortMode === 'tradfi') rows = [...rwaMarkets,...macroMarkets.filter(m => ['XAUUSD','XAGUSD'].includes(m.symbol))];
+      else if (sortMode === 'tradfi') rows = [...rwaMarkets];
       else if (sortMode === 'volume') rows.sort((a,b) => (b.volume||0) - (a.volume||0));
     } else if (type === 'favorites') {
       rows = [...markets, ...perpetualMarkets, ...rwaMarkets, ...macroMarkets.filter(item => ['XAUUSD','XAGUSD'].includes(item.symbol))].filter((m,index,all) => favorites.has(m.symbol) && all.findIndex(x => x.symbol === m.symbol) === index && (!query || [pairName(m.symbol),m.name,m.ticker].some(value => String(value || '').toLowerCase().includes(query))));
@@ -321,7 +413,7 @@
       if (sortMode === 'gainers') rows.sort((a,b) => b.change - a.change);
       else if (sortMode === 'volume') rows.sort((a,b) => b.volume - a.volume);
     } else if (type === 'rwa') {
-      rows = [...rwaMarkets, ...macroMarkets.filter(item => ['XAUUSD','XAGUSD'].includes(item.symbol))].filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
+      rows = [...rwaMarkets].filter(item => [item.symbol, item.ticker, item.name].some(value => String(value).toLowerCase().includes(query)));
     } else {
       rows = macroMarkets.filter(item => [item.symbol, item.name, item.category].some(value => String(value).toLowerCase().includes(query)));
     }
