@@ -14,16 +14,18 @@
   let adminAuthClient = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = value => Number(value || 0).toLocaleString(undefined, {maximumFractionDigits: 8});
+  const dateTime = value => value ? new Date(value).toLocaleString('zh-CN', {hour12:false}) : '—';
+  const duration = value => { let seconds=Math.max(0,Math.floor(Number(value)||0)); const days=Math.floor(seconds/86400); seconds%=86400; const hours=Math.floor(seconds/3600); seconds%=3600; const minutes=Math.floor(seconds/60); seconds%=60; return (days?days+'天 ':'')+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'); };
   const readSession = () => { try { session = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch { session = null; } };
   const saveSession = value => { session = value || null; try { session ? sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch {} };
   const rootMarkup = `
     <main class="apex-admin" id="apex-admin-root">
-      <header class="admin-top"><div class="admin-brand"><span class="admin-mark">A</span><div><strong>APEX</strong><small>ADMINISTRATOR CONSOLE</small></div></div><span class="admin-secure">SECURE ACCESS</span></header>
+      <header class="admin-top"><div class="admin-brand"><span class="admin-mark">A</span><div><strong>APEX</strong><small>管理员控制台</small></div></div><span class="admin-secure">安全访问</span></header>
       <section id="admin-login" class="admin-login" hidden>
-        <div class="admin-login-card"><div class="admin-lock">◆</div><p class="admin-eyebrow">RESTRICTED AREA</p><h1>APEX 管理员控制台</h1><p class="admin-muted">仅限授权管理员使用</p>
+        <div class="admin-login-card"><div class="admin-lock">◆</div><p class="admin-eyebrow">受限区域</p><h1>APEX 管理员控制台</h1><p class="admin-muted">仅限授权管理员使用</p>
           <form id="admin-login-form"><label for="admin-email">管理员邮箱</label><input id="admin-email" type="email" autocomplete="username" value="apex2021690@gmail.com" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="admin-primary" id="admin-login-button" type="submit">安全登录</button><button class="admin-secondary" id="admin-forgot-password" type="button" style="width:100%;margin-top:10px">忘记管理员密码？</button><p id="admin-login-message" class="admin-message" aria-live="polite"></p></form><section id="admin-reset-panel" hidden><h2>重置管理员密码</h2><p class="admin-muted">验证码将发送至管理员邮箱 apex2021690@gmail.com</p><label for="admin-reset-email">管理员邮箱</label><input id="admin-reset-email" type="email" value="apex2021690@gmail.com" readonly><button class="admin-secondary" id="admin-reset-send" type="button">发送重置验证码</button><label for="admin-reset-code">邮箱验证码（6–8 位）</label><input id="admin-reset-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="输入邮件验证码"><label for="admin-reset-new-password">新密码（至少 6 位）</label><input id="admin-reset-new-password" type="password" autocomplete="new-password" minlength="6" maxlength="128"><button class="admin-primary" id="admin-reset-submit" type="button">验证并重置密码</button><button class="admin-secondary" id="admin-reset-back" type="button" style="width:100%;margin-top:10px">返回管理员登录</button><p id="admin-reset-message" class="admin-message" aria-live="polite"></p></section>
           <section id="admin-mfa-panel" hidden>
-            <p class="admin-eyebrow">MULTI-FACTOR SECURITY</p>
+            <p class="admin-eyebrow">双重安全验证</p>
             <h2>管理员双重验证</h2>
             <p id="admin-mfa-instructions" class="admin-muted">请使用验证器应用完成验证。</p>
             <img id="admin-mfa-qr" alt="Authenticator enrollment QR code" hidden style="display:block;max-width:220px;width:100%;margin:16px auto;background:#fff;padding:10px;border-radius:10px">
@@ -36,17 +38,17 @@
         </div>
       </section>
       <section id="admin-dashboard" hidden>
-        <div class="admin-heading"><div><p class="admin-eyebrow">OVERVIEW</p><h1>管理总览</h1><p id="admin-welcome" class="admin-muted"></p></div><div class="admin-head-actions"><button class="admin-secondary" id="admin-refresh">刷新数据</button><button class="admin-secondary" id="admin-logout">退出</button></div></div>
+        <div class="admin-heading"><div><p class="admin-eyebrow">总览</p><h1>管理总览</h1><p id="admin-welcome" class="admin-muted"></p></div><div class="admin-head-actions"><button class="admin-secondary" id="admin-refresh">刷新数据</button><button class="admin-secondary" id="admin-logout">退出登录</button></div></div>
         <div class="admin-stats" id="admin-stats"></div>
         <div class="admin-tabs" role="tablist" aria-label="管理员工作区"><button type="button" class="admin-tab active" data-admin-tab="funds">充提审核</button><button type="button" class="admin-tab" data-admin-tab="trades">交易订单审核</button><button type="button" class="admin-tab" data-admin-tab="accounts">账户管理</button><button type="button" class="admin-tab" data-admin-tab="ai">AI选股审核</button><button type="button" class="admin-tab" data-admin-tab="kyc">KYC审核</button><button type="button" class="admin-tab" data-admin-tab="announcements">公告管理</button><button type="button" class="admin-tab" data-admin-tab="audit">操作审计</button><button type="button" class="admin-tab" data-admin-tab="config">收款地址</button></div>
-        <section class="admin-section" data-admin-section="funds"><div class="admin-section-head"><div><p class="admin-eyebrow">FUND OPERATIONS</p><h2>充提审核</h2></div><span class="admin-note">审核前请独立核验链上记录</span></div><div id="admin-requests" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
-        <section class="admin-section" data-admin-section="trades" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">TRADE ORDER AUDIT</p><h2>交易订单列表 / 交易审核</h2></div><button type="button" class="admin-secondary" id="admin-trade-refresh">刷新订单</button></div><p class="admin-note">所有新提交的现货账户订单均进入管理员审核；批准后按账户账本更新持仓，驳回则在同一事务中释放冻结金额。历史限价委托仅供审计查看。</p><div id="admin-trade-orders" class="admin-list"><p class="admin-muted">正在加载交易订单…</p></div></section>
-        <section class="admin-section" data-admin-section="accounts" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">ACCOUNT DIRECTORY</p><h2>注册用户与余额</h2></div><input id="admin-user-filter" class="admin-filter" placeholder="搜索邮箱 / 用户编号"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>注册时间</th><th>资产余额（按币种）</th><th>账户状态</th><th>管理操作</th></tr></thead><tbody id="admin-users"><tr><td colspan="5">正在加载…</td></tr></tbody></table></div><section id="admin-login-history-panel" class="admin-section" hidden style="margin-top:18px"><div class="admin-section-head"><div><p class="admin-eyebrow">ACCOUNT SECURITY</p><h2 id="admin-login-history-title">用户登录记录</h2></div><button type="button" class="admin-secondary" id="admin-login-history-close">关闭</button></div><div id="admin-login-history-list" class="admin-list"></div></section></section>
-        <section class="admin-section" data-admin-section="ai" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">AI STOCK APPLICATIONS</p><h2>AI 选股申请 · 内部账本审核</h2></div><button type="button" class="admin-secondary" id="admin-ai-refresh">刷新</button></div><div id="admin-ai-applications" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
-        <section class="admin-section" data-admin-section="kyc" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">IDENTITY VERIFICATION</p><h2>KYC 实名审核</h2></div><button type="button" class="admin-secondary" id="admin-kyc-refresh">刷新</button></div><div id="admin-kyc-list" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
-        <section class="admin-section" data-admin-section="announcements" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">PUBLIC COMMUNICATIONS</p><h2>全站公告</h2></div><button type="button" class="admin-secondary" id="admin-announcements-refresh">刷新</button></div><form id="admin-announcement-form" class="admin-address-new"><input name="title" placeholder="公告标题" required maxlength="180"><select name="category"><option value="platform">平台</option><option value="markets">市场</option><option value="security">安全</option></select><textarea name="body" placeholder="公告正文" required maxlength="12000" rows="4"></textarea><select name="status"><option value="draft">保存草稿</option><option value="published">立即发布</option></select><button class="admin-primary" type="submit">保存公告</button></form><div id="admin-announcements-list" class="admin-list"></div></section>
-        <section class="admin-section" data-admin-section="audit" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">IMMUTABLE ADMIN AUDIT</p><h2>不可篡改操作审计日志</h2></div><button type="button" class="admin-secondary" id="admin-audit-refresh">刷新</button></div><div id="admin-audit-list" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
-        <section class="admin-section" data-admin-section="config" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">WALLET CONFIGURATION</p><h2>SafePal 收款地址</h2></div></div><div id="admin-addresses" class="admin-address-list"></div><form id="admin-address-new" class="admin-address-new"><input name="asset" placeholder="资产，例如 USDT" required maxlength="12"><input name="network" placeholder="网络，例如 TRC20" required maxlength="20"><input name="address" placeholder="收款地址" required maxlength="200"><label class="admin-active"><input name="active" type="checkbox" checked> 启用</label><button class="admin-primary" type="submit">新增地址</button></form></section>
+        <section class="admin-section" data-admin-section="funds"><div class="admin-section-head"><div><p class="admin-eyebrow">资金管理</p><h2>充提审核</h2></div><span class="admin-note">审核前请独立核验链上记录</span></div><div id="admin-requests" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
+        <section class="admin-section" data-admin-section="trades" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">交易订单审核</p><h2>交易订单列表 / 交易审核</h2></div><button type="button" class="admin-secondary" id="admin-trade-refresh">刷新订单</button></div><p class="admin-note">所有新提交的现货账户订单均进入管理员审核；批准后按账户账本更新持仓，驳回则在同一事务中释放冻结金额。历史限价委托仅供审计查看。</p><div id="admin-trade-orders" class="admin-list"><p class="admin-muted">正在加载交易订单…</p></div></section>
+        <section class="admin-section" data-admin-section="accounts" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">用户账户管理</p><h2>注册用户与余额</h2></div><input id="admin-user-filter" class="admin-filter" placeholder="搜索邮箱 / 用户编号"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>用户</th><th>注册时间</th><th>最近登录时间</th><th>在线状态</th><th>累计在线时长</th><th>最后活动时间</th><th>资产余额（按币种）</th><th>账户状态</th><th>管理操作</th></tr></thead><tbody id="admin-users"><tr><td colspan="9">正在加载…</td></tr></tbody></table></div><section id="admin-login-history-panel" class="admin-section" hidden style="margin-top:18px"><div class="admin-section-head"><div><p class="admin-eyebrow">账户安全</p><h2 id="admin-login-history-title">用户登录记录</h2></div><button type="button" class="admin-secondary" id="admin-login-history-close">关闭</button></div><div id="admin-login-history-list" class="admin-list"></div></section></section>
+        <section class="admin-section" data-admin-section="ai" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">AI 选股申请</p><h2>AI 选股申请 · 内部账本审核</h2></div><button type="button" class="admin-secondary" id="admin-ai-refresh">刷新</button></div><div id="admin-ai-applications" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
+        <section class="admin-section" data-admin-section="kyc" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">身份认证</p><h2>KYC 实名审核</h2></div><button type="button" class="admin-secondary" id="admin-kyc-refresh">刷新</button></div><div id="admin-kyc-list" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
+        <section class="admin-section" data-admin-section="announcements" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">公告管理</p><h2>全站公告</h2></div><button type="button" class="admin-secondary" id="admin-announcements-refresh">刷新</button></div><form id="admin-announcement-form" class="admin-address-new"><input name="title" placeholder="公告标题" required maxlength="180"><select name="category"><option value="platform">平台</option><option value="markets">市场</option><option value="security">安全</option></select><textarea name="body" placeholder="公告正文" required maxlength="12000" rows="4"></textarea><select name="status"><option value="draft">保存草稿</option><option value="published">立即发布</option></select><button class="admin-primary" type="submit">保存公告</button></form><div id="admin-announcements-list" class="admin-list"></div></section>
+        <section class="admin-section" data-admin-section="audit" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">管理员操作审计</p><h2>不可篡改操作审计日志</h2></div><button type="button" class="admin-secondary" id="admin-audit-refresh">刷新</button></div><div id="admin-audit-list" class="admin-list"><p class="admin-muted">正在加载…</p></div></section>
+        <section class="admin-section" data-admin-section="config" hidden><div class="admin-section-head"><div><p class="admin-eyebrow">收款地址配置</p><h2>SafePal 收款地址</h2></div></div><div id="admin-addresses" class="admin-address-list"></div><form id="admin-address-new" class="admin-address-new"><input name="asset" placeholder="资产，例如 USDT" required maxlength="12"><input name="network" placeholder="网络，例如 TRC20" required maxlength="20"><input name="address" placeholder="收款地址" required maxlength="200"><label class="admin-active"><input name="active" type="checkbox" checked> 启用</label><button class="admin-primary" type="submit">新增地址</button></form></section>
         <p class="admin-footnote">余额以各币种原始单位显示。批准充币会记入客户余额；批准提现仅进入待打款状态，不会自动广播链上交易。只有完成链上转账并核实交易哈希后，才可标记为已支付。</p>
       </section>
       <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
@@ -77,7 +79,7 @@
   function showDashboard() {
     document.getElementById('admin-login').hidden=true;
     document.getElementById('admin-dashboard').hidden=false;
-    document.getElementById('admin-welcome').textContent=session?.user?.email || 'Authorized administrator';
+    document.getElementById('admin-welcome').textContent=session?.user?.email || '已授权管理员';
     if (!tradeRefreshTimer) tradeRefreshTimer = window.setInterval(() => { if (isAdminRoute() && !document.getElementById('admin-dashboard')?.hidden) loadTradeOrders().catch(() => {}); }, 5000);
   }
   function getAdminAuthClient() {
@@ -172,8 +174,8 @@
     const send=()=>fetch(API+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{}),Authorization:'Bearer '+(session?.access_token||'')},cache:'no-store'});
     let response=await send();
     if(response.status===401 && await refreshToken()) response=await send();
-    const data=await response.json().catch(()=>({error:'Unexpected server response'}));
-    if(!response.ok) throw new Error(data.error||'Request failed ('+response.status+')');
+    const data=await response.json().catch(()=>({error:'服务器响应异常'}));
+    if(!response.ok) throw new Error(data.error||'请求失败 ('+response.status+')');
     return data;
   }
   function showAdminReset(show=true) {
@@ -210,7 +212,7 @@
       const {data,error}=await supabase.auth.verifyOtp({email:'apex2021690@gmail.com',token:code,type:'recovery'});
       if(error)throw error;
       if(!data?.session)throw new Error('验证码已验证，但未取得重置会话。请重新发送验证码。');
-      const {error:updateError}=await supabase.auth.updateUser({password});
+      const {error:updateError}=await supabase.auth.update用户({password});
       if(updateError)throw updateError;
       await supabase.auth.signOut();
       document.getElementById('admin-reset-code').value='';
@@ -243,7 +245,7 @@
     const data=await api('/api/admin/overview');
     const stats=document.getElementById('admin-stats');
     const assets=(data.balancesByAsset||[]).map(row=>'<div class="admin-asset-line"><b>'+esc(row.asset)+'</b><span>可用 '+money(row.available)+'</span><span>冻结 '+money(row.locked)+'</span></div>').join('')||'<span class="admin-muted">暂无余额记录</span>';
-    stats.innerHTML='<article class="admin-stat"><span>注册用户</span><strong>'+Number(data.summary?.registeredUsers||0)+'</strong><small>账户总数</small></article><article class="admin-stat admin-stat-wide"><span>全站余额汇总</span><div class="admin-asset-totals">'+assets+'</div><small>按币种分别统计，不跨币种换算</small></article>';
+    stats.innerHTML='<article class="admin-stat"><span>注册用户</span><strong>'+Number(data.summary?.registered用户s||0)+'</strong><small>账户总数</small></article><article class="admin-stat admin-stat-wide"><span>全站余额汇总</span><div class="admin-asset-totals">'+assets+'</div><small>按币种分别统计，不跨币种换算</small></article>';
     const filter=document.getElementById('admin-user-filter').value.trim().toLowerCase();
     const controlData=await api('/api/admin/user-controls');
     const controls=new Map((controlData.controls||[]).map(x=>[x.user_id,x]));
@@ -252,12 +254,16 @@
       const balances=(user.balances||[]).map(b=>'<div><b>'+esc(b.asset)+'</b> '+money(b.available)+' <small>(冻结 '+money(b.locked)+')</small></div>').join('')||'<span class="admin-muted">暂无余额</span>';
       const control=controls.get(user.id)||{},frozen=control.is_frozen===true;
       const flag=(key,def)=>control[key]===undefined?def:control[key]===true;
-      const increase=flag('allow_fund_increase',true),recovery=flag('allow_fund_recovery',true),fundsFrozen=flag('funds_frozen',false),withdrawalsDisabled=flag('withdrawals_disabled',false);
+      const increase=flag('allow_fund_increase',true),recovery=flag('allow_fund_recovery',true),funds冻结=flag('funds_frozen',false),withdrawals停用d=flag('withdrawals_disabled',false);
       const toggle=(key,enabled,labelOn,labelOff)=>'<button class="'+(enabled?'admin-danger':'admin-primary')+'" data-user-fund-control="'+esc(user.id)+'" data-control-key="'+key+'" data-control-enabled="'+(!enabled)+'">'+(enabled?labelOn:labelOff)+'</button>';
-      const actions='<button class="admin-secondary" data-user-logins="'+esc(user.id)+'" data-user-email="'+esc(user.email||'')+'">登录记录</button><button class="admin-secondary" data-user-detail="'+esc(user.id)+'">资产明细</button><button class="admin-secondary" data-user-adjust="'+esc(user.id)+'">余额调账</button><button class="admin-secondary" data-user-reset="'+esc(user.id)+'">重置密码邮件</button>'+toggle('allow_fund_increase',increase,'Disable Fund Credits','Enable Fund Credits')+toggle('allow_fund_recovery',recovery,'Disable Fund Recovery','Enable Fund Recovery')+toggle('funds_frozen',fundsFrozen,'Freeze Funds','Unfreeze Funds')+toggle('withdrawals_disabled',withdrawalsDisabled,'Disable Withdrawals','Enable Withdrawals')+(frozen?'<button class="admin-primary" data-user-unfreeze="'+esc(user.id)+'">解冻账户</button>':'<button class="admin-danger" data-user-freeze="'+esc(user.id)+'">冻结账户</button>');
-      const status=(frozen?'<b class="admin-status">Account Frozen</b> ':'')+(fundsFrozen?'<b class="admin-status">Funds Frozen</b> ':'')+(withdrawalsDisabled?'<b class="admin-status">Withdrawals Disabled</b> ':'')+(!increase?'<small>Fund Credits Disabled </small>':'')+(!recovery?'<small>Fund Recovery Disabled</small>':'');
-      return '<tr><td><b>'+esc(user.email||'未设置邮箱')+'</b><small>'+esc(user.public_uid||user.id)+'</small></td><td>'+esc(user.created_at?new Date(user.created_at).toLocaleDateString():'—')+'</td><td>'+balances+'</td><td>'+(status||'<span class="admin-muted">正常</span>')+(frozen?'<small>'+esc(control.freeze_message||'')+'</small>':'')+'</td><td><div class="admin-request-actions">'+actions+'</div></td></tr>';
-    }).join('')||'<tr><td colspan="5">没有匹配的用户</td></tr>';
+      const actions='<button class="admin-secondary" data-user-logins="'+esc(user.id)+'" data-user-email="'+esc(user.email||'')+'">登录记录</button><button class="admin-secondary" data-user-detail="'+esc(user.id)+'">资产明细</button><button class="admin-secondary" data-user-adjust="'+esc(user.id)+'">余额调账</button><button class="admin-secondary" data-user-reset="'+esc(user.id)+'">发送密码重置邮件</button>'+toggle('allow_fund_increase',increase,'暂停资金增加','允许资金增加')+toggle('allow_fund_recovery',recovery,'暂停资金收回','允许资金收回')+toggle('funds_frozen',funds冻结,'冻结资金','解除资金冻结')+toggle('withdrawals_disabled',withdrawals停用d,'禁止提款','允许提款')+(frozen?'<button class="admin-primary" data-user-unfreeze="'+esc(user.id)+'">解冻账户</button>':'<button class="admin-danger" data-user-freeze="'+esc(user.id)+'">冻结账户</button>');
+      const status=(frozen?'<b class="admin-status">账户已冻结</b> ':'')+(funds冻结?'<b class="admin-status">资金已冻结</b> ':'')+(withdrawals停用d?'<b class="admin-status">提款已禁用</b> ':'')+(!increase?'<small>资金增加已暂停 </small>':'')+(!recovery?'<small>资金收回已暂停</small>':'');
+      const presence=user.presence||null;
+      const online=presence?.online===true;
+      const onlineLabel=online?'<span class="admin-status admin-online">在线</span>':'<span class="admin-muted">离线</span>';
+      const onlineDuration=presence?duration(presence.online_seconds):'—';
+      return '<tr><td><b>'+esc(user.email||'未设置邮箱')+'</b><small>'+esc(user.public_uid||user.id)+'</small></td><td>'+esc(user.created_at?new Date(user.created_at).toLocaleDateString('zh-CN'):'—')+'</td><td>'+esc(dateTime(presence?.last_login_at))+'</td><td>'+onlineLabel+'</td><td>'+esc(onlineDuration)+'</td><td>'+esc(dateTime(presence?.last_seen_at))+'</td><td>'+balances+'</td><td>'+(status||'<span class="admin-muted">正常</span>')+(frozen?'<small>'+esc(control.freeze_message||'')+'</small>':'')+'</td><td><div class="admin-request-actions">'+actions+'</div></td></tr>';
+    }).join('')||'<tr><td colspan="9">没有匹配的用户</td></tr>';
   }
   async function loadRequests() {
     const data=await api('/api/admin/requests/pending');
@@ -324,18 +330,18 @@
       panel.hidden=false;list.innerHTML='<p class="admin-muted">正在加载登录记录…</p>';
       const history=await api('/api/admin/users/'+encodeURIComponent(id)+'/login-history');
       const rows=history.records||[];
-      list.innerHTML=rows.length?'<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>登录时间</th><th>IP 地址</th><th>设备 / 浏览器标识</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.login_at?new Date(row.login_at).toLocaleString():'—')+'</td><td><code>'+esc(row.ip_address||'—')+'</code></td><td style="max-width:360px;overflow-wrap:anywhere">'+esc(row.user_agent||'Unknown')+'</td></tr>').join('')+'</tbody></table></div><p class="admin-muted">显示最近 '+rows.length+' 条成功登录记录。</p>':'<p class="admin-muted">暂无登录记录。新登录成功后会开始记录。</p>';
+      list.innerHTML=rows.length?'<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>登录时间</th><th>IP 地址</th><th>设备 / 浏览器标识</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.login_at?new Date(row.login_at).toLocaleString():'—')+'</td><td><code>'+esc(row.ip_address||'—')+'</code></td><td style="max-width:360px;overflow-wrap:anywhere">'+esc(row.user_agent||'未知设备')+'</td></tr>').join('')+'</tbody></table></div><p class="admin-muted">显示最近 '+rows.length+' 条成功登录记录。</p>':'<p class="admin-muted">暂无登录记录。用户下次成功登录后开始记录。</p>';
       panel.scrollIntoView({behavior:'smooth',block:'nearest'});return;
     }
     if(target.dataset.userFundControl){
-      const key=target.dataset.controlKey,enabled=target.dataset.controlEnabled==='true';
+      const key=target.dataset.controlKey,enabled=target.dataset.control启用d==='true';
       const labels={allow_fund_increase:enabled?'允许增加资金':'暂停增加资金',allow_fund_recovery:enabled?'允许资金收回':'暂停资金收回',funds_frozen:enabled?'冻结资金':'解除资金冻结',withdrawals_disabled:enabled?'禁止提款':'恢复提款'};
-      const reason=prompt('Enter the reason for this permission change (at least 5 characters)','Administrative permission change');
+      const reason=prompt('请输入本次权限变更原因（至少 5 个字符）','管理员权限调整');
       if(reason===null)return;
       if(reason.trim().length<5){toast('原因至少需要 5 个字符');return;}
       if(!confirm('确认'+labels[key]+'？'))return;
       await api('/api/admin/users/'+encodeURIComponent(id)+'/fund-control',{method:'PATCH',body:JSON.stringify({control:key,enabled,reason})});
-      toast('User fund permissions updated');await loadOverview();await loadAudit();return;
+      toast('用户资金权限已更新');await loadOverview();await loadAudit();return;
     }
     if(target.dataset.userDetail){
       const data=await api('/api/admin/users/'+encodeURIComponent(id)+'/details');
@@ -384,10 +390,10 @@
     form.reset();toast('公告已保存');await loadAnnouncements();await loadAudit();
   }
   async function announcementAction(button){
-    const id=button.dataset.annStatus||button.dataset.annEdit;
+    const id=button.dataset.annStatus||button.dataset.ann编辑;
     const data=await api('/api/admin/announcements');
     const current=(data.announcements||[]).find(x=>x.id===id);if(!current)return;
-    if(button.dataset.annEdit){
+    if(button.dataset.ann编辑){
       const title=prompt('公告标题',current.title);if(title===null)return;
       const body=prompt('公告正文',current.body);if(body===null)return;
       await api('/api/admin/announcements/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({title,body,category:current.category})});
