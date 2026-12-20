@@ -100,7 +100,7 @@
       button.disabled=true;button.textContent='正在提交…';
       try{
         const result=await A.api('/api/ai/stock-applications',{method:'POST',body:JSON.stringify({symbol:values.symbol,strategy:values.strategy,amount:values.amount,clientRequestId:requestId})});
-        message.textContent='申请已提交并进入管理员审核队列。冻结金额：'+values.amount+' USDT。参考价格：'+Number(result.reference?.price||0).toLocaleString(undefined,{maximumFractionDigits:4})+' USD。批准后仅更新 APEX 内部账本，不代表真实券商成交或证券托管。';
+        message.textContent='申请已提交并进入管理员审核队列。冻结金额：'+values.amount+' USDT。美股参考价：'+Number(result.reference?.price||0).toLocaleString(undefined,{maximumFractionDigits:4})+' USD；USDT/USD 换算参考：'+Number(result.conversion?.usdtUsdRate||0).toFixed(6)+'。批准后仅更新 APEX 内部账本，不代表真实券商成交或证券托管。';
         A.notify?.('AI 选股申请已提交');
         form.reset();await loadAiStockHistory();
       }catch(error){message.textContent=error.message||'申请提交失败，请检查内部账本可用余额后重试。';A.notify?.(message.textContent);}
