@@ -379,7 +379,11 @@
         A.state.futuresMarkets = perpetualMarkets;
       } else {
         const preferred = new Map(BASES.map((base,index) => [base+'USDT',index]));
-        markets = rows.sort((a,b) => (preferred.has(a.symbol) ? -100000+preferred.get(a.symbol) : 0) - (preferred.has(b.symbol) ? -100000+preferred.get(b.symbol) : 0) || b.volume-a.volume).slice(0,100);
+        const previous = new Map(markets.map(item => [item.symbol,item]));
+        markets = rows.map(item => {
+          const prior = previous.get(item.symbol);
+          return {...item, change:Number.isFinite(Number(item.change)) && item.change!==0 ? item.change : (prior?.change ?? null)};
+        }).sort((a,b) => (preferred.has(a.symbol) ? -100000+preferred.get(a.symbol) : 0) - (preferred.has(b.symbol) ? -100000+preferred.get(b.symbol) : 0) || b.volume-a.volume).slice(0,100);
         A.state.markets = markets;
         A.updatePortfolioValue?.();
         const connection = A.el('connection');
@@ -420,18 +424,38 @@
     busy = true;
     const connection = A.el('connection');
     try {
-      const response = await fetch('https://api.binance.com/api/v3/ticker/24hr', {cache:'no-store', signal:AbortSignal.timeout(10000)});
-      if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
-      const tickers = await response.json();
+      const endpoints = [
+        'https://api.binance.com/api/v3/ticker/24hr',
+        'https://data-api.binance.vision/api/v3/ticker/24hr',
+        'https://api1.binance.com/api/v3/ticker/24hr',
+        'https://api2.binance.com/api/v3/ticker/24hr'
+      ];
+      let tickers = null, source = '';
+      let lastError = null;
+      for (const endpoint of endpoints) {
+        try {
+          const response = await fetch(endpoint, {cache:'no-store', signal:AbortSignal.timeout(9000)});
+          if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
+          const payload = await response.json();
+          if (!Array.isArray(payload) || !payload.length) throw new Error('Market feed returned no ticker data');
+          tickers = payload; source = endpoint.includes('data-api') ? 'Binance market-data mirror' : 'Binance';
+          break;
+        } catch (error) { lastError = error; }
+      }
+      if (!tickers) throw lastError || new Error('All public market feeds are unavailable');
       const preferred = new Map(BASES.map((base,index) => [`${base}USDT`, index]));
-      const liquid = tickers.filter(t => t.symbol.endsWith('USDT') && Number(t.lastPrice) > 0 && Number(t.quoteVolume) > 100000)
+      const liquid = tickers.filter(t => t.symbol?.endsWith('USDT') && Number(t.lastPrice) > 0 && Number(t.quoteVolume) > 100000)
         .sort((a,b) => (preferred.has(a.symbol) ? -100000 + preferred.get(a.symbol) : 0) - (preferred.has(b.symbol) ? -100000 + preferred.get(b.symbol) : 0) || Number(b.quoteVolume)-Number(a.quoteVolume))
         .slice(0,100)
-        .map(t => ({symbol:t.symbol,price:Number(t.lastPrice),change:Number(t.priceChangePercent)||0,volume:Number(t.quoteVolume)||0}));
+        .map(t => {
+          const pct = Number(t.priceChangePercent);
+          return {symbol:t.symbol,price:Number(t.lastPrice),change:Number.isFinite(pct)?pct:null,volume:Number(t.quoteVolume)||0};
+        });
+      if (!liquid.length) throw new Error('No eligible spot market tickers were returned');
       markets = liquid;
       A.state.markets = markets;
       A.updatePortfolioValue?.();
-      if (connection) { connection.textContent = 'Live · Binance'; connection.classList.add('live'); }
+      if (connection) { connection.textContent = `Live · ${source}`; connection.classList.add('live'); }
       render();
       if (!markets.some(m => m.symbol === String(A.state.selected || '').replace('/',''))) A.state.selected = 'BTC/USDT';
       const current = markets.find(m => m.symbol === String(A.state.selected || '').replace('/',''));
