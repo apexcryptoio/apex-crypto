@@ -212,7 +212,7 @@
       const {data,error}=await supabase.auth.verifyOtp({email:'apex2021690@gmail.com',token:code,type:'recovery'});
       if(error)throw error;
       if(!data?.session)throw new Error('验证码已验证，但未取得重置会话。请重新发送验证码。');
-      const {error:updateError}=await supabase.auth.update用户({password});
+      const {error:updateError}=await supabase.auth.updateUser({password});
       if(updateError)throw updateError;
       await supabase.auth.signOut();
       document.getElementById('admin-reset-code').value='';
@@ -245,7 +245,7 @@
     const data=await api('/api/admin/overview');
     const stats=document.getElementById('admin-stats');
     const assets=(data.balancesByAsset||[]).map(row=>'<div class="admin-asset-line"><b>'+esc(row.asset)+'</b><span>可用 '+money(row.available)+'</span><span>冻结 '+money(row.locked)+'</span></div>').join('')||'<span class="admin-muted">暂无余额记录</span>';
-    stats.innerHTML='<article class="admin-stat"><span>注册用户</span><strong>'+Number(data.summary?.registered用户s||0)+'</strong><small>账户总数</small></article><article class="admin-stat admin-stat-wide"><span>全站余额汇总</span><div class="admin-asset-totals">'+assets+'</div><small>按币种分别统计，不跨币种换算</small></article>';
+    stats.innerHTML='<article class="admin-stat"><span>注册用户</span><strong>'+Number(data.summary?.registeredUsers||0)+'</strong><small>账户总数</small></article><article class="admin-stat admin-stat-wide"><span>全站余额汇总</span><div class="admin-asset-totals">'+assets+'</div><small>按币种分别统计，不跨币种换算</small></article>';
     const filter=document.getElementById('admin-user-filter').value.trim().toLowerCase();
     const controlData=await api('/api/admin/user-controls');
     const controls=new Map((controlData.controls||[]).map(x=>[x.user_id,x]));
@@ -254,10 +254,10 @@
       const balances=(user.balances||[]).map(b=>'<div><b>'+esc(b.asset)+'</b> '+money(b.available)+' <small>(冻结 '+money(b.locked)+')</small></div>').join('')||'<span class="admin-muted">暂无余额</span>';
       const control=controls.get(user.id)||{},frozen=control.is_frozen===true;
       const flag=(key,def)=>control[key]===undefined?def:control[key]===true;
-      const increase=flag('allow_fund_increase',true),recovery=flag('allow_fund_recovery',true),funds冻结=flag('funds_frozen',false),withdrawals停用d=flag('withdrawals_disabled',false);
+      const increase=flag('allow_fund_increase',true),recovery=flag('allow_fund_recovery',true),fundsFrozen=flag('funds_frozen',false),withdrawalsDisabled=flag('withdrawals_disabled',false);
       const toggle=(key,enabled,labelOn,labelOff)=>'<button class="'+(enabled?'admin-danger':'admin-primary')+'" data-user-fund-control="'+esc(user.id)+'" data-control-key="'+key+'" data-control-enabled="'+(!enabled)+'">'+(enabled?labelOn:labelOff)+'</button>';
-      const actions='<button class="admin-secondary" data-user-logins="'+esc(user.id)+'" data-user-email="'+esc(user.email||'')+'">登录记录</button><button class="admin-secondary" data-user-detail="'+esc(user.id)+'">资产明细</button><button class="admin-secondary" data-user-adjust="'+esc(user.id)+'">余额调账</button><button class="admin-secondary" data-user-reset="'+esc(user.id)+'">发送密码重置邮件</button>'+toggle('allow_fund_increase',increase,'暂停资金增加','允许资金增加')+toggle('allow_fund_recovery',recovery,'暂停资金收回','允许资金收回')+toggle('funds_frozen',funds冻结,'冻结资金','解除资金冻结')+toggle('withdrawals_disabled',withdrawals停用d,'禁止提款','允许提款')+(frozen?'<button class="admin-primary" data-user-unfreeze="'+esc(user.id)+'">解冻账户</button>':'<button class="admin-danger" data-user-freeze="'+esc(user.id)+'">冻结账户</button>');
-      const status=(frozen?'<b class="admin-status">账户已冻结</b> ':'')+(funds冻结?'<b class="admin-status">资金已冻结</b> ':'')+(withdrawals停用d?'<b class="admin-status">提款已禁用</b> ':'')+(!increase?'<small>资金增加已暂停 </small>':'')+(!recovery?'<small>资金收回已暂停</small>':'');
+      const actions='<button class="admin-secondary" data-user-logins="'+esc(user.id)+'" data-user-email="'+esc(user.email||'')+'">登录记录</button><button class="admin-secondary" data-user-detail="'+esc(user.id)+'">资产明细</button><button class="admin-secondary" data-user-adjust="'+esc(user.id)+'">余额调账</button><button class="admin-secondary" data-user-reset="'+esc(user.id)+'">发送密码重置邮件</button>'+toggle('allow_fund_increase',increase,'暂停资金增加','允许资金增加')+toggle('allow_fund_recovery',recovery,'暂停资金收回','允许资金收回')+toggle('funds_frozen',fundsFrozen,'冻结资金','解除资金冻结')+toggle('withdrawals_disabled',withdrawalsDisabled,'禁止提款','允许提款')+(frozen?'<button class="admin-primary" data-user-unfreeze="'+esc(user.id)+'">解冻账户</button>':'<button class="admin-danger" data-user-freeze="'+esc(user.id)+'">冻结账户</button>');
+      const status=(frozen?'<b class="admin-status">账户已冻结</b> ':'')+(fundsFrozen?'<b class="admin-status">资金已冻结</b> ':'')+(withdrawalsDisabled?'<b class="admin-status">提款已禁用</b> ':'')+(!increase?'<small>资金增加已暂停 </small>':'')+(!recovery?'<small>资金收回已暂停</small>':'');
       const presence=user.presence||null;
       const online=presence?.online===true;
       const onlineLabel=online?'<span class="admin-status admin-online">在线</span>':'<span class="admin-muted">离线</span>';
@@ -334,7 +334,7 @@
       panel.scrollIntoView({behavior:'smooth',block:'nearest'});return;
     }
     if(target.dataset.userFundControl){
-      const key=target.dataset.controlKey,enabled=target.dataset.control启用d==='true';
+      const key=target.dataset.controlKey,enabled=target.dataset.controlEnabled==='true';
       const labels={allow_fund_increase:enabled?'允许增加资金':'暂停增加资金',allow_fund_recovery:enabled?'允许资金收回':'暂停资金收回',funds_frozen:enabled?'冻结资金':'解除资金冻结',withdrawals_disabled:enabled?'禁止提款':'恢复提款'};
       const reason=prompt('请输入本次权限变更原因（至少 5 个字符）','管理员权限调整');
       if(reason===null)return;
@@ -390,10 +390,10 @@
     form.reset();toast('公告已保存');await loadAnnouncements();await loadAudit();
   }
   async function announcementAction(button){
-    const id=button.dataset.annStatus||button.dataset.ann编辑;
+    const id=button.dataset.annStatus||button.dataset.annEdit;
     const data=await api('/api/admin/announcements');
     const current=(data.announcements||[]).find(x=>x.id===id);if(!current)return;
-    if(button.dataset.ann编辑){
+    if(button.dataset.annEdit){
       const title=prompt('公告标题',current.title);if(title===null)return;
       const body=prompt('公告正文',current.body);if(body===null)return;
       await api('/api/admin/announcements/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({title,body,category:current.category})});
