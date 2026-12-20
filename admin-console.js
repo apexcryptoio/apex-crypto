@@ -11,9 +11,11 @@
   let refreshPromise = null;
   let pendingMfa = null;
   let tradeRefreshTimer = null;
+  let presenceRefreshTimer = null;
   let adminAuthClient = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = value => Number(value || 0).toLocaleString(undefined, {maximumFractionDigits: 8});
+  const statusLabel = value => ({pending:'待处理',approved:'已批准',rejected:'已驳回',paid:'已完成打款',open:'进行中',filled:'已成交',cancelled:'已取消',draft:'草稿',published:'已发布',archived:'已归档',audit_only:'仅供审计',active:'已启用',inactive:'已停用'}[String(value||'').toLowerCase()] || String(value||'—'));
   const dateTime = value => value ? new Date(value).toLocaleString('zh-CN', {hour12:false}) : '—';
   const duration = value => { let seconds=Math.max(0,Math.floor(Number(value)||0)); const days=Math.floor(seconds/86400); seconds%=86400; const hours=Math.floor(seconds/3600); seconds%=3600; const minutes=Math.floor(seconds/60); seconds%=60; return (days?days+'天 ':'')+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'); };
   const readSession = () => { try { session = JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch { session = null; } };
@@ -81,6 +83,10 @@
     document.getElementById('admin-dashboard').hidden=false;
     document.getElementById('admin-welcome').textContent=session?.user?.email || '已授权管理员';
     if (!tradeRefreshTimer) tradeRefreshTimer = window.setInterval(() => { if (isAdminRoute() && !document.getElementById('admin-dashboard')?.hidden) loadTradeOrders().catch(() => {}); }, 5000);
+    if (!presenceRefreshTimer) presenceRefreshTimer = window.setInterval(() => {
+      const accountsTab=document.querySelector('[data-admin-tab="accounts"].active');
+      if (isAdminRoute() && !document.getElementById('admin-dashboard')?.hidden && accountsTab) loadOverview().catch(() => {});
+    }, 30000);
   }
   function getAdminAuthClient() {
     if(!window.supabase?.createClient) throw new Error('安全验证组件尚未加载，请刷新页面重试');
@@ -168,6 +174,24 @@
       const data=await response.json(); saveSession({...data,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600),user:session.user}); return true;
     })();
     try{return await refreshPromise;}finally{refreshPromise=null;}
+  }
+  function localizeError(message) {
+    const exact = {
+      'Invalid or expired session token':'登录状态已失效，请重新登录',
+      'Administrator account required':'当前账户不是管理员账户',
+      'Administrator role is not assigned to this account':'当前账户尚未分配管理员权限',
+      'Administrator MFA verification is required':'请先完成管理员双重验证',
+      'Secure administrator data access is not configured':'管理员安全数据服务尚未配置',
+      'Database operation failed':'数据库操作失败，请稍后重试',
+      'Invalid user ID':'用户编号无效',
+      'A valid transaction hash is required to mark paid':'请提供有效的链上交易哈希',
+      'Invalid KYC review request':'KYC 审核参数无效',
+      'Invalid trade-order review request':'交易订单审核参数无效'
+    };
+    if (exact[message]) return exact[message];
+    const failed=String(message).match(/^(?:Request failed|API request failed) \((\d+)\)$/);
+    if(failed) return '请求失败，错误代码：'+failed[1];
+    return String(message||'操作失败，请稍后重试');
   }
   async function api(path, options={}) {
     if(session?.expires_at && Date.now()>(Number(session.expires_at)-45)*1000) await refreshToken();
