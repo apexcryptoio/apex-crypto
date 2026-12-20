@@ -177,7 +177,7 @@
   }
   function localizeError(message) {
     if (!message) return '';
-    if (/[\\u4e00-\\u9fff]/.test(String(message))) return String(message);
+    if (/[\u4e00-\u9fff]/.test(String(message))) return String(message);
     const exact = {
       'Invalid email or password':'邮箱或密码错误',
       'Invalid or expired session token':'登录状态已失效，请重新登录',
