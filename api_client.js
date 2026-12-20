@@ -66,7 +66,24 @@ APEX.clearIdempotencyKey = scope => { try { localStorage.removeItem('apex.idempo
 APEX.state = { session: null, account: null, paperAccount: null, selected: 'BTC/USDT', markets: [], marketType: 'spot' };
 APEX.el = id => document.getElementById(id);
 APEX.notify = message => { const toast = APEX.el('toast'); if (!toast) return; toast.textContent = message; toast.classList.add('visible'); setTimeout(() => toast.classList.remove('visible'), 2600); };
-APEX.setSession = session => { APEX.state.session = session || null; try { session ? sessionStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(APEX.SESSION_KEY); } catch {} if (!session) { APEX.state.account = null; APEX.state.paperAccount = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); APEX.renderOrders?.(null); APEX.updatePortfolioValue?.(); } APEX.renderAuth?.(); };
+let presenceTimer = null;
+let presenceInFlight = false;
+APEX.pingPresence = async () => {
+  if (!APEX.state.session?.access_token || presenceInFlight) return;
+  presenceInFlight = true;
+  try { await APEX.api('/api/activity/ping', { method: 'POST', body: '{}' }); } catch {} finally { presenceInFlight = false; }
+};
+APEX.setSession = session => {
+  APEX.state.session = session || null;
+  try { session ? sessionStorage.setItem(APEX.SESSION_KEY, JSON.stringify(session)) : sessionStorage.removeItem(APEX.SESSION_KEY); } catch {}
+  if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+  if (session?.access_token) {
+    APEX.pingPresence();
+    presenceTimer = window.setInterval(() => APEX.pingPresence(), 60000);
+  }
+  if (!session) { APEX.state.account = null; APEX.state.paperAccount = null; for (const id of ['balance-home', 'balance-assets']) { const node = APEX.el(id); if (node) node.textContent = '$0.00'; } for (const [id, copy] of [['balances-list','Sign in to view balances.'],['orders-list','Sign in to see orders.'],['requests-list','Sign in to view requests.']]) { const node = APEX.el(id); if (node) node.textContent = copy; } APEX.renderAdmin?.(null); APEX.renderOrders?.(null); APEX.updatePortfolioValue?.(); }
+  APEX.renderAuth?.();
+};
 APEX.validEmail = email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 APEX.authRequest = async (path, options = {}) => {
   const response = await fetch(`${APEX.SUPABASE_URL}${path}`, { ...options, headers: { apikey: APEX.SUPABASE_KEY, 'Content-Type': 'application/json', ...(options.headers || {}) }, cache: 'no-store' });
