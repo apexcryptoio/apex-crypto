@@ -55,14 +55,14 @@
       </section>
       <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
     </main>`;
-  function toast(message) { const node=document.getElementById('admin-toast'); if(!node)return; node.textContent=message; node.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove('show'),3200); }
+  function toast(message) { const node=document.getElementById('admin-toast'); if(!node)return; node.textContent=localizeError(message); node.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove('show'),3200); }
   function showLogin(message='') {
     if (tradeRefreshTimer) { clearInterval(tradeRefreshTimer); tradeRefreshTimer = null; }
     document.getElementById('admin-login').hidden=false;
     document.getElementById('admin-dashboard').hidden=true;
     document.getElementById('admin-login-form').hidden=false;
     document.getElementById('admin-mfa-panel').hidden=true;
-    document.getElementById('admin-login-message').textContent=message;
+    document.getElementById('admin-login-message').textContent=localizeError(message);
     pendingMfa=null;
   }
   function showMfaPanel(instructions, qrCode='', secret='') {
@@ -97,7 +97,7 @@
     session=nextSession;
     const check=await fetch(API+'/api/admin/overview',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
     const result=await check.json().catch(()=>({error:'管理员权限验证失败'}));
-    if(!check.ok) throw new Error(result.error||'管理员权限验证失败');
+    if(!check.ok) throw new Error(localizeError(result.error||'管理员权限验证失败'));
     saveSession(session);
     pendingMfa=null;
     showDashboard();
@@ -160,7 +160,7 @@
       if(aalError||aal?.currentLevel!=='aal2')throw aalError||new Error('双重验证尚未生效，请重试');
       await finishAdminLogin(current.session);
     } catch(error) {
-      message.textContent=error.message||'动态码验证失败，请重试。';
+      message.textContent=localizeError(error.message||'动态码验证失败，请重试。');
     } finally {
       busy=false;button.disabled=false;button.textContent='验证并继续';
     }
@@ -176,7 +176,10 @@
     try{return await refreshPromise;}finally{refreshPromise=null;}
   }
   function localizeError(message) {
+    if (!message) return '';
+    if (/[\\u4e00-\\u9fff]/.test(String(message))) return String(message);
     const exact = {
+      'Invalid email or password':'邮箱或密码错误',
       'Invalid or expired session token':'登录状态已失效，请重新登录',
       'Administrator account required':'当前账户不是管理员账户',
       'Administrator role is not assigned to this account':'当前账户尚未分配管理员权限',
@@ -191,7 +194,7 @@
     if (exact[message]) return exact[message];
     const failed=String(message).match(/^(?:Request failed|API request failed) \((\d+)\)$/);
     if(failed) return '请求失败，错误代码：'+failed[1];
-    return String(message||'操作失败，请稍后重试');
+    return '操作失败，请检查资料或稍后重试。';
   }
   async function api(path, options={}) {
     if(session?.expires_at && Date.now()>(Number(session.expires_at)-45)*1000) await refreshToken();
@@ -219,7 +222,7 @@
       const {error}=await supabase.auth.resetPasswordForEmail('apex2021690@gmail.com');
       if(error)throw error;
       message.textContent='如果管理员邮箱可接收重置邮件，请查收验证码（6–8 位），并检查垃圾邮件箱。';
-    } catch(error) { message.textContent=error.message||'验证码发送失败，请稍后重试。'; }
+    } catch(error) { message.textContent=localizeError(error.message||'验证码发送失败，请稍后重试。'); }
     finally { busy=false;button.disabled=false;button.textContent='发送重置验证码'; }
   }
   async function submitAdminReset() {
@@ -243,7 +246,7 @@
       document.getElementById('admin-reset-new-password').value='';
       showAdminReset(false);
       document.getElementById('admin-login-message').textContent='密码已重置，请使用新密码登录，然后完成 6 位验证器验证。';
-    } catch(error) { message.textContent=error.message||'密码重置失败，请检查验证码是否过期。'; }
+    } catch(error) { message.textContent=localizeError(error.message||'密码重置失败，请检查验证码是否过期。'); }
     finally { busy=false;button.disabled=false;button.textContent='验证并重置密码'; }
   }
   async function login(event) {
@@ -255,7 +258,7 @@
       if(email!=='apex2021690@gmail.com') throw new Error('此邮箱不是指定的管理员账户');
       const response=await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),cache:'no-store'});
       const data=await response.json().catch(()=>({error:'登录服务暂不可用'}));
-      if(!response.ok || !data.session) throw new Error(data.error||'邮箱或密码错误');
+      if(!response.ok || !data.session) throw new Error(localizeError(data.error||'邮箱或密码错误'));
       session={...data.session,user:data.user};
       await beginAdminMfa(session);
     } catch(error) {
@@ -370,7 +373,7 @@
     if(target.dataset.userDetail){
       const data=await api('/api/admin/users/'+encodeURIComponent(id)+'/details');
       const details=data.details||{};
-      const summary={profile:details.profile,accountBalances:details.balances,paperBalances:details.paperBalances,internalStockPositions:details.stockPositions,control:details.control};
+      const summary={'用户资料':details.profile,'账户余额':details.balances,'账户账本余额':details.paperBalances,'股票持仓':details.stockPositions,'账户权限':details.control};
       alert(JSON.stringify(summary,null,2));return;
     }
     if(target.dataset.userFreeze||target.dataset.userUnfreeze){
