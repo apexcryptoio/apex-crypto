@@ -254,8 +254,8 @@
       const flag=(key,def)=>control[key]===undefined?def:control[key]===true;
       const increase=flag('allow_fund_increase',true),recovery=flag('allow_fund_recovery',true),fundsFrozen=flag('funds_frozen',false),withdrawalsDisabled=flag('withdrawals_disabled',false);
       const toggle=(key,enabled,labelOn,labelOff)=>'<button class="'+(enabled?'admin-danger':'admin-primary')+'" data-user-fund-control="'+esc(user.id)+'" data-control-key="'+key+'" data-control-enabled="'+(!enabled)+'">'+(enabled?labelOn:labelOff)+'</button>';
-      const actions='<button class="admin-secondary" data-user-detail="'+esc(user.id)+'">资产明细</button><button class="admin-secondary" data-user-adjust="'+esc(user.id)+'">余额调账</button><button class="admin-secondary" data-user-reset="'+esc(user.id)+'">重置密码邮件</button>'+toggle('allow_fund_increase',increase,'关闭资金增加','开启资金增加')+toggle('allow_fund_recovery',recovery,'关闭资金收回','开启资金收回')+toggle('funds_frozen',fundsFrozen,'冻结资金','解除资金冻结')+toggle('withdrawals_disabled',withdrawalsDisabled,'禁止提款','恢复提款')+(frozen?'<button class="admin-primary" data-user-unfreeze="'+esc(user.id)+'">解冻账户</button>':'<button class="admin-danger" data-user-freeze="'+esc(user.id)+'">冻结账户</button>');
-      const status=(frozen?'<b class="admin-status">账户冻结</b> ':'')+(fundsFrozen?'<b class="admin-status">资金冻结</b> ':'')+(withdrawalsDisabled?'<b class="admin-status">禁止提款</b> ':'')+(!increase?'<small>禁止增加资金 </small>':'')+(!recovery?'<small>禁止资金收回</small>':'');
+      const actions='<button class="admin-secondary" data-user-detail="'+esc(user.id)+'">资产明细</button><button class="admin-secondary" data-user-adjust="'+esc(user.id)+'">余额调账</button><button class="admin-secondary" data-user-reset="'+esc(user.id)+'">重置密码邮件</button>'+toggle('allow_fund_increase',increase,'Disable Fund Credits','Enable Fund Credits')+toggle('allow_fund_recovery',recovery,'Disable Fund Recovery','Enable Fund Recovery')+toggle('funds_frozen',fundsFrozen,'Freeze Funds','Unfreeze Funds')+toggle('withdrawals_disabled',withdrawalsDisabled,'Disable Withdrawals','Enable Withdrawals')+(frozen?'<button class="admin-primary" data-user-unfreeze="'+esc(user.id)+'">解冻账户</button>':'<button class="admin-danger" data-user-freeze="'+esc(user.id)+'">冻结账户</button>');
+      const status=(frozen?'<b class="admin-status">Account Frozen</b> ':'')+(fundsFrozen?'<b class="admin-status">Funds Frozen</b> ':'')+(withdrawalsDisabled?'<b class="admin-status">Withdrawals Disabled</b> ':'')+(!increase?'<small>Fund Credits Disabled </small>':'')+(!recovery?'<small>Fund Recovery Disabled</small>':'');
       return '<tr><td><b>'+esc(user.email||'未设置邮箱')+'</b><small>'+esc(user.public_uid||user.id)+'</small></td><td>'+esc(user.created_at?new Date(user.created_at).toLocaleDateString():'—')+'</td><td>'+balances+'</td><td>'+(status||'<span class="admin-muted">正常</span>')+(frozen?'<small>'+esc(control.freeze_message||'')+'</small>':'')+'</td><td><div class="admin-request-actions">'+actions+'</div></td></tr>';
     }).join('')||'<tr><td colspan="5">没有匹配的用户</td></tr>';
   }
@@ -321,12 +321,12 @@
     if(target.dataset.userFundControl){
       const key=target.dataset.controlKey,enabled=target.dataset.controlEnabled==='true';
       const labels={allow_fund_increase:enabled?'允许增加资金':'暂停增加资金',allow_fund_recovery:enabled?'允许资金收回':'暂停资金收回',funds_frozen:enabled?'冻结资金':'解除资金冻结',withdrawals_disabled:enabled?'禁止提款':'恢复提款'};
-      const reason=prompt('请填写本次权限调整原因（至少 5 个字符）','管理员权限调整');
+      const reason=prompt('Enter the reason for this permission change (at least 5 characters)','Administrative permission change');
       if(reason===null)return;
       if(reason.trim().length<5){toast('原因至少需要 5 个字符');return;}
       if(!confirm('确认'+labels[key]+'？'))return;
       await api('/api/admin/users/'+encodeURIComponent(id)+'/fund-control',{method:'PATCH',body:JSON.stringify({control:key,enabled,reason})});
-      toast('用户资金权限已更新');await loadOverview();await loadAudit();return;
+      toast('User fund permissions updated');await loadOverview();await loadAudit();return;
     }
     if(target.dataset.userDetail){
       const data=await api('/api/admin/users/'+encodeURIComponent(id)+'/details');
