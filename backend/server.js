@@ -644,7 +644,7 @@ app.patch('/api/admin/kyc/:id/review',requireAuth,requireAdmin,asyncRoute(async(
   return res.json({submission:data});
 }));
 app.get('/api/admin/user-controls',requireAuth,requireAdmin,asyncRoute(async(_req,res)=>{
-  const {data,error}=await privilegedClient.from('user_account_controls').select('user_id,is_frozen,freeze_message,updated_by,updated_at');
+  const {data,error}=await privilegedClient.from('user_account_controls').select('user_id,is_frozen,freeze_message,allow_fund_increase,allow_fund_recovery,funds_frozen,withdrawals_disabled,updated_by,updated_at');
   if(error)return rpcError(res,error);
   return res.json({controls:data||[]});
 }));
@@ -652,6 +652,13 @@ app.patch('/api/admin/users/:id/control',requireAuth,requireAdmin,asyncRoute(asy
   const id=String(req.params.id||''),frozen=req.body?.frozen===true,message=String(req.body?.message||'').trim().slice(0,500);
   if(!validUuid(id))return sendError(res,400,'Invalid user ID');
   const {data,error}=await req.db.rpc('admin_set_user_control',{p_user_id:id,p_is_frozen:frozen,p_message:message});
+  if(error)return rpcError(res,error);
+  return res.json({control:data});
+}));
+app.patch('/api/admin/users/:id/fund-control',requireAuth,requireAdmin,asyncRoute(async(req,res)=>{
+  const id=String(req.params.id||''),control=String(req.body?.control||''),enabled=req.body?.enabled,reason=String(req.body?.reason||'').trim();
+  if(!validUuid(id)||!['allow_fund_increase','allow_fund_recovery','funds_frozen','withdrawals_disabled'].includes(control)||typeof enabled!=='boolean'||reason.length<5||reason.length>500)return sendError(res,400,'Invalid fund control request');
+  const {data,error}=await req.db.rpc('admin_set_user_fund_control',{p_user_id:id,p_control:control,p_enabled:enabled,p_reason:reason});
   if(error)return rpcError(res,error);
   return res.json({control:data});
 }));
