@@ -178,6 +178,11 @@
       [data-view="markets"] .market-asset-copy small{color:#71819b;font-size:12px}
       [data-view="markets"] .market-change{display:inline-flex;justify-content:center;min-width:78px;padding:8px 10px;border-radius:10px;color:#041c18;background:#10b981;font-weight:850;font-variant-numeric:tabular-nums}
       [data-view="markets"] .market-change.down{color:#fff;background:#f43f5e}
+      [data-view="markets"] .market-change.pulse-up{animation:apex-change-up .72s ease-out}
+      [data-view="markets"] .market-change.pulse-down{animation:apex-change-down .72s ease-out}
+      @keyframes apex-change-up{0%{transform:scale(1)}35%{transform:scale(1.09);box-shadow:0 0 0 5px #10b98135}100%{transform:scale(1);box-shadow:0 0 0 0 #10b98100}}
+      @keyframes apex-change-down{0%{transform:scale(1)}35%{transform:scale(1.09);box-shadow:0 0 0 5px #f43f5e35}100%{transform:scale(1);box-shadow:0 0 0 0 #f43f5e00}}
+      @media(prefers-reduced-motion:reduce){[data-view="markets"] .market-change.pulse-up,[data-view="markets"] .market-change.pulse-down{animation:none}}
       [data-view="markets"] .market-row{cursor:pointer}
       [data-view="markets"] .market-row:hover{background:#14223a}
       [data-view="markets"] .market-fav{border:0;background:transparent;color:#63748e;padding:4px;font-size:18px;cursor:pointer}
@@ -371,6 +376,14 @@
   const favorites = new Set(parsedFavorites);
   let favoritesAreDefault = savedFavorites === null;
 
+  const lastChangeValues = new Map();
+  function changeMotionClass(symbol, value) {
+    const previous = lastChangeValues.get(symbol);
+    lastChangeValues.set(symbol, value);
+    if (previous === undefined || !Number.isFinite(previous) || Math.abs(value - previous) < 0.0001) return '';
+    return value > previous ? ' pulse-up' : ' pulse-down';
+  }
+
   function marketRow(market, isStatic = false) {
     const symbol = market.symbol;
     const base = symbol.replace(/USDT$/, '');
@@ -385,7 +398,7 @@
       : `24H volume ${volumeLabel(market.volume)} · ${type === 'perpetual' ? 'Public futures market reference · research data' : (TRADEABLE.has(symbol) ? A.APEX_I18N?.translateText?.('Spot trading · live market data', '现货交易 · 实时行情') || 'Spot trading · live market data' : 'Public market reference')}`;
     const fav = favorites.has(symbol);
     const changeCell = hasChange
-      ? `<span class="market-change ${change < 0 ? 'down' : change > 0 ? 'up' : ''}" aria-label="24-hour change ${change.toFixed(2)} percent">${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%</span>`
+      ? `<span class="market-change ${change < 0 ? 'down' : change > 0 ? 'up' : ''}${changeMotionClass(symbol, change)}" aria-label="24-hour change ${change.toFixed(2)} percent">${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%</span>`
       : `<span class="market-static-note">${A.APEX_I18N?.translateText?.('Quote pending','行情待更新') || 'Quote pending'}</span>`;
     return `<tr data-symbol="${symbol}" class="market-row"><td><div class="market-asset">${badge(symbol)}<span class="market-asset-copy"><strong class="notranslate" translate="no">${pairName(symbol)}</strong><small>${vol}</small></span></div></td><td class="right">${price}</td><td class="right"><span class="notranslate" translate="no">${changeCell}</span></td><td class="right"><button type="button" class="market-fav ${fav ? 'active' : ''}" data-favorite-toggle="${symbol}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${fav ? '★' : '☆'}</button></td></tr>`;
   }
@@ -439,7 +452,7 @@
       const hasPrice = Number.isFinite(Number(m.price)) && Number(m.price) > 0;
       const hasChange = m.change !== null && m.change !== undefined && Number.isFinite(Number(m.change));
       const change = hasChange ? Number(m.change) : 0;
-      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong class="notranslate" translate="no">${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':change>0?'up':''}" aria-label="24-hour change ${change.toFixed(2)} percent">${change>0?'+':change<0?'−':''}${Math.abs(change).toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
+      return `<tr class="market-row" data-symbol="${m.symbol}"><td><div class="market-asset">${badge(m.symbol)}<strong class="notranslate" translate="no">${pairName(m.symbol)}</strong></div></td><td class="right num">${hasPrice ? fmt(m.price,Number(m.price)<1?6:2) : '—'}</td><td class="right">${hasChange ? `<span class="market-change ${change<0?'down':change>0?'up':''}${changeMotionClass(m.symbol, change)}" aria-label="24-hour change ${change.toFixed(2)} percent">${change>0?'+':change<0?'−':''}${Math.abs(change).toFixed(2)}%</span>` : '<span class="market-static-note">Quote pending</span>'}</td><td class="right">${volumeLabel(m.volume)}</td></tr>`;
     }).join('');
   }
   function viewCount(value) { return value; }
