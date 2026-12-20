@@ -259,7 +259,7 @@ app.patch('/api/profile/avatar', requireAuth, asyncRoute(async (req, res) => {
   if (!data) return sendError(res, 404, 'Profile not found');
   return res.json({ avatar_path: data.avatar_path });
 }));
-const equityReferenceSymbols = ['AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'GOOGL', 'META', 'AMD', 'TSM', 'COIN', 'MSTR', 'SPY', 'QQQ', 'DIA'];
+const equityReferenceSymbols = ["AAPL","MSFT","NVDA","AMZN","GOOGL","GOOG","META","AVGO","TSLA","BRK-B","LLY","WMT","JPM","V","MA","ORCL","XOM","COST","JNJ","HD","PG","NFLX","ABBV","BAC","KO","CRM","CVX","TMUS","WFC","CSCO","IBM","ACN","MRK","PM","ABT","LIN","MCD","GE","TMO","DIS","ADBE","QCOM","CAT","AXP","DHR","VZ","INTU","TXN","AMGN","NEE","AMAT","PFE","UBER","NOW","ISRG","LOW","UNH","SPGI","RTX","GS","BKNG","HON","ETN","PANW","PLTR","ANET","MU","SYK","C","T","DE","BSX","ADI","MDT","GILD","COP","LRCX","VRTX","MMC","KLAC","CB","MO","DUK","SO","CME","ICE","NKE","SNPS","CDNS","SHOP","COIN","MSTR","TSM","BABA","NVO","AMD","ARM","CRWD","SMCI","SBUX"];
 const macroReferenceSymbols = [
   { symbol: 'XAUUSD', provider: 'GC=F', name: 'Gold', category: 'Metals', tradingview: 'OANDA:XAUUSD' },
   { symbol: 'XAGUSD', provider: 'SI=F', name: 'Silver', category: 'Metals', tradingview: 'OANDA:XAGUSD' },
@@ -303,10 +303,15 @@ app.get('/api/market-data/equities', asyncRoute(async (_req, res) => {
   if (Date.now() < equityReferenceCache.expiresAt) {
     return res.json({ source: 'Yahoo Finance', updatedAt: equityReferenceCache.updatedAt, quotes: equityReferenceCache.quotes });
   }
-  const quotes = await Promise.all(equityReferenceSymbols.map(async symbol => {
-    try { return await fetchEquityReference(symbol); }
-    catch { return { symbol, price: null, changePercent: null, currency: 'USD', error: 'Quote temporarily unavailable' }; }
-  }));
+  const quotes = [];
+  for (let offset = 0; offset < equityReferenceSymbols.length; offset += 50) {
+    const batch = equityReferenceSymbols.slice(offset, offset + 50);
+    const results = await Promise.all(batch.map(async symbol => {
+      try { return await fetchEquityReference(symbol); }
+      catch { return { symbol, price: null, changePercent: null, currency: 'USD', error: 'Quote temporarily unavailable' }; }
+    }));
+    quotes.push(...results);
+  }
   equityReferenceCache = { expiresAt: Date.now() + 60_000, updatedAt: new Date().toISOString(), quotes };
   return res.json({ source: 'Yahoo Finance', updatedAt: equityReferenceCache.updatedAt, quotes });
 }));
