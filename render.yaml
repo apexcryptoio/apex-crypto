@@ -12,4 +12,4 @@ services:
       - key: SUPABASE_ANON_KEY
         sync: false
       - key: CORS_ORIGINS
-        value: https://apex-crypto.apex-global.workers.dev
+        value: https://apex-global-portal.apex-global.workers.dev
