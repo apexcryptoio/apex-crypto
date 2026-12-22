@@ -16,7 +16,7 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const privilegedClient = serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } }) : null;
-const origins = [...new Set(['https://apex-crypto.apex-global.workers.dev', 'https://apexcryptoio.github.io', ...(process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean)])];
+const origins = [...new Set(['https://apex-global-portal.apex-global.workers.dev', 'https://apexcryptoio.github.io', ...(process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean)])];
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({ origin(origin, cb) { if (!origin || origins.includes(origin)) return cb(null, true); cb(new Error('Origin is not allowed by CORS')); }, allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'], methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], optionsSuccessStatus: 204 }));
@@ -178,7 +178,7 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   // Create the password account and let Supabase Auth send its configured 6-digit signup OTP.
   const { data, error } = await authClient.auth.signUp({
     email, password,
-    options: { emailRedirectTo: 'https://apex-crypto.apex-global.workers.dev/', data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
+    options: { emailRedirectTo: 'https://apex-global-portal.apex-global.workers.dev/', data: { terms_accepted_at: new Date().toISOString(), terms_version: '2026-12-03' } }
   });
   if (error) return sendError(res, 400, error.message);
   return res.status(201).json({ user: data.user, session: data.session, confirmationRequired: !data.session });
@@ -765,7 +765,7 @@ app.post('/api/admin/users/:id/password-reset',requireAuth,requireAdmin,asyncRou
   const {data:profile,error}=await privilegedClient.from('profiles').select('email').eq('id',id).maybeSingle();
   if(error)return rpcError(res,error);
   if(!profile?.email)return sendError(res,404,'User email was not found');
-  const {error:resetError}=await authClient.auth.resetPasswordForEmail(profile.email,{redirectTo:'https://apex-crypto.apex-global.workers.dev/'});
+  const {error:resetError}=await authClient.auth.resetPasswordForEmail(profile.email,{redirectTo:'https://apex-global-portal.apex-global.workers.dev/'});
   if(resetError)return sendError(res,400,resetError.message);
   const audit=await privilegedClient.from('admin_audit_log').insert({actor_id:req.user.id,target_user_id:id,action:'password_reset_email_requested',details:{delivery:'supabase_auth_recovery_email'}});
   if(audit.error)return rpcError(res,audit.error);
