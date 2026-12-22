@@ -250,7 +250,7 @@ APEX.sendAuthCode = async () => {
         try { sessionStorage.setItem('apex.pending.signup.email', email); } catch {}
       }
     } else {
-      const { error } = await authClient().auth.resetPasswordForEmail(email, { redirectTo: 'https://apex-crypto.apex-global.workers.dev/' });
+      const { error } = await authClient().auth.resetPasswordForEmail(email, { redirectTo: 'https://apex-global-portal.apex-global.workers.dev/' });
       if (error) throw error;
     }
     authMessage('If this email can be registered, we’ll send a verification code. Check your inbox and spam folder.');
